@@ -58,6 +58,8 @@ export interface Blok {
   waarde?: string;
   /** De lijst als je op de tegel tikt: max. 6 regels van 120 tekens. */
   regels?: string[];
+  /** Optioneel 0..100: Bolle tekent een meter bij de waarde (bijvoorbeeld de accu). In de kleur van Bolle, niet van de plugin. */
+  meter?: number;
 }
 
 export type BlokHandler = (ctx: Context) => Blok | Promise<Blok>;
@@ -151,7 +153,8 @@ async function behandel(req: IncomingMessage, res: ServerResponse, o: PluginOpti
   if (blokId !== null) {
     try {
       const b = await o.blokken![blokId]!(alsObject(rq.context) as unknown as Context);
-      return stuur(res, 200, { titel: b.titel ?? "", waarde: b.waarde ?? "", regels: b.regels ?? [] });
+      return stuur(res, 200, { titel: b.titel ?? "", waarde: b.waarde ?? "", regels: b.regels ?? [],
+        ...(typeof b.meter === "number" ? { meter: Math.max(0, Math.min(100, Math.round(b.meter))) } : {}) });
     } catch (e) {
       // lege titel: de broker toont dan de titel uit plugin.yaml
       return stuur(res, 200, { titel: "", waarde: "", regels: [`Nu niet op te halen (${foutNaam(e)}).`] });

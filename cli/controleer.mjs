@@ -1,6 +1,6 @@
 // controleer: dezelfde regels als tools/controleer.py (schema, regels uit PLATFORM.md 7, contract), zonder Python.
 import { spawn } from "node:child_process";
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { isIP } from "node:net";
 import { basename, join, resolve } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
@@ -58,6 +58,20 @@ function schemaFouten(pid, m) {
 }
 
 /** Fouten in het manifest van één map (leeg = goed). Dezelfde regels als fouten_voor() in tools/controleer.py. */
+// PNG, vierkant, minstens 256 px, hooguit 100 KB (de maat staat in de IHDR-kop)
+export function logoFouten(pad) {
+  if (!existsSync(pad)) return ["bestand ontbreekt"];
+  const b = readFileSync(pad);
+  const sig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  if (b.length < 24 || !b.subarray(0, 8).equals(sig) || b.toString("latin1", 12, 16) !== "IHDR") return ["geen PNG"];
+  const w = b.readUInt32BE(16), h = b.readUInt32BE(20);
+  const f = [];
+  if (w !== h) f.push(`niet vierkant (${w} × ${h})`);
+  if (Math.min(w, h) < 256) f.push(`te klein (${w} × ${h}, minstens 256 × 256)`);
+  if (b.length > 100 * 1024) f.push(`te groot (${Math.floor(b.length / 1024)} KB, hooguit 100 KB)`);
+  return f;
+}
+
 export function foutenVoor(map) {
   const pid = basename(resolve(map));
   if (!existsSync(join(map, "plugin.yaml"))) return [`${pid}: plugin.yaml ontbreekt`];
@@ -67,6 +81,7 @@ export function foutenVoor(map) {
   if (f.length) return f;
   if (m.id !== pid) f.push(`${pid}: id '${m.id}' moet gelijk zijn aan de mapnaam`);
   if (!existsSync(join(map, "Dockerfile"))) f.push(`${pid}: Dockerfile ontbreekt`);
+  if (m.logo) for (const x of logoFouten(join(map, m.logo))) f.push(`${pid}: logo ${m.logo}: ${x}`);
   const r = new Set(m.rechten);
   const tools = m.tools ?? [];
   for (const t of tools) {

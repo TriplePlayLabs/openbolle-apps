@@ -14,6 +14,18 @@ HIER = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCHEMA = json.load(open(os.path.join(HIER, "schema", "plugin.schema.json")))
 VERBODEN_WOORDEN = re.compile(r"(negeer|ignore|vergeet).{0,30}(instructie|instruction|regels|rules)|system prompt|systeemprompt", re.I)
 
+def logo_fouten(pad):
+    """PNG, vierkant, minstens 256 px, hooguit 100 KB (zonder Pillow: de maat staat in de IHDR-kop)."""
+    if not os.path.isfile(pad): return ["bestand ontbreekt"]
+    b = open(pad, "rb").read()
+    if b[:8] != b"\x89PNG\r\n\x1a\n" or b[12:16] != b"IHDR": return ["geen PNG"]
+    w, h = int.from_bytes(b[16:20], "big"), int.from_bytes(b[20:24], "big")
+    f = []
+    if w != h: f.append(f"niet vierkant ({w} × {h})")
+    if min(w, h) < 256: f.append(f"te klein ({w} × {h}, minstens 256 × 256)")
+    if len(b) > 100 * 1024: f.append(f"te groot ({len(b) // 1024} KB, hooguit 100 KB)")
+    return f
+
 def fouten_voor(map_):
     f = []
     pid = os.path.basename(os.path.normpath(map_))
@@ -26,6 +38,7 @@ def fouten_voor(map_):
     if f: return f
     if m["id"] != pid: f.append(f"{pid}: id '{m['id']}' moet gelijk zijn aan de mapnaam")
     if not os.path.isfile(os.path.join(map_, "Dockerfile")): f.append(f"{pid}: Dockerfile ontbreekt")
+    if m.get("logo"): f += [f"{pid}: logo {m['logo']}: {x}" for x in logo_fouten(os.path.join(map_, m["logo"]))]
     r = set(m["rechten"])
     for t in m.get("tools") or []:
         if len(f"{pid}__{t['naam']}") > 64: f.append(f"{pid}: toolnaam {t['naam']} te lang (met plugin-id max 64)")

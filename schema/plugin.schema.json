@@ -113,6 +113,11 @@
     "pictogram": {
       "$ref": "#/$defs/pictogram"
     },
+    "logo": {
+      "description": "Eigen logo: een PNG in de map van de plugin (vierkant, minstens 256 × 256 px, hooguit 100 KB). Bolle en de winkel tonen het rond bijgesneden; zonder logo het pictogram.",
+      "type": "string",
+      "pattern": "^[a-z0-9_-]{1,40}\\.png$"
+    },
     "vereist": {
       "type": "object",
       "additionalProperties": false,
@@ -263,6 +268,63 @@
           "type": "string",
           "pattern": "^[a-z_]{2,32}$",
           "default": "code"
+        },
+        "extra_token_parameters": {
+          "description": "Extra velden bij het omruilen van de code (en bij app_registratie), bijvoorbeeld audience.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "eigen_app": {
+          "description": "De gebruiker brengt zijn eigen app bij de dienst mee (eigen client-id en -secret, eigen kosten). Bij het koppelen vult hij die in op zijn telefoon; de broker bewaart ze versleuteld per installatie.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "dienst",
+            "aanmaken_url"
+          ],
+          "properties": {
+            "dienst": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "aanmaken_url": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            },
+            "uitleg_url": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            }
+          }
+        },
+        "app_registratie": {
+          "description": "Eenmalig na het invullen van een eigen app: de broker haalt een app-token (client_credentials) en POST de body (JSON) naar url. {domein} wordt het domein van openBolle.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "url"
+          ],
+          "properties": {
+            "url": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            },
+            "scopes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            },
+            "body": {
+              "type": "object"
+            }
+          }
         }
       }
     },

@@ -3,7 +3,7 @@
 manifest: 1
 id: reisgids
 naam: Reisgids
-versie: 1.0.0
+versie: 1.0.1
 auteur:
   naam: openBolle
   email: plugins@openbolle.nl
@@ -17,6 +17,7 @@ beschrijving:
     of laat Bolle iets vertellen over een kerk, kasteel of dorp waar je langsrijdt. Bron: Wikipedia (gratis, zonder account).
 categorie: onderweg
 pictogram: info
+logo: logo.png
 voorbeelden:
   - Wat is er hier te zien?
   - Vertel iets over deze plaats.

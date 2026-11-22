@@ -3,7 +3,7 @@
 manifest: 1
 id: homey
 naam: Homey
-versie: 1.0.2
+versie: 1.0.3
 auteur:
   naam: openBolle
   email: plugins@openbolle.nl
@@ -18,6 +18,7 @@ beschrijving:
     Koppelen: installeer de plugin, open hem op Bolle en scan de QR-code met je telefoon.
 categorie: slimme-woning
 pictogram: huis
+logo: logo.png
 voorbeelden:
   - Doe de lampen in de woonkamer aan
   - Zet de verwarming op 20 graden

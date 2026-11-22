@@ -4,7 +4,7 @@
 manifest: 1
 id: laadpalen
 naam: Laadpalen
-versie: 1.1.1
+versie: 1.1.2
 auteur:
   naam: openBolle
   email: plugins@openbolle.nl
@@ -23,6 +23,7 @@ voorbeelden:
   - Is er een laadpaal vrij in de buurt?
   - Hoe staat het met die laadpaal?
 pictogram: laadpaal
+logo: logo.png
 
 vereist:
   bolleos: ">=1.2.0"
