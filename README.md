@@ -35,6 +35,10 @@ Bolle ──spraak──▶ spraakserver ──▶ broker ──▶ jouw plugin 
 
 ## Een plugin maken
 
+Er zijn twee sjablonen: `sjabloon/mijnplugin` (Python) en `sjabloon/mijnplugin-ts` (TypeScript, met
+`runtime.taal: node`). Ze doen hetzelfde; kies wat je het fijnst vindt. Hieronder de stappen voor Python; voor
+TypeScript staan ze in [sjabloon/mijnplugin-ts](sjabloon/mijnplugin-ts/README.md).
+
 1. Kopieer `sjabloon/mijnplugin` naar `plugins/<jouw-id>` en pas `plugin.yaml` en `plugin.py` aan.
 2. Controleer: `pip install pyyaml jsonschema && python3 tools/controleer.py plugins/<jouw-id>`
 3. Probeer hem lokaal:
@@ -73,7 +77,9 @@ functie niet tijdens het rijden.
 ```
 schema/plugin.schema.json   het manifest (versie 1)
 plugins/<id>/               goedgekeurde plugins: plugin.yaml, code, Dockerfile
-sjabloon/mijnplugin/        beginpunt voor een nieuwe plugin
+sjabloon/mijnplugin/        beginpunt voor een nieuwe plugin (Python)
+sjabloon/mijnplugin-ts/     beginpunt voor een nieuwe plugin (TypeScript)
+sdk/typescript/             hulpje voor TypeScript: server en terugroep-API, zonder afhankelijkheden
 tools/controleer.py         schema, regels en contract
 tools/testbroker.py         lokaal draaien zonder platform
 ```

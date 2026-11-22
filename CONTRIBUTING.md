@@ -3,6 +3,8 @@
 1. **Eén plugin per pull request**, in `plugins/<id>/`. Het `id` verandert nooit.
 2. `auteur.github` in `plugin.yaml` moet jouw GitHub-naam zijn (of je staat in `CODEOWNERS` bij die plugin).
 3. De automatische controle moet groen zijn: schema, regels en het contract (`tools/list` = de tools in het manifest).
+   Python en TypeScript zijn allebei goed; zet `runtime.taal` op `python` of `node`. Bij TypeScript bouwt de
+   Dockerfile met `tsc` en draait alleen `node` (geen `npm` bij het starten, geen afhankelijkheden nodig).
 4. **Review** let vooral op:
    - rechten: niet meer dan nodig; `locatie:precies` en elke host in `netwerk.uitgaand` alleen met een duidelijke reden;
    - beschrijvingen van tools: zeggen wanneer wel en wanneer niet, in het Nederlands, en bevatten **geen verborgen

@@ -18,5 +18,14 @@ jobs:
         run: python3 tools/controleer.py
       - name: contract (bouwen, starten, tools/list)
         run: python3 tools/controleer.py --contract
-      - name: sjabloon blijft geldig
-        run: python3 tools/controleer.py sjabloon/mijnplugin
+      - name: sjablonen blijven geldig
+        run: python3 tools/controleer.py sjabloon/mijnplugin sjabloon/mijnplugin-ts
+      - name: kopie van openbolle.ts in het TypeScript-sjabloon is gelijk aan de bron
+        run: cmp sdk/typescript/src/openbolle.ts sjabloon/mijnplugin-ts/src/openbolle.ts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: TypeScript (sdk en sjabloon)
+        run: |
+          (cd sdk/typescript && npm ci && npx tsc --noEmit)
+          (cd sjabloon/mijnplugin-ts && npm ci && npx tsc --noEmit)
