@@ -3,7 +3,7 @@
 manifest: 1
 id: homey
 naam: Homey
-versie: 1.0.1
+versie: 1.0.2
 auteur:
   naam: openBolle
   email: plugins@openbolle.nl

@@ -79,10 +79,20 @@ def stand(d):
     if c.get("alarm_contact"): s.append("open")
     return ", ".join(s)
 
-def lees(ctx):
+_lees_cache = {}   # installatie -> (tijd, apparaten); de lijst is groot (honderden KB via de cloud van Athom)
+_zone_cache = {}   # installatie -> (tijd, {id: naam}); kamers veranderen zelden
+
+def lees(ctx, max_oud_s=0):
+    """Alle apparaten met hun kamer. Tools vragen vers (0 s); de tegel neemt een lijst van hooguit max_oud_s oud."""
+    iid = ctx.get("installatie")
+    t = _lees_cache.get(iid)
+    if t and max_oud_s and time.time() - t[0] < max_oud_s: return t[1]
     devs = list((homey(ctx, "/devices/device") or {}).values())
-    zones = {z["id"]: z["name"] for z in (homey(ctx, "/zones/zone") or {}).values()}
-    for d in devs: d["_kamer"] = zones.get(d.get("zone"), "")
+    z = _zone_cache.get(iid)
+    if not z or time.time() - z[0] > 600:
+        z = _zone_cache[iid] = (time.time(), {x["id"]: x["name"] for x in (homey(ctx, "/zones/zone") or {}).values()})
+    for d in devs: d["_kamer"] = z[1].get(d.get("zone"), "")
+    _lees_cache[iid] = (time.time(), devs)
     return devs
 
 def zoek(devs, naam, filter=None):
@@ -179,7 +189,7 @@ TOOLS = {"apparaten": apparaten, "bedien": bedien, "beveiliging": beveiliging, "
 KOPPELEN = "Homey is nog niet gekoppeld. Zeg: open op Bolle Menu, Plugins, Homey, en scan de QR-code met je telefoon."
 
 def blok(ctx, bid):
-    try: devs = lees(ctx)
+    try: devs = lees(ctx, 30)
     except NietGekoppeld: return {"titel": "Huis", "waarde": "koppelen", "regels": ["Tik op Koppelen en scan de QR-code met je telefoon."]}
     aan = [d for d in devs if d.get("class") == "light" and ((d.get("capabilitiesObj") or {}).get("onoff") or {}).get("value")]
     temp = next((d["capabilitiesObj"]["measure_temperature"]["value"] for d in devs if d.get("class") == "thermostat"
