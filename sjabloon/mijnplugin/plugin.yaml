@@ -29,6 +29,7 @@ runtime:
   opslag_kb: 0
 rechten:
   - spraak:tools
+  - blokken:tonen               # voor het blok hieronder; zonder blokken kan dit weg
 tools:
   - naam: hallo
     beschrijving: >
@@ -39,6 +40,13 @@ tools:
         naam: { type: string, description: "Naam om te begroeten" }
     rijden: true
     max_tekens: 200
+blokken:
+  - id: hallo
+    soort: tegel
+    titel: Hallo
+    pictogram: ster
+    verversen_s: 300
+    rijden: volledig
 privacy:
   doel: Voorbeeld.
   gegevens:

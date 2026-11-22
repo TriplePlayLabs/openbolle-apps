@@ -3,6 +3,13 @@
 1. **Eén plugin per pull request**, in `plugins/<id>/`. Het `id` verandert nooit.
 2. `auteur.github` in `plugin.yaml` moet jouw GitHub-naam zijn (of je staat in `CODEOWNERS` bij die plugin).
 3. De automatische controle moet groen zijn: schema, regels en het contract (`tools/list` = de tools in het manifest).
+   Doe hem eerst zelf, in de map van je plugin:
+   ```
+   npx github:jolynstudios/openbolle-plugins controleer
+   npx github:jolynstudios/openbolle-plugins controleer --contract
+   npx github:jolynstudios/openbolle-plugins dev          # proberen in de browser
+   ```
+   Een nieuwe plugin begin je met `npx github:jolynstudios/openbolle-plugins nieuw <id> [--taal python|typescript]`.
    Python en TypeScript zijn allebei goed; zet `runtime.taal` op `python` of `node`. Bij TypeScript bouwt de
    Dockerfile met `tsc` en draait alleen `node` (geen `npm` bij het starten, geen afhankelijkheden nodig).
 4. **Review** let vooral op:

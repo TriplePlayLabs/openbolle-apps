@@ -1,0 +1,30 @@
+{
+  "name": "openbolle-plugins",
+  "version": "1.0.0",
+  "description": "openBolle-plugins maken, lokaal draaien en controleren: npx github:jolynstudios/openbolle-plugins nieuw|dev|controleer",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "openbolle": "bin/openbolle.mjs"
+  },
+  "files": [
+    "bin/",
+    "cli/",
+    "schema/plugin.schema.json",
+    "tools/voorbeelddata.json",
+    "sjabloon/mijnplugin/",
+    "sjabloon/mijnplugin-ts/"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jolynstudios/openbolle-plugins.git"
+  },
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "yaml": "^2.9.1"
+  }
+}

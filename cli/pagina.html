@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bolle in de browser</title>
+<style>
+  :root { --bg: #f4f2ee; --kaart: #fff; --tekst: #1d1d1b; --zacht: #6b6a66; --lijn: #e2dfd8; --accent: #e8590c; --fout: #c92a2a; --goed: #2b8a3e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--tekst); }
+  header { padding: 20px 28px; border-bottom: 1px solid var(--lijn); background: var(--kaart); display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 20px; }
+  header .plugin { color: var(--zacht); }
+  main { display: grid; grid-template-columns: 320px 1fr; gap: 24px; padding: 24px 28px; align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section { background: var(--kaart); border: 1px solid var(--lijn); border-radius: 12px; padding: 18px; margin-bottom: 24px; }
+  h2 { margin: 0 0 12px; font-size: 16px; }
+  h3 { margin: 0; font-size: 15px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  label { display: block; font-weight: 600; margin: 12px 0 4px; font-size: 13px; }
+  input[type=text], textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--lijn); border-radius: 8px; font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: #fbfaf8; }
+  textarea { min-height: 70px; resize: vertical; }
+  .rij { display: flex; gap: 8px; align-items: center; }
+  .uitleg { color: var(--zacht); font-size: 13px; margin: 4px 0 0; }
+  button { background: var(--tekst); color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: wait; }
+  button.licht { background: #fff; color: var(--tekst); border: 1px solid var(--lijn); }
+  .chip { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 99px; background: #efece6; color: var(--zacht); margin: 2px 4px 2px 0; }
+  .chip.let-op { background: #fff0e6; color: var(--accent); }
+  .tool { border-top: 1px solid var(--lijn); padding: 16px 0; }
+  .tool:first-of-type { border-top: 0; padding-top: 0; }
+  .tool p { margin: 6px 0; }
+  .antwoord { margin-top: 10px; padding: 12px; border-radius: 8px; background: #f7f6f3; white-space: pre-wrap; font-size: 14px; }
+  .antwoord.fout { background: #fff1f1; }
+  .status { font-weight: 700; font-size: 12px; }
+  .status.goed { color: var(--goed); } .status.fout { color: var(--fout); }
+  .notitie { color: var(--accent); font-size: 13px; margin: 6px 0 0; }
+  details { margin-top: 8px; font-size: 13px; } summary { cursor: pointer; color: var(--zacht); }
+  pre { margin: 6px 0 0; padding: 10px; background: #1d1d1b; color: #eee; border-radius: 8px; overflow: auto; font-size: 12px; }
+  .blokken { display: flex; flex-wrap: wrap; gap: 28px; }
+  .blok { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .scherm { width: 466px; height: 466px; max-width: 86vw; max-height: 86vw; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #232323, #000 75%);
+            box-shadow: 0 0 0 10px #2a2a2a, 0 8px 30px rgba(0,0,0,.25); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            text-align: center; padding: 70px; overflow: hidden; }
+  .scherm .titel { font-size: 22px; color: #bbb; letter-spacing: .02em; }
+  .scherm .waarde { font-size: 64px; font-weight: 700; line-height: 1.1; margin: 8px 0 14px; color: #fff; word-break: break-word; }
+  .scherm .regels { font-size: 16px; color: #ddd; list-style: none; margin: 0; padding: 0; max-width: 320px; }
+  .scherm .regels li { margin: 3px 0; }
+  .scherm.leeg .waarde { font-size: 22px; color: #888; font-weight: 400; }
+  .leeg-tekst { color: var(--zacht); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Bolle in de browser</h1>
+  <span class="plugin" id="plugin">laden ...</span>
+  <span id="rechten"></span>
+</header>
+<main>
+  <div>
+    <section>
+      <h2>Context</h2>
+      <p class="uitleg">Zo stuurt de broker hem mee bij elke aanroep. Plek en rijden gaan alleen mee als de plugin het recht heeft.</p>
+      <label for="plek">Plek (lat,lon)</label>
+      <input type="text" id="plek" placeholder="52.09,5.12">
+      <p class="uitleg" id="plek-uitleg"></p>
+      <label class="rij"><input type="checkbox" id="rijdt"> De auto rijdt</label>
+      <p class="uitleg" id="rijdt-uitleg"></p>
+      <label for="instellingen">Instellingen (JSON)</label>
+      <textarea id="instellingen" spellcheck="false">{}</textarea>
+      <p class="uitleg" id="instellingen-uitleg"></p>
+    </section>
+  </div>
+  <div>
+    <section>
+      <h2>Spraakfuncties (tools)</h2>
+      <div id="tools"></div>
+    </section>
+    <section>
+      <h2>Blokken</h2>
+      <div class="blokken" id="blokken"></div>
+    </section>
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+function el(tag, attrs = {}, ...kinderen) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) if (k === "class") e.className = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  for (const k of kinderen) if (k !== null && k !== undefined) e.append(k);
+  return e;
+}
+
+function context() {
+  let instellingen;
+  try { instellingen = JSON.parse($("instellingen").value || "{}"); }
+  catch { throw new Error("Instellingen zijn geen geldige JSON."); }
+  return { plek: $("plek").value.trim(), rijdt: $("rijdt").checked, instellingen };
+}
+
+async function post(url, body) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (!r.ok && j.fout) throw new Error(j.fout);
+  return j;
+}
+
+function details(titel, obj) { return el("details", {}, el("summary", {}, titel), el("pre", {}, JSON.stringify(obj, null, 2))); }
+
+function toonAntwoord(doel, j) {
+  doel.replaceChildren();
+  const fout = j.isError || j.fout;
+  doel.append(el("div", { class: "status " + (fout ? "fout" : "goed") }, j.fout ? "fout" : `isError: ${Boolean(j.isError)}` + (j.ms !== undefined ? ` · ${j.ms} ms` : "") + (j.door_broker ? " · geweigerd door de broker" : "")));
+  doel.append(el("div", { class: "antwoord" + (fout ? " fout" : "") }, j.fout ?? j.tekst ?? ""));
+  for (const n of j.notities ?? []) doel.append(el("p", { class: "notitie" }, n));
+  if (j.context) doel.append(details("context die meeging", j.context));
+  if (j.antwoord) doel.append(details("ruw antwoord van de plugin", j.antwoord));
+}
+
+function parameterUitleg(p) {
+  const props = p?.properties ?? {};
+  const namen = Object.keys(props);
+  if (!namen.length) return "Geen argumenten.";
+  return "Argumenten: " + namen.map((n) => `${n}${(p.required ?? []).includes(n) ? " (verplicht)" : ""} (${props[n].type ?? "?"})${props[n].description ? ": " + props[n].description : ""}`).join("; ");
+}
+
+function toolKaart(t) {
+  const args = el("textarea", { spellcheck: "false" }, "{}");
+  const uit = el("div");
+  const knop = el("button", { onclick: async () => {
+    knop.disabled = true;
+    try {
+      let a;
+      try { a = JSON.parse(args.value || "{}"); } catch { throw new Error("De argumenten zijn geen geldige JSON."); }
+      toonAntwoord(uit, await post("/api/tool", { naam: t.naam, argumenten: a, ...context() }));
+    } catch (e) { toonAntwoord(uit, { fout: e.message }); }
+    finally { knop.disabled = false; }
+  } }, "Aanroepen");
+  const chips = el("div");
+  if (t.bevestigen) chips.append(el("span", { class: "chip let-op" }, "bevestigen"));
+  if (t.rijden === false) chips.append(el("span", { class: "chip let-op" }, "niet tijdens het rijden"));
+  chips.append(el("span", { class: "chip" }, `max ${t.max_tekens ?? 600} tekens`));
+  return el("div", { class: "tool" },
+    el("h3", {}, t.naam), chips,
+    el("p", {}, t.beschrijving),
+    el("p", { class: "uitleg" }, parameterUitleg(t.parameters)),
+    args, el("div", { class: "rij", style: "margin-top:8px" }, knop), uit);
+}
+
+function blokKaart(b) {
+  const scherm = el("div", { class: "scherm leeg" }, el("div", { class: "titel" }, b.titel), el("div", { class: "waarde" }, "laden ..."));
+  const extra = el("div", { style: "max-width:466px" });
+  async function ververs() {
+    knop.disabled = true;
+    try {
+      const j = await post("/api/blok/" + encodeURIComponent(b.id), context());
+      extra.replaceChildren();
+      if (j.fout) { scherm.className = "scherm leeg"; scherm.replaceChildren(el("div", { class: "titel" }, b.titel), el("div", { class: "waarde" }, j.fout)); }
+      else {
+        scherm.className = "scherm";
+        scherm.replaceChildren(el("div", { class: "titel" }, j.blok.titel), el("div", { class: "waarde", style: `font-size:${j.blok.waarde.length > 14 ? 30 : j.blok.waarde.length > 8 ? 40 : 64}px` }, j.blok.waarde),
+          el("ul", { class: "regels" }, ...j.blok.regels.slice(0, 6).map((r) => el("li", {}, r))));
+      }
+      for (const n of j.notities ?? []) extra.append(el("p", { class: "notitie" }, n));
+      if (j.antwoord) extra.append(details("ruw antwoord van de plugin", j.antwoord));
+    } catch (e) {
+      scherm.className = "scherm leeg";
+      scherm.replaceChildren(el("div", { class: "titel" }, b.titel), el("div", { class: "waarde" }, e.message));
+    } finally { knop.disabled = false; }
+  }
+  const knop = el("button", { class: "licht", onclick: ververs }, "Verversen");
+  setTimeout(ververs, 0);
+  return el("div", { class: "blok" }, scherm,
+    el("div", { class: "rij" }, el("strong", {}, b.id), el("span", { class: "chip" }, b.soort), b.pictogram ? el("span", { class: "chip" }, b.pictogram) : null, knop), extra);
+}
+
+(async () => {
+  const info = await (await fetch("/api/info")).json();
+  const m = info.manifest;
+  $("plugin").textContent = `${m.naam} · ${m.id} ${m.versie} · ${m.runtime?.taal}`;
+  for (const r of m.rechten ?? []) $("rechten").append(el("span", { class: "chip" }, r));
+  const rechten = new Set(m.rechten ?? []);
+  $("plek").value = info.standaard.plek || "";
+  $("rijdt").checked = info.standaard.rijdt;
+  $("instellingen").value = JSON.stringify(info.standaard.instellingen, null, 2);
+  $("plek-uitleg").textContent = rechten.has("locatie:precies") ? "Recht locatie:precies: afgerond op 3 decimalen (ca. 100 m)."
+    : rechten.has("locatie:afgerond") ? "Recht locatie:afgerond: afgerond op 2 decimalen (ca. 1 km)." : "Deze plugin heeft geen recht op de plek; hij gaat niet mee.";
+  $("rijdt-uitleg").textContent = rechten.has("rit:status") ? "Recht rit:status: gaat mee als rijdt." : "Geen recht rit:status: gaat niet mee (maar tools met rijden: false worden wel geweigerd).";
+  const inst = m.instellingen ?? [];
+  $("instellingen-uitleg").textContent = inst.length ? "Sleutels: " + inst.map((i) => `${i.sleutel} (${i.type})`).join(", ") : "Deze plugin heeft geen instellingen.";
+  const tools = m.tools ?? [];
+  $("tools").replaceChildren(...(tools.length ? tools.map(toolKaart) : [el("p", { class: "leeg-tekst" }, "Geen tools in plugin.yaml.")]));
+  const blokken = m.blokken ?? [];
+  $("blokken").replaceChildren(...(blokken.length ? blokken.map(blokKaart) : [el("p", { class: "leeg-tekst" }, "Geen blokken in plugin.yaml.")]));
+})().catch((e) => { $("plugin").textContent = "Kan de plugin niet laden: " + e.message; });
+</script>
+</body>
+</html>

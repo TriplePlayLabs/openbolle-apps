@@ -1,0 +1,97 @@
+// nieuw: een plugin beginnen vanuit het sjabloon (Python of TypeScript).
+import { cpSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, join, relative, resolve } from "node:path";
+import { createInterface } from "node:readline/promises";
+import { AANROEP, PAKKET, leesSchema } from "./gedeeld.mjs";
+
+const TALEN = {
+  python: { map: "mijnplugin", naam: "Python", code: "plugin.py", gitignore: "__pycache__/\n*.pyc\n" },
+  typescript: { map: "mijnplugin-ts", naam: "TypeScript", code: "src/plugin.ts", gitignore: "node_modules/\ndist/\n" },
+};
+
+function leesbareNaam(id) {
+  const n = id.replace(/-/g, " ").replace(/\s+/g, " ").trim();
+  return (n.charAt(0).toUpperCase() + n.slice(1)).slice(0, 16).trim();
+}
+
+async function vraagTaal() {
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    const a = (await rl.question("In welke taal? python of typescript [python]: ")).trim().toLowerCase();
+    if (!a || a === "py" || a === "python") return "python";
+    if (a === "ts" || a === "typescript") return "typescript";
+    return a;
+  } finally {
+    rl.close();
+  }
+}
+
+export async function nieuw(args) {
+  let taal;
+  const rest = [];
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === "--taal") taal = args[++i];
+    else if (args[i].startsWith("--taal=")) taal = args[i].slice(7);
+    else if (args[i].startsWith("-")) { console.error(`Onbekende optie: ${args[i]}`); return 2; }
+    else rest.push(args[i]);
+  }
+  if (rest.length !== 1) {
+    console.error(`Gebruik: ${AANROEP} nieuw <id> [--taal python|typescript]`);
+    return 2;
+  }
+  const id = rest[0];
+  const patroon = new RegExp(leesSchema().properties.id.pattern);
+  if (!patroon.test(id)) {
+    console.error(`'${id}' kan geen id zijn: gebruik 3 tot 32 tekens, kleine letters, cijfers en -, beginnend met een letter (bijvoorbeeld: mijn-plugin).`);
+    return 2;
+  }
+  if (taal === undefined) taal = process.stdin.isTTY && process.stdout.isTTY ? await vraagTaal() : "python";
+  if (taal === "ts") taal = "typescript";
+  if (taal === "py") taal = "python";
+  const t = TALEN[taal];
+  if (!t) { console.error(`Onbekende taal '${taal}': kies python of typescript.`); return 2; }
+
+  const doel = resolve(id);
+  if (existsSync(doel)) {
+    console.error(`De map ${id} bestaat al. Ik overschrijf niets; kies een ander id of verwijder de map eerst.`);
+    return 1;
+  }
+  const bron = join(PAKKET, "sjabloon", t.map);
+  cpSync(bron, doel, {
+    recursive: true,
+    filter: (p) => !["node_modules", "dist", "__pycache__", ".gitignore"].includes(basename(p)) && !p.endsWith(".pyc"),
+  });
+  // npm laat .gitignore weg uit een pakket; daarom schrijven we hem zelf
+  writeFileSync(join(doel, ".gitignore"), t.gitignore);
+
+  const yamlPad = join(doel, "plugin.yaml");
+  let y = readFileSync(yamlPad, "utf8");
+  y = y.replace(/^# Sjabloon:.*\n/, "");
+  y = y.replace(/^id:[^\S\n]*\S+/m, (r) => `id: ${id}`.padEnd(r.length));
+  y = y.replace(/^naam:[^\S\n]*[^#\n]*?(?=[^\S\n]*(#|$))/m, (r) => `naam: ${leesbareNaam(id)}`.padEnd(r.length));
+  writeFileSync(yamlPad, y);
+
+  if (taal === "typescript") {
+    for (const f of ["package.json", "package-lock.json"]) {
+      const p = join(doel, f);
+      if (!existsSync(p)) continue;
+      const j = JSON.parse(readFileSync(p, "utf8"));
+      j.name = id;
+      if (j.packages?.[""]) j.packages[""].name = id;
+      writeFileSync(p, JSON.stringify(j, null, 2) + "\n");
+    }
+  }
+
+  const rel = relative(process.cwd(), doel) || ".";
+  console.log(`Klaar: ${rel}/ (${t.naam}, id ${id}).
+
+Zo ga je verder:
+  cd ${rel}
+  ${AANROEP} dev           probeer hem in de browser (Bolle in de browser)
+  ${AANROEP} controleer    kijk of het manifest klopt
+
+Pas plugin.yaml aan (auteur, beschrijving, tools, rechten) en schrijf je code in ${t.code}.
+De namen van de tools in de code moeten precies gelijk zijn aan de tools in plugin.yaml.
+Indienen: zet de map in plugins/${id}/ van een fork van github.com/jolynstudios/openbolle-plugins en open een pull request.`);
+  return 0;
+}

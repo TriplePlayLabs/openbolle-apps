@@ -1,6 +1,6 @@
 # Sjabloon: plugin in TypeScript
 
-Hetzelfde als `sjabloon/mijnplugin` (Python), maar in TypeScript: één tool, `hallo`.
+Hetzelfde als `sjabloon/mijnplugin` (Python), maar in TypeScript: één tool en één blok, allebei `hallo`.
 
 ```
 plugin.yaml            het manifest (runtime.taal: node)
@@ -11,6 +11,9 @@ controleer-kopie.mjs   kijkt of src/openbolle.ts nog gelijk is aan de bron
 ```
 
 ## Beginnen
+
+Het snelst: `npx github:jolynstudios/openbolle-plugins nieuw <jouw-id> --taal typescript`, dan in die map
+`npx github:jolynstudios/openbolle-plugins dev` (installeert, bouwt en start alles, met Bolle in de browser). Met de hand:
 
 1. Kopieer deze map naar `plugins/<jouw-id>/` en zet `id` in `plugin.yaml` gelijk aan de mapnaam.
 2. Pas `plugin.yaml` en `src/plugin.ts` aan. De namen in `tools: { ... }` moeten precies gelijk zijn aan de tools in

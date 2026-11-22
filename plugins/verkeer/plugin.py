@@ -82,4 +82,4 @@ class H(BaseHTTPRequestHandler):
         self.send(200, {"jsonrpc": "2.0", "id": rid, "error": {"code": -32601, "message": "onbekend"}})
 
 if __name__ == "__main__":
-    ThreadingHTTPServer(("0.0.0.0", 8080), H).serve_forever()
+    ThreadingHTTPServer(("0.0.0.0", int(os.environ.get("POORT") or 8080)), H).serve_forever()

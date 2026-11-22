@@ -1,0 +1,218 @@
+// dev: de plugin lokaal draaien met een testbroker en een pagina in de browser ("Bolle in de browser").
+import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { basename, join, resolve } from "node:path";
+import { startBroker } from "./broker.mjs";
+import { foutenVoor } from "./controleer.mjs";
+import { AANROEP, PAKKET, leesManifest, postJson, startPlugin, vrijePoort, wachtOpGezond } from "./gedeeld.mjs";
+
+const WEB_POORT = 4660;
+
+function leesOpties(args) {
+  const o = { map: ".", poort: WEB_POORT, plek: "", rijdt: false };
+  const rest = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === "--poort") o.poort = Number(args[++i]);
+    else if (a === "--plek") o.plek = args[++i] ?? "";
+    else if (a === "--rijdt") o.rijdt = true;
+    else if (a.startsWith("-")) throw new Error(`Onbekende optie: ${a}`);
+    else rest.push(a);
+  }
+  if (rest.length > 1) throw new Error(`Gebruik: ${AANROEP} dev [map] [--poort 4660] [--plek lat,lon] [--rijdt]`);
+  if (rest[0]) o.map = rest[0];
+  if (!Number.isInteger(o.poort) || o.poort < 0 || o.poort > 65535) throw new Error("--poort moet een poortnummer zijn");
+  return o;
+}
+
+function leesPlek(plek) {
+  if (plek === undefined || plek === null || plek === "") return null;
+  const d = String(plek).split(",").map((x) => Number(x.trim()));
+  if (d.length !== 2 || d.some((x) => !Number.isFinite(x)) || Math.abs(d[0]) > 90 || Math.abs(d[1]) > 180) {
+    throw new Error(`plek '${plek}' is geen geldige lat,lon (bijvoorbeeld 52.09,5.12)`);
+  }
+  return d;
+}
+
+function leesBody(req, max = 256 * 1024) {
+  return new Promise((klaar, mislukt) => {
+    const delen = [];
+    let n = 0;
+    req.on("data", (d) => { n += d.length; if (n > max) { mislukt(new Error("te groot")); req.destroy(); } else delen.push(d); });
+    req.on("end", () => {
+      const t = Buffer.concat(delen).toString("utf8");
+      try { klaar(t ? JSON.parse(t) : {}); } catch { mislukt(new Error("verzoek is geen geldige JSON")); }
+    });
+    req.on("error", mislukt);
+  });
+}
+
+export async function dev(args) {
+  let o;
+  try { o = leesOpties(args); } catch (e) { console.error(e.message); return 2; }
+  const map = resolve(o.map);
+  let m;
+  try { m = leesManifest(map); } catch (e) { console.error(`${e.message}. Ga naar de map van je plugin, of geef hem op: ${AANROEP} dev <map>`); return 2; }
+  try { leesPlek(o.plek); } catch (e) { console.error(e.message); return 2; }
+
+  const fouten = foutenVoor(map);
+  if (fouten.length) {
+    console.log("Let op, het manifest is nog niet goed (de plugin start wel):");
+    for (const f of fouten) console.log("  - " + f);
+  }
+
+  const rechten = new Set(m.rechten ?? []);
+  const tools = new Map((m.tools ?? []).map((t) => [t.naam, t]));
+  const blokken = new Map((m.blokken ?? []).map((b) => [b.id, b]));
+  const standaardInstellingen = Object.fromEntries((m.instellingen ?? []).filter((i) => "standaard" in i).map((i) => [i.sleutel, i.standaard]));
+
+  const brokerPoort = await vrijePoort();
+  const broker = await startBroker({ poort: brokerPoort, rechten: m.rechten, log: (r) => console.log(`[broker] ${r}`) });
+  const pluginPoort = await vrijePoort();
+
+  let stoppen = false;
+  let kind;
+  const servers = [broker.server];
+  async function stop(code) {
+    if (stoppen) return;
+    stoppen = true;
+    console.log("\nStoppen ...");
+    await kind?.stop();
+    for (const s of servers) { s.closeAllConnections?.(); s.close(); }
+    process.exit(code);
+  }
+  process.on("SIGINT", () => stop(0));
+  process.on("SIGTERM", () => stop(0));
+
+  console.log(`Plugin ${m.id} starten (${m.runtime?.taal}) op poort ${pluginPoort} ...`);
+  try {
+    kind = await startPlugin(map, m, { poort: pluginPoort, brokerUrl: `http://127.0.0.1:${brokerPoort}` });
+  } catch (e) {
+    console.error(`De plugin start niet: ${e.message}`);
+    await stop(1);
+    return 1;
+  }
+  kind.on("exit", (code, sig) => {
+    if (stoppen) return;
+    console.error(`De plugin stopte (${sig ?? "code " + code}). Verbeter de fout en start ${AANROEP} dev opnieuw.`);
+    stop(1);
+  });
+  const leeft = () => kind.exitCode === null && kind.signalCode === null;
+  if (!(await wachtOpGezond(pluginPoort, 180_000, leeft))) {
+    if (!stoppen) {
+      console.error(`De plugin antwoordt niet op GET /gezond (poort ${pluginPoort}). Luistert hij op de poort uit de omgeving (POORT)?`);
+      await stop(1);
+    }
+    return 1;
+  }
+  try {
+    const { json } = await postJson(`http://127.0.0.1:${pluginPoort}/mcp`, { jsonrpc: "2.0", id: 1, method: "tools/list" }, 5000);
+    const namen = (json?.result?.tools ?? []).map((t) => t.name).sort();
+    const verwacht = [...tools.keys()].sort();
+    if (JSON.stringify(namen) !== JSON.stringify(verwacht)) {
+      console.log(`Let op: tools/list geeft [${namen.join(", ")}], plugin.yaml heeft [${verwacht.join(", ")}]. Die moeten gelijk zijn.`);
+    }
+  } catch (e) {
+    console.log(`Let op: tools/list lukt niet: ${e.message}`);
+  }
+
+  let teller = 0;
+  /** De context zoals de broker hem zou sturen, met alleen wat de rechten toestaan. */
+  function maakContext(staat) {
+    const notities = [];
+    const ctx = {
+      installatie: "ins_test",
+      taal: "nl",
+      instellingen: { ...standaardInstellingen, ...(staat.instellingen && typeof staat.instellingen === "object" ? staat.instellingen : {}) },
+      aanroep_token: broker.token,
+      verzoek_id: `dev-${++teller}`,
+    };
+    const plek = leesPlek(staat.plek === undefined ? o.plek : staat.plek);
+    if (plek) {
+      if (rechten.has("locatie:precies") || rechten.has("locatie:afgerond")) {
+        const n = rechten.has("locatie:precies") ? 3 : 2;
+        ctx.locatie = { lat: Number(plek[0].toFixed(n)), lon: Number(plek[1].toFixed(n)) };
+      } else notities.push("De plek gaat niet mee: de plugin heeft geen recht locatie:afgerond of locatie:precies.");
+    }
+    const rijdt = staat.rijdt === undefined ? o.rijdt : Boolean(staat.rijdt);
+    if (rechten.has("rit:status")) ctx.rijdt = rijdt;
+    else if (rijdt) notities.push("'rijdt' gaat niet mee: de plugin heeft geen recht rit:status.");
+    return { ctx, notities, rijdt };
+  }
+
+  async function roepToolAan(body) {
+    const naam = String(body.naam ?? "");
+    const t = tools.get(naam);
+    if (!t) return [404, { fout: `onbekende tool '${naam}' (niet in plugin.yaml)` }];
+    const args = body.argumenten && typeof body.argumenten === "object" && !Array.isArray(body.argumenten) ? body.argumenten : {};
+    const { ctx, notities, rijdt } = maakContext(body);
+    if (rijdt && t.rijden === false) {
+      return [200, { tekst: "Deze functie kan niet tijdens het rijden.", isError: true, door_broker: true, context: ctx, notities }];
+    }
+    if (t.bevestigen) notities.push("bevestigen: true. Op Bolle vraagt de assistent eerst \"Zal ik ...?\"; hier voer ik hem meteen uit.");
+    const start = Date.now();
+    const rq = { jsonrpc: "2.0", id: teller, method: "tools/call", params: { name: naam, arguments: args }, context: ctx };
+    const { json } = await postJson(`http://127.0.0.1:${pluginPoort}/mcp`, rq, Math.max(10_000, (m.runtime?.tijdslimiet_ms ?? 4000) * 3));
+    const ms = Date.now() - start;
+    if (json?.error) return [200, { tekst: `JSON-RPC-fout ${json.error.code}: ${json.error.message}`, isError: true, antwoord: json, context: ctx, notities, ms }];
+    const tekst = (json?.result?.content ?? []).filter((c) => c?.type === "text").map((c) => c.text).join("\n");
+    const max = t.max_tekens ?? 600;
+    const limiet = m.runtime?.tijdslimiet_ms ?? 4000;
+    if (ms > limiet) notities.push(`Duurde ${ms} ms; op het platform is de tijdslimiet ${limiet} ms.`);
+    if (tekst.length > max) notities.push(`Het taalmodel krijgt alleen de eerste ${max} tekens (max_tekens); dit antwoord heeft er ${tekst.length}.`);
+    return [200, { tekst, isError: Boolean(json?.result?.isError), voor_het_model: tekst.slice(0, max), antwoord: json, context: ctx, notities, ms }];
+  }
+
+  async function haalBlok(id, body) {
+    const b = blokken.get(id);
+    if (!b) return [404, { fout: `onbekend blok '${id}' (niet in plugin.yaml)` }];
+    const { ctx, notities } = maakContext(body);
+    const start = Date.now();
+    const { status, json } = await postJson(`http://127.0.0.1:${pluginPoort}/blok/${encodeURIComponent(id)}`, { context: ctx },
+      Math.max(10_000, (m.runtime?.tijdslimiet_ms ?? 4000) * 3));
+    const ms = Date.now() - start;
+    if (status !== 200 || !json || typeof json !== "object" || Array.isArray(json)) {
+      return [200, { fout: `de plugin gaf HTTP ${status} en geen geldig blok`, antwoord: json, context: ctx, notities, ms }];
+    }
+    const blok = { titel: String(json.titel || b.titel), waarde: String(json.waarde ?? ""), regels: Array.isArray(json.regels) ? json.regels.map(String) : [] };
+    if (!Array.isArray(json.regels ?? [])) notities.push("regels moet een lijst zijn.");
+    if (String(blok.titel).length > 16) notities.push("titel is langer dan 16 tekens.");
+    if (String(blok.waarde).length > 12) notities.push("waarde is langer dan ca. 12 tekens; op de tegel past dat niet goed.");
+    if (blok.regels.length > 6) notities.push("meer dan 6 regels; Bolle toont er hooguit 6.");
+    if (blok.regels.some((r) => String(r).length > 120)) notities.push("een regel is langer dan 120 tekens.");
+    return [200, { blok, antwoord: json, context: ctx, notities, ms }];
+  }
+
+  const pagina = readFileSync(join(PAKKET, "cli", "pagina.html"), "utf8");
+  const web = createServer(async (req, res) => {
+    const stuur = (code, obj, type = "application/json; charset=utf-8") => {
+      const b = Buffer.from(typeof obj === "string" ? obj : JSON.stringify(obj));
+      res.writeHead(code, { "Content-Type": type, "Content-Length": b.length, "Cache-Control": "no-store" });
+      res.end(b);
+    };
+    const pad = (req.url ?? "/").split("?")[0];
+    try {
+      if (req.method === "GET" && (pad === "/" || pad === "/index.html")) return stuur(200, pagina, "text/html; charset=utf-8");
+      if (req.method === "GET" && pad === "/api/info") {
+        return stuur(200, { manifest: m, map: basename(map), standaard: { plek: o.plek, rijdt: o.rijdt, instellingen: standaardInstellingen } });
+      }
+      if (req.method === "POST" && pad === "/api/tool") return stuur(...(await roepToolAan(await leesBody(req))));
+      if (req.method === "POST" && pad.startsWith("/api/blok/")) {
+        return stuur(...(await haalBlok(decodeURIComponent(pad.slice("/api/blok/".length)), await leesBody(req))));
+      }
+      stuur(404, { fout: "niet gevonden" });
+    } catch (e) {
+      stuur(500, { fout: e.name === "TimeoutError" ? "de plugin antwoordde niet op tijd" : e.message });
+    }
+  });
+  servers.push(web);
+  const webPoort = await vrijePoort(o.poort);
+  await new Promise((ok) => web.listen(webPoort, "127.0.0.1", ok));
+  console.log(`
+Bolle in de browser: http://127.0.0.1:${webPoort}/
+  plugin   http://127.0.0.1:${pluginPoort}  (${m.id})
+  broker   http://127.0.0.1:${brokerPoort}  (testbroker: opslag in het geheugen, voorbeelddata)
+Pas je je code aan, start dan opnieuw. Stoppen: Ctrl-C.
+`);
+  return new Promise(() => {}); // blijft draaien tot Ctrl-C
+}

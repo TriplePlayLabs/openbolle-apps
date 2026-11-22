@@ -35,19 +35,46 @@ Bolle ──spraak──▶ spraakserver ──▶ broker ──▶ jouw plugin 
 
 ## Een plugin maken
 
-Er zijn twee sjablonen: `sjabloon/mijnplugin` (Python) en `sjabloon/mijnplugin-ts` (TypeScript, met
-`runtime.taal: node`). Ze doen hetzelfde; kies wat je het fijnst vindt. Hieronder de stappen voor Python; voor
-TypeScript staan ze in [sjabloon/mijnplugin-ts](sjabloon/mijnplugin-ts/README.md).
+Je hebt alleen Node 22 of nieuwer nodig (en Python 3 als je plugin in Python is). Alles gaat met `npx`, zonder
+installeren:
 
-1. Kopieer `sjabloon/mijnplugin` naar `plugins/<jouw-id>` en pas `plugin.yaml` en `plugin.py` aan.
-2. Controleer: `pip install pyyaml jsonschema && python3 tools/controleer.py plugins/<jouw-id>`
-3. Probeer hem lokaal:
-   ```
-   python3 plugins/<jouw-id>/plugin.py &
-   python3 tools/testbroker.py plugins/<jouw-id> <tool> '{"arg": 1}' [--plek 52.37,4.89] [--rijdt]
-   ```
-4. Met Docker ook het contract: `python3 tools/controleer.py --contract plugins/<jouw-id>`
-5. Open een pull request. Zie [CONTRIBUTING.md](CONTRIBUTING.md).
+```
+npx github:jolynstudios/openbolle-plugins nieuw mijn-plugin                    # Python
+npx github:jolynstudios/openbolle-plugins nieuw mijn-plugin --taal typescript  # of TypeScript
+cd mijn-plugin
+npx github:jolynstudios/openbolle-plugins dev          # Bolle in de browser
+npx github:jolynstudios/openbolle-plugins controleer   # schema en regels
+```
+
+- `nieuw <id>` maakt de map `./<id>/` vanuit het sjabloon (`sjabloon/mijnplugin` of `sjabloon/mijnplugin-ts`) en zet
+  `id` en `naam` in `plugin.yaml`.
+- `dev [map]` start je plugin met een testbroker (opslag in het geheugen, voorbeelddata uit `tools/voorbeelddata.json`)
+  en een pagina, *Bolle in de browser*: roep je tools aan met argumenten in JSON, zie het antwoord en `isError`, zie elk
+  blok als ronde tegel van 466 px, en kies de plek, of de auto rijdt en de instellingen. Plek en rijden gaan alleen mee
+  als je plugin het recht heeft, net als op het platform. Opties: `--plek 52.09,5.12`, `--rijdt`, `--poort 4660`.
+  Stoppen met Ctrl-C.
+- `controleer [map ...]` doet dezelfde controle als bij een pull request: schema en regels. Met `--contract` start hij
+  de plugin ook (in Docker, of lokaal als Docker er niet is of met `--lokaal`) en vergelijkt `tools/list` en de blokken
+  met het manifest.
+
+Je plugin luistert op poort 8080, of op de poort in `POORT` (dat gebruikt `dev`). De sjablonen doen dat al.
+
+Daarna:
+
+1. Pas `plugin.yaml` en de code aan (`plugin.py`, of `src/plugin.ts`). Meer over TypeScript staat in
+   [sjabloon/mijnplugin-ts](sjabloon/mijnplugin-ts/README.md).
+2. Zet de map in `plugins/<jouw-id>/` van een fork van deze repo en open een pull request. Zie
+   [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Liever zonder Node? Het kan ook met Python, vanuit een kloon van deze repo:
+
+```
+pip install pyyaml jsonschema
+python3 tools/controleer.py plugins/<jouw-id>
+python3 plugins/<jouw-id>/plugin.py &
+python3 tools/testbroker.py plugins/<jouw-id> <tool> '{"arg": 1}' [--plek 52.37,4.89] [--rijdt]
+python3 tools/controleer.py --contract plugins/<jouw-id>   # met Docker
+```
 
 ## Rechten
 
@@ -84,8 +111,9 @@ plugins/<id>/               goedgekeurde plugins: plugin.yaml, code, Dockerfile
 sjabloon/mijnplugin/        beginpunt voor een nieuwe plugin (Python)
 sjabloon/mijnplugin-ts/     beginpunt voor een nieuwe plugin (TypeScript)
 sdk/typescript/             hulpje voor TypeScript: server en terugroep-API, zonder afhankelijkheden
-tools/controleer.py         schema, regels en contract
-tools/testbroker.py         lokaal draaien zonder platform
+bin/, cli/                  npx github:jolynstudios/openbolle-plugins nieuw|dev|controleer (Node 22)
+tools/controleer.py         schema, regels en contract (Python; dezelfde regels als controleer in cli/)
+tools/testbroker.py         lokaal draaien zonder platform (Python)
 ```
 
 Het volledige ontwerp van het platform (broker, sandbox, rechten) staat in de BolleOS-repo in `docs/PLATFORM.md`.
