@@ -14,6 +14,8 @@ beschrijving:
   lang: >
     Langere uitleg voor het portaal: wat de plugin doet, waar de gegevens vandaan komen en hoe je hem gebruikt.
 categorie: overig
+voorbeelden:
+  - Wat zegt mijn plugin?
 pictogram: ster
 vereist:
   bolleos: ">=1.2.0"

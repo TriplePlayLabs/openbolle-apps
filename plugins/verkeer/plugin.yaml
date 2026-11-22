@@ -1,0 +1,92 @@
+# Verkeer: plugin van openBolle zelf en het voorbeeld voor andere bouwers. Geen internet: alle gegevens komen van de
+# dataservice (NDW actuele situatie en VILD, flitspalen uit OpenStreetMap) via de broker, met het recht data:verkeer.
+manifest: 1
+id: verkeer
+naam: Verkeer
+versie: 1.0.0
+auteur:
+  naam: openBolle
+  email: plugins@openbolle.nl
+  github: openbolle
+  url: https://openbolle.nl
+licentie: MIT
+beschrijving:
+  kort: Files, ongevallen en flitspalen
+  lang: >
+    Actuele files met lengte en vertraging, ongevallen, stilstaande auto's en afsluitingen op de Nederlandse wegen,
+    en vaste flitspalen en trajectcontroles bij je in de buurt. Bronnen: Nationaal Dataportaal Wegverkeer (NDW, open
+    data) en OpenStreetMap-bijdragers (ODbL). Mobiele controles zijn geen open data; die meldt de flitsapp op Bolle zelf.
+categorie: onderweg
+pictogram: route
+voorbeelden:
+  - Op welke wegen staan files?
+  - Staat er file op de A2?
+  - Is er iets aan de hand in de buurt?
+  - Zijn er flitspalen in de buurt?
+
+vereist:
+  bolleos: ">=0.3.2"
+  platform: ">=1.0 <2"
+  blokken: 1
+
+runtime:
+  taal: python
+  geheugen_mb: 48
+  cpu: 0.1
+  tijdslimiet_ms: 2000
+
+rechten:
+  - spraak:tools
+  - blokken:tonen
+  - locatie:afgerond      # 2 decimalen (ca. 1 km), alleen tijdens de vraag
+  - data:verkeer
+
+tools:
+  - naam: files
+    beschrijving: >
+      Actuele files in Nederland met weg, tussen welke afritten, lengte en vertraging, langste vertraging eerst.
+      Gebruik dit bij vragen als "waar staan files", "staat er file op de A2", "hoe druk is het op de weg".
+      Met weg alleen die weg.
+    parameters:
+      type: object
+      properties:
+        weg: { type: string, description: "Wegnummer, bijvoorbeeld A2 of N9. Leeg = heel Nederland." }
+    rijden: true
+    max_tekens: 600
+  - naam: verkeer_in_de_buurt
+    beschrijving: >
+      Files, ongevallen, stilstaande auto's en afsluitingen bij de huidige plek, dichtstbij eerst.
+      Gebruik dit bij "is er iets aan de hand in de buurt", "zijn er ongelukken", "kan ik er langs".
+    parameters:
+      type: object
+      properties:
+        km: { type: number, description: "Zoekstraal in km, standaard 15" }
+    rijden: true
+    max_tekens: 600
+  - naam: flitspalen_in_de_buurt
+    beschrijving: >
+      Vaste flitspalen, roodlichtcamera's en trajectcontroles bij de huidige plek (kaartdata, geen mobiele controles).
+      Voor de eerstvolgende flitser vooruit op de weg en live meldingen uit de flitsapp: gebruik de tool van Bolle zelf
+      (self.weg.volgende_flitser).
+    parameters:
+      type: object
+      properties:
+        km: { type: number, description: "Zoekstraal in km, standaard 5" }
+    rijden: true
+    max_tekens: 400
+
+blokken:
+  - id: files
+    soort: tegel
+    titel: Files
+    pictogram: route
+    verversen_s: 120
+    rijden: volledig
+    hoofdscherm: true
+
+privacy:
+  doel: Verkeersinformatie voor heel Nederland en bij je huidige plek tonen.
+  gegevens:
+    - Huidige plek, afgerond op ca. 1 km, alleen tijdens de vraag (niet bewaard, niet gelogd)
+  bewaartermijn: Er wordt niets bewaard.
+  derden: []

@@ -6,6 +6,17 @@ spraakfuncties ("Hey Bolle, waar kan ik snelladen?"), en later ook tegels en men
 Iedereen kan een plugin maken. Een plugin komt op het platform via een pull request op deze repo; na de
 automatische controle en een review gaat hij live bij de volgende uitrol.
 
+## Hoe praat een plugin met de spraakassistent?
+
+Niet met vaste commando's. Je beschrijft in `tools` wat elke tool doet en wanneer hij gebruikt moet worden, in gewone
+taal. De spraakassistent krijgt die tools van de broker (alleen van plugins die op dat apparaat staan) en het taalmodel
+kiest zelf welke past bij wat iemand vraagt. Schrijf de beschrijving dus voor het model: wat geeft de tool terug, en bij
+welke vragen hoort hij. Zet daarnaast in `voorbeelden` een paar zinnen die mensen kunnen zeggen; die staan in de winkel,
+op het toestemmingsscherm op Bolle en bij de plugin.
+
+Wil je data van het platform gebruiken (laadpalen, verkeer), vraag dan het recht (`data:laadpalen`, `data:verkeer`) en
+haal het op via de terugroep-API van de broker. Zo werkt de plugin *Verkeer* van openBolle zelf ook.
+
 ## Zo werkt een plugin
 
 ```

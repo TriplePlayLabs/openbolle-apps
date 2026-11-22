@@ -5,7 +5,21 @@
   "description": "Beschrijft een openBolle-plugin: wie hem maakt, wat hij mag, welke spraakfuncties en bouwstenen hij levert en welke instellingen hij nodig heeft. Zie docs/PLATFORM.md, hoofdstuk 7.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["manifest", "id", "naam", "versie", "auteur", "licentie", "beschrijving", "categorie", "pictogram", "vereist", "runtime", "rechten", "privacy"],
+  "required": [
+    "manifest",
+    "id",
+    "naam",
+    "versie",
+    "auteur",
+    "licentie",
+    "beschrijving",
+    "categorie",
+    "pictogram",
+    "vereist",
+    "runtime",
+    "rechten",
+    "privacy"
+  ],
   "properties": {
     "manifest": {
       "description": "Versie van dit manifestformaat.",
@@ -30,60 +44,152 @@
     "auteur": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["naam", "email", "github"],
+      "required": [
+        "naam",
+        "email",
+        "github"
+      ],
       "properties": {
-        "naam": { "type": "string", "maxLength": 64 },
-        "email": { "type": "string", "format": "email" },
-        "github": { "type": "string", "pattern": "^[A-Za-z0-9-]{1,39}$" },
-        "url": { "type": "string", "format": "uri", "pattern": "^https://" }
+        "naam": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "email": {
+          "type": "string",
+          "format": "email"
+        },
+        "github": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9-]{1,39}$"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        }
       }
     },
     "licentie": {
       "description": "SPDX-naam van de licentie.",
       "type": "string",
-      "examples": ["MIT", "Apache-2.0", "GPL-3.0-only"]
+      "examples": [
+        "MIT",
+        "Apache-2.0",
+        "GPL-3.0-only"
+      ]
     },
     "beschrijving": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["kort", "lang"],
+      "required": [
+        "kort",
+        "lang"
+      ],
       "properties": {
-        "kort": { "description": "Eén regel op het apparaat (winkel, Nieuw).", "type": "string", "maxLength": 40 },
-        "lang": { "description": "Tekst in het portaal.", "type": "string", "maxLength": 2000 }
+        "kort": {
+          "description": "Eén regel op het apparaat (winkel, Nieuw).",
+          "type": "string",
+          "maxLength": 40
+        },
+        "lang": {
+          "description": "Tekst in het portaal.",
+          "type": "string",
+          "maxLength": 2000
+        }
       }
     },
     "categorie": {
       "type": "string",
-      "enum": ["slimme-woning", "onderweg", "auto", "media", "informatie", "spel", "overig"]
+      "enum": [
+        "slimme-woning",
+        "onderweg",
+        "auto",
+        "media",
+        "informatie",
+        "spel",
+        "overig"
+      ]
     },
-    "pictogram": { "$ref": "#/$defs/pictogram" },
+    "pictogram": {
+      "$ref": "#/$defs/pictogram"
+    },
     "vereist": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["bolleos", "platform", "blokken"],
+      "required": [
+        "bolleos",
+        "platform",
+        "blokken"
+      ],
       "properties": {
-        "bolleos": { "description": "Semver-bereik van BolleOS, bv. \">=1.2.0\".", "type": "string" },
-        "platform": { "description": "Versie van het pluginprotocol (runtime), bv. \">=1.0 <2\".", "type": "string" },
-        "blokken": { "description": "Versie van de bouwstenencatalogus die het apparaat moet kennen.", "type": "integer", "minimum": 1 }
+        "bolleos": {
+          "description": "Semver-bereik van BolleOS, bv. \">=1.2.0\".",
+          "type": "string"
+        },
+        "platform": {
+          "description": "Versie van het pluginprotocol (runtime), bv. \">=1.0 <2\".",
+          "type": "string"
+        },
+        "blokken": {
+          "description": "Versie van de bouwstenencatalogus die het apparaat moet kennen.",
+          "type": "integer",
+          "minimum": 1
+        }
       }
     },
     "runtime": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["taal"],
+      "required": [
+        "taal"
+      ],
       "properties": {
-        "taal": { "type": "string", "enum": ["python", "node", "go", "anders"] },
-        "geheugen_mb": { "description": "Maximaal geheugen van de container.", "type": "integer", "minimum": 32, "maximum": 256, "default": 128 },
-        "cpu": { "description": "Maximaal aantal cpu's (fractie).", "type": "number", "minimum": 0.05, "maximum": 0.5, "default": 0.25 },
-        "tijdslimiet_ms": { "description": "Maximale duur van één aanroep (tool, blok, actie).", "type": "integer", "minimum": 200, "maximum": 8000, "default": 4000 },
-        "opslag_kb": { "description": "Ruimte in de sleutel-waardeopslag per installatie.", "type": "integer", "minimum": 0, "maximum": 256, "default": 64 }
+        "taal": {
+          "type": "string",
+          "enum": [
+            "python",
+            "node",
+            "go",
+            "anders"
+          ]
+        },
+        "geheugen_mb": {
+          "description": "Maximaal geheugen van de container.",
+          "type": "integer",
+          "minimum": 32,
+          "maximum": 256,
+          "default": 128
+        },
+        "cpu": {
+          "description": "Maximaal aantal cpu's (fractie).",
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 0.5,
+          "default": 0.25
+        },
+        "tijdslimiet_ms": {
+          "description": "Maximale duur van één aanroep (tool, blok, actie).",
+          "type": "integer",
+          "minimum": 200,
+          "maximum": 8000,
+          "default": 4000
+        },
+        "opslag_kb": {
+          "description": "Ruimte in de sleutel-waardeopslag per installatie.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 256,
+          "default": 64
+        }
       }
     },
     "rechten": {
       "description": "Scopes die de plugin vraagt. Alles wat hier niet staat, mag niet.",
       "type": "array",
       "uniqueItems": true,
-      "items": { "$ref": "#/$defs/scope" }
+      "items": {
+        "$ref": "#/$defs/scope"
+      }
     },
     "netwerk": {
       "type": "object",
@@ -105,40 +211,86 @@
       "description": "OAuth 2.0 naar een externe dienst. De broker doet de uitwisseling en het verversen; de plugin krijgt per aanroep alleen een kortlevend toegangstoken.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["aanbieder", "autorisatie_url", "token_url", "scopes"],
+      "required": [
+        "aanbieder",
+        "autorisatie_url",
+        "token_url",
+        "scopes"
+      ],
       "properties": {
-        "aanbieder": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,31}$" },
-        "autorisatie_url": { "type": "string", "format": "uri", "pattern": "^https://" },
-        "token_url": { "type": "string", "format": "uri", "pattern": "^https://" },
-        "scopes": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
-        "pkce": { "type": "boolean", "default": true },
-        "client_auth": { "type": "string", "enum": ["client_secret_basic", "client_secret_post", "none"], "default": "client_secret_basic" },
-        "extra_autorisatie_parameters": { "type": "object", "additionalProperties": { "type": "string" } }
+        "aanbieder": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,31}$"
+        },
+        "autorisatie_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "token_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "pkce": {
+          "type": "boolean",
+          "default": true
+        },
+        "client_auth": {
+          "type": "string",
+          "enum": [
+            "client_secret_basic",
+            "client_secret_post",
+            "none"
+          ],
+          "default": "client_secret_basic"
+        },
+        "extra_autorisatie_parameters": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
       }
     },
     "instellingen": {
       "description": "Velden die de gebruiker in het portaal invult. Geheimen gaan naar de kluis.",
       "type": "array",
       "maxItems": 20,
-      "items": { "$ref": "#/$defs/instelling" }
+      "items": {
+        "$ref": "#/$defs/instelling"
+      }
     },
     "tools": {
       "description": "Spraakfuncties (MCP-tools) die de assistent mag aanroepen.",
       "type": "array",
       "maxItems": 12,
-      "items": { "$ref": "#/$defs/tool" }
+      "items": {
+        "$ref": "#/$defs/tool"
+      }
     },
     "blokken": {
       "description": "Bouwstenen die het apparaat zelf tekent.",
       "type": "array",
       "maxItems": 8,
-      "items": { "$ref": "#/$defs/blok" }
+      "items": {
+        "$ref": "#/$defs/blok"
+      }
     },
     "acties": {
       "description": "Handelingen die vanuit een blok (tik) kunnen worden aangeroepen.",
       "type": "array",
       "maxItems": 16,
-      "items": { "$ref": "#/$defs/actie" }
+      "items": {
+        "$ref": "#/$defs/actie"
+      }
     },
     "taken": {
       "description": "Terugkerend werk, bv. elke 5 minuten de status ophalen. De broker start de taak alleen voor installaties waarvan het apparaat recent online was.",
@@ -147,11 +299,23 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "elke_s"],
+        "required": [
+          "id",
+          "elke_s"
+        ],
         "properties": {
-          "id": { "$ref": "#/$defs/naam" },
-          "elke_s": { "type": "integer", "minimum": 60, "maximum": 86400 },
-          "alleen_als_apparaat_online": { "type": "boolean", "default": true }
+          "id": {
+            "$ref": "#/$defs/naam"
+          },
+          "elke_s": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 86400
+          },
+          "alleen_als_apparaat_online": {
+            "type": "boolean",
+            "default": true
+          }
         }
       }
     },
@@ -159,44 +323,143 @@
       "description": "Gaat het verwerkingsregister in en staat in de winkel.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["doel", "gegevens", "bewaartermijn", "derden"],
+      "required": [
+        "doel",
+        "gegevens",
+        "bewaartermijn",
+        "derden"
+      ],
       "properties": {
-        "doel": { "type": "string", "maxLength": 300 },
-        "gegevens": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
-        "bewaartermijn": { "type": "string", "maxLength": 200 },
+        "doel": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "gegevens": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "bewaartermijn": {
+          "type": "string",
+          "maxLength": 200
+        },
         "derden": {
           "type": "array",
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["naam", "land", "waarom"],
+            "required": [
+              "naam",
+              "land",
+              "waarom"
+            ],
             "properties": {
-              "naam": { "type": "string" },
-              "land": { "type": "string", "pattern": "^[A-Z]{2}$" },
-              "waarom": { "type": "string" },
-              "privacyverklaring": { "type": "string", "format": "uri" }
+              "naam": {
+                "type": "string"
+              },
+              "land": {
+                "type": "string",
+                "pattern": "^[A-Z]{2}$"
+              },
+              "waarom": {
+                "type": "string"
+              },
+              "privacyverklaring": {
+                "type": "string",
+                "format": "uri"
+              }
             }
           }
         }
+      }
+    },
+    "voorbeelden": {
+      "type": "array",
+      "maxItems": 5,
+      "description": "Zinnen die je aan Bolle kunt vragen. Geen vaste commando's: het taalmodel kiest de tool op de beschrijving; deze zinnen staan in de winkel, op het toestemmingsscherm en bij de plugin.",
+      "items": {
+        "type": "string",
+        "minLength": 4,
+        "maxLength": 60
       }
     }
   },
   "allOf": [
     {
-      "if": { "properties": { "rechten": { "contains": { "const": "netwerk:uitgaand" } } } },
-      "then": { "required": ["netwerk"] }
+      "if": {
+        "properties": {
+          "rechten": {
+            "contains": {
+              "const": "netwerk:uitgaand"
+            }
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "netwerk"
+        ]
+      }
     },
     {
-      "if": { "required": ["oauth"] },
-      "then": { "properties": { "rechten": { "contains": { "const": "netwerk:uitgaand" } } } }
+      "if": {
+        "required": [
+          "oauth"
+        ]
+      },
+      "then": {
+        "properties": {
+          "rechten": {
+            "contains": {
+              "const": "netwerk:uitgaand"
+            }
+          }
+        }
+      }
     },
     {
-      "if": { "properties": { "tools": { "minItems": 1 } }, "required": ["tools"] },
-      "then": { "properties": { "rechten": { "contains": { "const": "spraak:tools" } } } }
+      "if": {
+        "properties": {
+          "tools": {
+            "minItems": 1
+          }
+        },
+        "required": [
+          "tools"
+        ]
+      },
+      "then": {
+        "properties": {
+          "rechten": {
+            "contains": {
+              "const": "spraak:tools"
+            }
+          }
+        }
+      }
     },
     {
-      "if": { "required": ["taken"], "properties": { "taken": { "minItems": 1 } } },
-      "then": { "properties": { "rechten": { "contains": { "const": "achtergrond:taken" } } } }
+      "if": {
+        "required": [
+          "taken"
+        ],
+        "properties": {
+          "taken": {
+            "minItems": 1
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "rechten": {
+            "contains": {
+              "const": "achtergrond:taken"
+            }
+          }
+        }
+      }
     }
   ],
   "$defs": {
@@ -224,10 +487,39 @@
       "description": "Vaste set iconen op het apparaat (getekend, geen bitmaps uit de plugin).",
       "type": "string",
       "enum": [
-        "huis", "lamp", "stekker", "thermometer", "slot", "deur", "garage", "camera", "alarm",
-        "laadpaal", "bliksem", "batterij", "auto", "route", "pin", "parkeren", "brandstof",
-        "muziek", "bericht", "agenda", "klok", "ster", "hart", "info", "vraag", "vink", "kruis",
-        "zon", "wolk", "regen", "puzzel", "lijst", "instellingen"
+        "huis",
+        "lamp",
+        "stekker",
+        "thermometer",
+        "slot",
+        "deur",
+        "garage",
+        "camera",
+        "alarm",
+        "laadpaal",
+        "bliksem",
+        "batterij",
+        "auto",
+        "route",
+        "pin",
+        "parkeren",
+        "brandstof",
+        "muziek",
+        "bericht",
+        "agenda",
+        "klok",
+        "ster",
+        "hart",
+        "info",
+        "vraag",
+        "vink",
+        "kruis",
+        "zon",
+        "wolk",
+        "regen",
+        "puzzel",
+        "lijst",
+        "instellingen"
       ]
     },
     "tekstveld": {
@@ -238,44 +530,130 @@
     "instelling": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["sleutel", "type", "label"],
+      "required": [
+        "sleutel",
+        "type",
+        "label"
+      ],
       "properties": {
-        "sleutel": { "$ref": "#/$defs/naam" },
-        "type": { "type": "string", "enum": ["tekst", "getal", "schakelaar", "keuze", "meerkeuze", "geheim", "oauth"] },
-        "label": { "type": "string", "maxLength": 60 },
-        "uitleg": { "type": "string", "maxLength": 300 },
-        "verplicht": { "type": "boolean", "default": false },
+        "sleutel": {
+          "$ref": "#/$defs/naam"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "tekst",
+            "getal",
+            "schakelaar",
+            "keuze",
+            "meerkeuze",
+            "geheim",
+            "oauth"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "uitleg": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "verplicht": {
+          "type": "boolean",
+          "default": false
+        },
         "standaard": {},
         "opties": {
           "description": "Vaste keuzes, of \"dynamisch\": het portaal vraagt ze aan de plugin (methode opties/<sleutel>).",
           "oneOf": [
-            { "const": "dynamisch" },
+            {
+              "const": "dynamisch"
+            },
             {
               "type": "array",
               "items": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["waarde", "label"],
-                "properties": { "waarde": { "type": "string" }, "label": { "type": "string", "maxLength": 40 } }
+                "required": [
+                  "waarde",
+                  "label"
+                ],
+                "properties": {
+                  "waarde": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string",
+                    "maxLength": 40
+                  }
+                }
               }
             }
           ]
         },
-        "min": { "type": "number" },
-        "max": { "type": "number" },
-        "patroon": { "description": "Reguliere expressie voor tekst/geheim.", "type": "string" }
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "patroon": {
+          "description": "Reguliere expressie voor tekst/geheim.",
+          "type": "string"
+        }
       },
       "allOf": [
-        { "if": { "properties": { "type": { "enum": ["keuze", "meerkeuze"] } } }, "then": { "required": ["opties"] } },
-        { "if": { "properties": { "type": { "enum": ["geheim", "oauth"] } } }, "then": { "not": { "required": ["standaard"] } } }
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "keuze",
+                  "meerkeuze"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "opties"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "geheim",
+                  "oauth"
+                ]
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "standaard"
+              ]
+            }
+          }
+        }
       ]
     },
     "tool": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["naam", "beschrijving", "parameters"],
+      "required": [
+        "naam",
+        "beschrijving",
+        "parameters"
+      ],
       "properties": {
-        "naam": { "$ref": "#/$defs/naam" },
+        "naam": {
+          "$ref": "#/$defs/naam"
+        },
         "beschrijving": {
           "description": "Voor het taalmodel, in het Nederlands: wanneer gebruik je dit en wanneer niet.",
           "type": "string",
@@ -285,8 +663,14 @@
         "parameters": {
           "description": "JSON Schema (object) van de argumenten.",
           "type": "object",
-          "required": ["type"],
-          "properties": { "type": { "const": "object" } }
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "object"
+            }
+          }
         },
         "bevestigen": {
           "description": "true = de assistent vraagt eerst \"Zal ik ...?\" en voert pas uit na \"ja\". Verplicht voor handelingen met gevolgen in de echte wereld (slot, alarm, garagedeur).",
@@ -310,23 +694,57 @@
     "actie": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "label"],
+      "required": [
+        "id",
+        "label"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/naam" },
-        "label": { "type": "string", "maxLength": 16 },
-        "bevestigen": { "type": "boolean", "default": false },
-        "rijden": { "type": "boolean", "default": false }
+        "id": {
+          "$ref": "#/$defs/naam"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "bevestigen": {
+          "type": "boolean",
+          "default": false
+        },
+        "rijden": {
+          "type": "boolean",
+          "default": false
+        }
       }
     },
     "blok": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "soort", "titel"],
+      "required": [
+        "id",
+        "soort",
+        "titel"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/naam" },
-        "soort": { "type": "string", "enum": ["tegel", "kaart", "lijst", "melding", "menu"] },
-        "titel": { "type": "string", "maxLength": 16 },
-        "pictogram": { "$ref": "#/$defs/pictogram" },
+        "id": {
+          "$ref": "#/$defs/naam"
+        },
+        "soort": {
+          "type": "string",
+          "enum": [
+            "tegel",
+            "kaart",
+            "lijst",
+            "melding",
+            "menu"
+          ]
+        },
+        "titel": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "pictogram": {
+          "$ref": "#/$defs/pictogram"
+        },
         "verversen_s": {
           "description": "Hoe vaak het apparaat de inhoud opnieuw vraagt (zolang het blok zichtbaar is).",
           "type": "integer",
@@ -337,7 +755,11 @@
         "rijden": {
           "description": "verborgen = niet tijdens het rijden; eenregel = alleen titel + één regel; volledig = alleen voor tegel en melding.",
           "type": "string",
-          "enum": ["verborgen", "eenregel", "volledig"],
+          "enum": [
+            "verborgen",
+            "eenregel",
+            "volledig"
+          ],
           "default": "verborgen"
         },
         "hoofdscherm": {
@@ -347,8 +769,48 @@
         }
       },
       "allOf": [
-        { "if": { "properties": { "soort": { "enum": ["kaart", "lijst", "menu"] } } }, "then": { "properties": { "rijden": { "enum": ["verborgen", "eenregel"] } } } },
-        { "if": { "properties": { "hoofdscherm": { "const": true } }, "required": ["hoofdscherm"] }, "then": { "properties": { "soort": { "const": "tegel" } } } }
+        {
+          "if": {
+            "properties": {
+              "soort": {
+                "enum": [
+                  "kaart",
+                  "lijst",
+                  "menu"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "rijden": {
+                "enum": [
+                  "verborgen",
+                  "eenregel"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "hoofdscherm": {
+                "const": true
+              }
+            },
+            "required": [
+              "hoofdscherm"
+            ]
+          },
+          "then": {
+            "properties": {
+              "soort": {
+                "const": "tegel"
+              }
+            }
+          }
+        }
       ]
     }
   }

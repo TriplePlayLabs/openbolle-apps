@@ -4,7 +4,7 @@
 manifest: 1
 id: laadpalen
 naam: Laadpalen
-versie: 1.1.0
+versie: 1.1.1
 auteur:
   naam: openBolle
   email: plugins@openbolle.nl
@@ -18,6 +18,10 @@ beschrijving:
     Bron: Nationaal Dataportaal Wegverkeer (NDW), open data op basis van AFIR/NAP-EV.
     Vraag "Hey Bolle, waar kan ik snelladen?" of open de lijst op het scherm bij stilstand.
 categorie: onderweg
+voorbeelden:
+  - Waar kan ik snelladen?
+  - Is er een laadpaal vrij in de buurt?
+  - Hoe staat het met die laadpaal?
 pictogram: laadpaal
 
 vereist:
