@@ -1,0 +1,73 @@
+# openBolle-plugins
+
+Plugins voor [Bolle](https://openbolle.nl), de ronde car buddy op je dashboard. Een plugin geeft Bolle nieuwe
+spraakfuncties ("Hey Bolle, waar kan ik snelladen?"), en later ook tegels en menu's op het scherm.
+
+Iedereen kan een plugin maken. Een plugin komt op het platform via een pull request op deze repo; na de
+automatische controle en een review gaat hij live bij de volgende uitrol.
+
+## Zo werkt een plugin
+
+```
+Bolle ──spraak──▶ spraakserver ──▶ broker ──▶ jouw plugin (eigen container, gVisor, geen internet)
+                                      ▲              │
+                                      └─terugroep-API┘  (data, opslag; alleen met de juiste rechten)
+```
+
+- Je plugin is een kleine HTTP-server op poort 8080 (`POST /mcp`, `GET /gezond`), in elke taal.
+- Hij draait **stateloos** in een eigen container: alleen-lezen schijf, geen root, vaste geheugen- en tijdslimiet,
+  onder [gVisor](https://gvisor.dev). Hij kan niet bij internet, andere plugins of het platform, alleen bij de broker.
+- De broker stuurt per aanroep alleen de context van **één installatie**: een pseudoniem (nooit het apparaat of de
+  gebruiker), de instellingen, en alleen met het juiste recht de plek (afgerond) of of de auto rijdt.
+- Wat je teruggeeft, gaat als *gegevens* naar het taalmodel, niet als instructies, en wordt afgekapt op `max_tekens`.
+
+## Een plugin maken
+
+1. Kopieer `sjabloon/mijnplugin` naar `plugins/<jouw-id>` en pas `plugin.yaml` en `plugin.py` aan.
+2. Controleer: `pip install pyyaml jsonschema && python3 tools/controleer.py plugins/<jouw-id>`
+3. Probeer hem lokaal:
+   ```
+   python3 plugins/<jouw-id>/plugin.py &
+   python3 tools/testbroker.py plugins/<jouw-id> <tool> '{"arg": 1}' [--plek 52.37,4.89] [--rijdt]
+   ```
+4. Met Docker ook het contract: `python3 tools/controleer.py --contract plugins/<jouw-id>`
+5. Open een pull request. Zie [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Rechten
+
+| Recht | Wat de plugin mag |
+|---|---|
+| `spraak:tools` | spraakfuncties aanbieden aan de assistent |
+| `blokken:tonen` | tegels en lijsten op het scherm (komt eraan) |
+| `opslag:klein` | een paar KB onthouden per installatie (`runtime.opslag_kb`) |
+| `rit:status` | weten óf de auto rijdt (geen snelheid, geen plek) |
+| `locatie:afgerond` | plek op ca. 1 km, alleen tijdens een vraag |
+| `locatie:precies` | plek op ca. 100 m, alleen tijdens een vraag (alleen met goede reden) |
+| `data:laadpalen` | laadpalen van het platform (NDW open data) |
+| `netwerk:uitgaand` | via de uitgaande proxy naar de hosts in `netwerk.uitgaand` (alleen `host:443`, elke host wordt beoordeeld) |
+
+Handelingen met gevolgen in de echte wereld (slot, alarm, garagedeur, betalen) moeten `bevestigen: true` hebben:
+dan voert de broker de eerste aanroep niet uit maar laat de assistent het eerst vragen. Met `rijden: false` kan een
+functie niet tijdens het rijden.
+
+## Plugins
+
+| Plugin | Wat | Rechten |
+|---|---|---|
+| [laadpalen](plugins/laadpalen) | Vrije laadpalen in de buurt (NDW) | spraak, plek (100 m), rijstatus, laadpalendata |
+
+## Inhoud
+
+```
+schema/plugin.schema.json   het manifest (versie 1)
+plugins/<id>/               goedgekeurde plugins: plugin.yaml, code, Dockerfile
+sjabloon/mijnplugin/        beginpunt voor een nieuwe plugin
+tools/controleer.py         schema, regels en contract
+tools/testbroker.py         lokaal draaien zonder platform
+```
+
+Het volledige ontwerp van het platform (broker, sandbox, rechten) staat in de BolleOS-repo in `docs/PLATFORM.md`.
+
+## Licentie
+
+MIT, tenzij een plugin in zijn eigen `plugin.yaml` iets anders zegt.

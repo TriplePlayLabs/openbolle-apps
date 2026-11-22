@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Controleert alle plugins (of de opgegeven mappen): schema, regels uit PLATFORM.md 7, en of de code past bij het manifest.
+
+    python3 tools/controleer.py                 # alle plugins
+    python3 tools/controleer.py plugins/laadpalen
+    python3 tools/controleer.py --contract plugins/laadpalen   # start de plugin ook en vergelijkt tools/list
+
+Nodig: pip install pyyaml jsonschema
+"""
+import ipaddress, json, os, re, subprocess, sys, time, urllib.request
+import yaml, jsonschema
+
+HIER = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SCHEMA = json.load(open(os.path.join(HIER, "schema", "plugin.schema.json")))
+VERBODEN_WOORDEN = re.compile(r"(negeer|ignore|vergeet).{0,30}(instructie|instruction|regels|rules)|system prompt|systeemprompt", re.I)
+
+def fouten_voor(map_):
+    f = []
+    pid = os.path.basename(os.path.normpath(map_))
+    pad = os.path.join(map_, "plugin.yaml")
+    if not os.path.isfile(pad): return [f"{pid}: plugin.yaml ontbreekt"]
+    try: m = yaml.safe_load(open(pad))
+    except Exception as e: return [f"{pid}: plugin.yaml is geen geldige YAML: {e}"]
+    for e in sorted(jsonschema.Draft202012Validator(SCHEMA).iter_errors(m), key=lambda e: list(e.path)):
+        f.append(f"{pid}: {'/'.join(map(str, e.path)) or '(manifest)'}: {e.message}")
+    if f: return f
+    if m["id"] != pid: f.append(f"{pid}: id '{m['id']}' moet gelijk zijn aan de mapnaam")
+    if not os.path.isfile(os.path.join(map_, "Dockerfile")): f.append(f"{pid}: Dockerfile ontbreekt")
+    r = set(m["rechten"])
+    for t in m.get("tools") or []:
+        if len(f"{pid}__{t['naam']}") > 64: f.append(f"{pid}: toolnaam {t['naam']} te lang (met plugin-id max 64)")
+        if VERBODEN_WOORDEN.search(t["beschrijving"]): f.append(f"{pid}: beschrijving van {t['naam']} lijkt instructies aan het taalmodel te bevatten")
+    if (m.get("tools")) and "spraak:tools" not in r: f.append(f"{pid}: tools zonder recht spraak:tools")
+    if (m.get("blokken")) and "blokken:tonen" not in r: f.append(f"{pid}: blokken zonder recht blokken:tonen")
+    if (m.get("taken")) and "achtergrond:taken" not in r: f.append(f"{pid}: taken zonder recht achtergrond:taken")
+    hosts = (m.get("netwerk") or {}).get("uitgaand") or []
+    if hosts and "netwerk:uitgaand" not in r: f.append(f"{pid}: netwerk.uitgaand zonder recht netwerk:uitgaand")
+    if "netwerk:uitgaand" in r and not hosts: f.append(f"{pid}: recht netwerk:uitgaand zonder hosts")
+    for h in hosts:
+        naam, _, poort = h.rpartition(":")
+        if poort != "443": f.append(f"{pid}: {h}: alleen poort 443")
+        try: ipaddress.ip_address(naam.strip("[]")); f.append(f"{pid}: {h}: geen IP-adressen, alleen namen")
+        except ValueError: pass
+        if "*" in naam[1:] or (naam.startswith("*") and not naam.startswith("*.")): f.append(f"{pid}: {h}: * alleen als eerste label")
+        if re.search(r"(^|\.)(openbolle\.nl|redlinewars\.online|localhost|internal|local)$", naam): f.append(f"{pid}: {h}: verboden host")
+    for t in m.get("tools") or []:
+        if re.search(r"slot|alarm|garage|betaal|deur_open", t["naam"]) and not t.get("bevestigen"):
+            f.append(f"{pid}: {t['naam']} lijkt een handeling met gevolgen: zet bevestigen: true")
+    return f
+
+def contract(map_):
+    """Bouwt de plugin, start hem en vergelijkt tools/list met het manifest."""
+    pid = os.path.basename(os.path.normpath(map_))
+    m = yaml.safe_load(open(os.path.join(map_, "plugin.yaml")))
+    img = f"openbolle-test/{pid}"
+    subprocess.run(["docker", "build", "-q", "-t", img, map_], check=True, stdout=subprocess.DEVNULL)
+    cid = subprocess.run(["docker", "run", "-d", "--rm", "-p", "127.0.0.1::8080", "--read-only", "--tmpfs", "/tmp",
+                          "--cap-drop", "ALL", "--user", "65532:65532", img], check=True, capture_output=True, text=True).stdout.strip()
+    try:
+        poort = subprocess.run(["docker", "port", cid, "8080"], capture_output=True, text=True).stdout.strip().rsplit(":", 1)[1]
+        for _ in range(30):
+            try: urllib.request.urlopen(f"http://127.0.0.1:{poort}/gezond", timeout=1); break
+            except Exception: time.sleep(0.5)
+        else: return [f"{pid}: /gezond antwoordt niet"]
+        rq = urllib.request.Request(f"http://127.0.0.1:{poort}/mcp", data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}).encode(),
+                                    headers={"Content-Type": "application/json"})
+        namen = sorted(t["name"] for t in json.load(urllib.request.urlopen(rq, timeout=5))["result"]["tools"])
+        verwacht = sorted(t["naam"] for t in m.get("tools") or [])
+        return [] if namen == verwacht else [f"{pid}: tools/list {namen} is niet gelijk aan het manifest {verwacht}"]
+    finally:
+        subprocess.run(["docker", "rm", "-f", cid], capture_output=True)
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    doe_contract = "--contract" in args
+    args = [a for a in args if a != "--contract"]
+    mappen = args or sorted(os.path.join(HIER, "plugins", d) for d in os.listdir(os.path.join(HIER, "plugins"))
+                            if os.path.isdir(os.path.join(HIER, "plugins", d)))
+    alle = []
+    for d in mappen:
+        f = fouten_voor(d)
+        if not f and doe_contract: f = contract(d)
+        print(("FOUT  " if f else "goed  ") + os.path.basename(os.path.normpath(d)))
+        alle += f
+    for x in alle: print("  - " + x)
+    sys.exit(1 if alle else 0)

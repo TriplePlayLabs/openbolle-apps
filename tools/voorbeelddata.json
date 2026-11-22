@@ -1,0 +1,7 @@
+{
+  "laadpalen": {"ouderdom_s": 60, "laadpalen": [
+    {"afstand_km": 0.9, "lat": 51.565, "lon": 5.098, "naam": "Voorbeeld snellader", "plaats": "Tilburg", "beheerder": "Voorbeeld BV",
+     "max_kw": 150, "vrij": 2, "totaal": 4, "bijgewerkt": "2026-11-22T12:00", "snellader": true, "id": "VB-1", "stekkers": ["CCS", "T2"], "storing": 0}]},
+  "laadpaal": {"id": "VB-1", "naam": "Voorbeeld snellader", "plaats": "Tilburg", "beheerder": "Voorbeeld BV", "max_kw": 150,
+               "vrij": 2, "totaal": 4, "storing": 0, "bezet": 2, "bijgewerkt": "2026-11-22T12:00", "stekkers": ["CCS", "T2"]}
+}

@@ -1,0 +1,22 @@
+name: controleer
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  plugins:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install pyyaml==6.0.3 jsonschema==4.25.1
+      - name: schema en regels
+        run: python3 tools/controleer.py
+      - name: contract (bouwen, starten, tools/list)
+        run: python3 tools/controleer.py --contract
+      - name: sjabloon blijft geldig
+        run: python3 tools/controleer.py sjabloon/mijnplugin
