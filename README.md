@@ -60,6 +60,7 @@ TypeScript staan ze in [sjabloon/mijnplugin-ts](sjabloon/mijnplugin-ts/README.md
 | `locatie:afgerond` | plek op ca. 1 km, alleen tijdens een vraag |
 | `locatie:precies` | plek op ca. 100 m, alleen tijdens een vraag (alleen met goede reden) |
 | `data:laadpalen` | laadpalen van het platform (NDW open data) |
+| `data:verkeer` | files, incidenten en flitspalen van het platform (NDW, OpenStreetMap) |
 | `netwerk:uitgaand` | via de uitgaande proxy naar de hosts in `netwerk.uitgaand` (alleen `host:443`, elke host wordt beoordeeld) |
 
 Handelingen met gevolgen in de echte wereld (slot, alarm, garagedeur, betalen) moeten `bevestigen: true` hebben:
@@ -70,7 +71,10 @@ functie niet tijdens het rijden.
 
 | Plugin | Wat | Rechten |
 |---|---|---|
+| [homey](plugins/homey) | Je huis bedienen vanuit de auto: lampen, stekkers, thermostaat, flows (inloggen via OAuth) | spraak, tegel, internet (Athom) |
 | [laadpalen](plugins/laadpalen) | Vrije laadpalen in de buurt (NDW) | spraak, plek (100 m), rijstatus, laadpalendata |
+| [reisgids](plugins/reisgids) | Wat is er hier te zien, met een kort verhaal (Wikipedia): voorbeeld van een gratis dienst op internet | spraak, tegel, plek (1 km), internet (Wikipedia) |
+| [verkeer](plugins/verkeer) | Files, ongevallen en flitspalen (NDW, OpenStreetMap): voorbeeld van tools voor de assistent | spraak, tegel, plek (1 km), verkeersdata |
 
 ## Inhoud
 
