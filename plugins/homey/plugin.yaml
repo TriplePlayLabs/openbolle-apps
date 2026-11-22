@@ -3,7 +3,7 @@
 manifest: 1
 id: homey
 naam: Homey
-versie: 1.0.0
+versie: 1.0.1
 auteur:
   naam: openBolle
   email: plugins@openbolle.nl
@@ -53,7 +53,6 @@ oauth:
   scopes: []                  # staan vast op de client bij Athom (zone, device, flow, mood)
   pkce: false
   client_auth: client_secret_basic
-  code_parameter: authorization_code
   extra_autorisatie_parameters:
     authorization_type: code
 
