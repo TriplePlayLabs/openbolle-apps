@@ -257,6 +257,12 @@
           "additionalProperties": {
             "type": "string"
           }
+        },
+        "code_parameter": {
+          "description": "Naam van de code-parameter bij het omruilen (standaard 'code'; Athom gebruikt 'authorization_code').",
+          "type": "string",
+          "pattern": "^[a-z_]{2,32}$",
+          "default": "code"
         }
       }
     },
