@@ -14,7 +14,8 @@ Bolle ──spraak──▶ spraakserver ──▶ broker ──▶ jouw plugin 
                                       └─terugroep-API┘  (data, opslag; alleen met de juiste rechten)
 ```
 
-- Je plugin is een kleine HTTP-server op poort 8080 (`POST /mcp`, `GET /gezond`), in elke taal.
+- Je plugin is een kleine HTTP-server op poort 8080 (`POST /mcp`, `GET /gezond`, en met blokken `POST /blok/<id>`),
+  in elke taal. Een blok geeft `{"titel": "...", "waarde": "kort voor de tegel", "regels": ["...", "..."]}`.
 - Hij draait **stateloos** in een eigen container: alleen-lezen schijf, geen root, vaste geheugen- en tijdslimiet,
   onder [gVisor](https://gvisor.dev). Hij kan niet bij internet, andere plugins of het platform, alleen bij de broker.
 - De broker stuurt per aanroep alleen de context van **één installatie**: een pseudoniem (nooit het apparaat of de
@@ -38,7 +39,7 @@ Bolle ──spraak──▶ spraakserver ──▶ broker ──▶ jouw plugin 
 | Recht | Wat de plugin mag |
 |---|---|
 | `spraak:tools` | spraakfuncties aanbieden aan de assistent |
-| `blokken:tonen` | tegels en lijsten op het scherm (komt eraan) |
+| `blokken:tonen` | een tegel en een lijst op het scherm (Menu → Plugins op Bolle) |
 | `opslag:klein` | een paar KB onthouden per installatie (`runtime.opslag_kb`) |
 | `rit:status` | weten óf de auto rijdt (geen snelheid, geen plek) |
 | `locatie:afgerond` | plek op ca. 1 km, alleen tijdens een vraag |

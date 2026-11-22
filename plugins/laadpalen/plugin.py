@@ -1,6 +1,7 @@
 """Plugin Laadpalen (pluginprotocol 1.0). Stateloos; praat alleen met de broker (geen internet in de sandbox).
 
-POST /mcp  tools/list | tools/call  (de broker zet "context" in het verzoek: instellingen, locatie, aanroep_token)
+POST /mcp        tools/list | tools/call  (de broker zet "context" in het verzoek: instellingen, locatie, aanroep_token)
+POST /blok/<id>  inhoud van een blok: {"titel", "waarde" (kort, voor de tegel), "regels": [...]}
 GET  /gezond
 """
 import json, os, urllib.parse, urllib.request
@@ -47,6 +48,20 @@ def status(ctx, a):
 
 TOOLS = {"laadpalen_dichtbij": dichtbij, "laadpaal_status": status}
 
+def blok(ctx, bid):
+    """Tegel en lijst: de dichtstbijzijnde vrije laadpalen volgens de instellingen."""
+    loc = ctx.get("locatie")
+    if not loc: return {"titel": "Laadpalen", "waarde": "geen GPS", "regels": ["Bolle weet nog niet waar hij is."]}
+    ins = ctx.get("instellingen") or {}
+    q = {"lat": loc["lat"], "lon": loc["lon"], "n": 4, "r": min(float(ins.get("straal_km") or 5), 50),
+         "min_kw": ins.get("min_vermogen_kw", 0), "vrij": "1"}
+    stek = [STEK[s] for s in ins.get("stekker") or [] if s in STEK]
+    if stek: q["stekker"] = ",".join(stek)
+    lp = broker("/data/laadpalen", ctx, q).get("laadpalen") or []
+    if not lp: return {"titel": "Laadpalen", "waarde": "niets vrij", "regels": [f"Geen vrije paal binnen {km(q['r'])}."]}
+    regels = [f"{km(p['afstand_km'])}  {p['naam'][:28]}  ({p['vrij']}/{p['totaal']} vrij, {p['max_kw']} kW)" for p in lp]
+    return {"titel": "Laadpalen", "waarde": f"{km(lp[0]['afstand_km'])} vrij", "regels": regels}
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def send(self, code, obj):
@@ -56,8 +71,11 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send(200, {"ok": True}) if self.path == "/gezond" else self.send(404, {})
     def do_POST(self):
-        if self.path != "/mcp": return self.send(404, {})
         rq = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+        if self.path.startswith("/blok/"):
+            try: return self.send(200, blok(rq.get("context") or {}, self.path[6:]))
+            except Exception as e: return self.send(200, {"titel": "Laadpalen", "waarde": "", "regels": [f"Nu niet op te halen ({type(e).__name__})."]})
+        if self.path != "/mcp": return self.send(404, {})
         rid, p = rq.get("id"), rq.get("params") or {}
         if rq.get("method") == "tools/list":
             return self.send(200, {"jsonrpc": "2.0", "id": rid, "result": {"tools": [{"name": n} for n in TOOLS]}})

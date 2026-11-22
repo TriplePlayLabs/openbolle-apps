@@ -66,7 +66,15 @@ def contract(map_):
                                     headers={"Content-Type": "application/json"})
         namen = sorted(t["name"] for t in json.load(urllib.request.urlopen(rq, timeout=5))["result"]["tools"])
         verwacht = sorted(t["naam"] for t in m.get("tools") or [])
-        return [] if namen == verwacht else [f"{pid}: tools/list {namen} is niet gelijk aan het manifest {verwacht}"]
+        f = [] if namen == verwacht else [f"{pid}: tools/list {namen} is niet gelijk aan het manifest {verwacht}"]
+        for b in m.get("blokken") or []:          # elk blok moet antwoorden met titel/waarde/regels (ook zonder plek)
+            rq = urllib.request.Request(f"http://127.0.0.1:{poort}/blok/{b['id']}", headers={"Content-Type": "application/json"},
+                                        data=json.dumps({"context": {"installatie": "ins_test", "instellingen": {}, "aanroep_token": "x"}}).encode())
+            try:
+                j = json.load(urllib.request.urlopen(rq, timeout=5))
+                if not isinstance(j, dict) or not isinstance(j.get("regels", []), list): f.append(f"{pid}: blok {b['id']} geeft geen geldig blok")
+            except Exception as e: f.append(f"{pid}: blok {b['id']}: {e}")
+        return f
     finally:
         subprocess.run(["docker", "rm", "-f", cid], capture_output=True)
 
