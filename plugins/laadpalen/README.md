@@ -1,9 +1,9 @@
-# Laadpalen
+# Laadpalen (charging points)
 
-De eerste plugin van het platform zelf: vrije laadpalen in de buurt, met wat er nu vrij is.
+The platform's own first plugin: free charging points nearby, with what is available right now.
 
-- Bron: NDW open data (OCPI, AFIR/NAP-EV) via de dataservice van het platform, live status elke 15 minuten.
-- Geen internet en geen OAuth: alle gegevens komen via de broker (`/plugin/v1/data/laadpalen`).
-- Plek: afgerond op ca. 100 m door de broker, alleen tijdens de vraag, nooit bewaard.
+- Source: NDW open data (OCPI, AFIR/NAP-EV) through the platform's data service; live status every 15 minutes.
+- No internet and no OAuth: all data comes through the broker (`/plugin/v1/data/laadpalen`).
+- Location: rounded to about 100 m by the broker, only during a question, never stored.
 
-Spraak: "Hey Bolle, waar kan ik snelladen?", "is er een laadpaal vrij in de buurt?".
+Ask, for example: *"Hey Bolle, waar kan ik snelladen?"*, *"Is er een laadpaal vrij in de buurt?"*

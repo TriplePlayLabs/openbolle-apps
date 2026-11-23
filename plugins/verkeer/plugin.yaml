@@ -93,7 +93,6 @@ privacy:
   derden: []
 
 presentatie:
-  documentatie: README.md
   afbeeldingen:
     - bestand: afbeeldingen/scherm.png
       uitleg: "Files, ongevallen en flitspalen op je route, met de vertraging erbij."

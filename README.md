@@ -1,126 +1,145 @@
-# openBolle-plugins
+# openBolle plugins
 
-Plugins voor [Bolle](https://openbolle.nl), de ronde car buddy op je dashboard. Een plugin geeft Bolle nieuwe
-spraakfuncties ("Hey Bolle, waar kan ik snelladen?"), en later ook tegels en menu's op het scherm.
+Plugins for [Bolle](https://bolle.redlinewars.online), the round car buddy on your dashboard. A plugin gives Bolle new
+things to answer ("Hey Bolle, waar kan ik snelladen?"), tiles and lists on the screen, and alerts with sound.
 
-Iedereen kan een plugin maken. Een plugin komt op het platform via een pull request op deze repo; na de
-automatische controle en een review gaat hij live bij de volgende uitrol.
+Anyone can make a plugin. A plugin reaches the openBolle store through a pull request on this repo; after the automatic
+check and a review it goes live within minutes. You can also run your own store.
 
-## Hoe praat een plugin met de spraakassistent?
+Bolle speaks Dutch for now, so manifests, tool descriptions and example sentences are in Dutch. The command names of the
+CLI (`nieuw`, `dev`, `controleer`) and the field names in `plugin.yaml` are Dutch too.
 
-Niet met vaste commando's. Je beschrijft in `tools` wat elke tool doet en wanneer hij gebruikt moet worden, in gewone
-taal. De spraakassistent krijgt die tools van de broker (alleen van plugins die op dat apparaat staan) en het taalmodel
-kiest zelf welke past bij wat iemand vraagt. Schrijf de beschrijving dus voor het model: wat geeft de tool terug, en bij
-welke vragen hoort hij. Zet daarnaast in `voorbeelden` een paar zinnen die mensen kunnen zeggen; die staan in de winkel,
-op het toestemmingsscherm op Bolle en bij de plugin.
+## Two kinds of plugins
 
-Wil je data van het platform gebruiken (laadpalen, verkeer), vraag dan het recht (`data:laadpalen`, `data:verkeer`) en
-haal het op via de terugroep-API van de broker. Zo werkt de plugin *Verkeer* van openBolle zelf ook.
+- **Server plugins** (this repo's `plugins/`) run on a platform. They answer questions through the voice assistant, show
+  tiles, and can show an alert with one of BolleOS's sounds.
+- **Accessory plugins** let Bolle work with an app you already have on your phone, over Bluetooth. An accessory plugin is
+  a signed profile (a JSON file), with no code. See
+  [Accessoireplugins](https://bolle.redlinewars.online/docs/plugins/accessoire) (Dutch).
 
-## Zo werkt een plugin
+## How does a plugin talk to the voice assistant?
+
+Not with fixed commands. In `tools` you describe, in plain language, what each tool does and when to use it. The voice
+assistant gets those tools from the broker (only from plugins installed on that device) and the language model picks
+the one that fits what someone asks. So write the description for the model: what does the tool return, and which
+questions does it belong to. Also put a few sentences people can say in `voorbeelden`; they appear in the store, on the
+permission screen on Bolle, and with the plugin.
+
+To use platform data (charging points, traffic), ask for the right (`data:laadpalen`, `data:verkeer`) and fetch it
+through the broker's callback API. openBolle's own *Verkeer* plugin works the same way.
+
+## How a plugin runs
 
 ```
-Bolle ──spraak──▶ spraakserver ──▶ broker ──▶ jouw plugin (eigen container, gVisor, geen internet)
-                                      ▲              │
-                                      └─terugroep-API┘  (data, opslag; alleen met de juiste rechten)
+Bolle ──voice──▶ voice server ──▶ broker ──▶ your plugin (own container, gVisor, no internet)
+                                     ▲              │
+                                     └─callback API─┘  (data, storage; only with the right)
 ```
 
-- Je plugin is een kleine HTTP-server op poort 8080 (`POST /mcp`, `GET /gezond`, en met blokken `POST /blok/<id>`),
-  in elke taal. Een blok geeft `{"titel": "...", "waarde": "kort voor de tegel", "regels": ["...", "..."]}`.
-- Hij draait **stateloos** in een eigen container: alleen-lezen schijf, geen root, vaste geheugen- en tijdslimiet,
-  onder [gVisor](https://gvisor.dev). Hij kan niet bij internet, andere plugins of het platform, alleen bij de broker.
-- De broker stuurt per aanroep alleen de context van **één installatie**: een pseudoniem (nooit het apparaat of de
-  gebruiker), de instellingen, en alleen met het juiste recht de plek (afgerond) of of de auto rijdt.
-- Wat je teruggeeft, gaat als *gegevens* naar het taalmodel, niet als instructies, en wordt afgekapt op `max_tekens`.
+- Your plugin is a small HTTP server on port 8080 (`POST /mcp`, `GET /gezond`, and with tiles `POST /blok/<id>`), in any
+  language. A tile returns `{"titel": "...", "waarde": "short, for the tile", "regels": ["...", "..."]}`.
+- It runs **stateless** in its own container: read-only disk, no root, fixed memory and time limits, under
+  [gVisor](https://gvisor.dev). It cannot reach the internet, other plugins or the platform, only the broker.
+- Per call the broker sends only the context of **one installation**: a pseudonym (never the device or the user), the
+  settings, and only with the right the location (rounded) or whether the car is driving.
+- What you return goes to the language model as *data*, not as instructions, and is cut off at `max_tekens`.
 
-## Een plugin maken
+## Make a plugin
 
-Je hebt alleen Node 22 of nieuwer nodig (en Python 3 als je plugin in Python is). Alles gaat met `npx`, zonder
-installeren:
+You only need Node 22 or newer (and Python 3 if your plugin is in Python). Everything runs with `npx`, nothing to install:
 
 ```
 npx github:jolynstudios/openbolle-plugins nieuw mijn-plugin                    # Python
-npx github:jolynstudios/openbolle-plugins nieuw mijn-plugin --taal typescript  # of TypeScript
+npx github:jolynstudios/openbolle-plugins nieuw mijn-plugin --taal typescript  # or TypeScript
 cd mijn-plugin
-npx github:jolynstudios/openbolle-plugins dev          # Bolle in de browser
-npx github:jolynstudios/openbolle-plugins controleer   # schema en regels
+npx github:jolynstudios/openbolle-plugins dev          # run it, with Bolle in the browser
+npx github:jolynstudios/openbolle-plugins controleer   # schema and rules
 ```
 
-- `nieuw <id>` maakt de map `./<id>/` vanuit het sjabloon (`sjabloon/mijnplugin` of `sjabloon/mijnplugin-ts`) en zet
-  `id` en `naam` in `plugin.yaml`.
-- `dev [map]` start je plugin met een testbroker (opslag in het geheugen, voorbeelddata uit `tools/voorbeelddata.json`)
-  en een pagina, *Bolle in de browser*: roep je tools aan met argumenten in JSON, zie het antwoord en `isError`, zie elk
-  blok als ronde tegel van 466 px, en kies de plek, of de auto rijdt en de instellingen. Plek en rijden gaan alleen mee
-  als je plugin het recht heeft, net als op het platform. Opties: `--plek 52.09,5.12`, `--rijdt`, `--poort 4660`.
-  De [simulator](https://bolle.redlinewars.online/simulator) op de site van openBolle verbindt met deze `dev`-server; een andere site
-  of poort sta je toe met `--site https://…`.
-  Stoppen met Ctrl-C.
-- `controleer [map ...]` doet dezelfde controle als bij een pull request: schema en regels. Met `--contract` start hij
-  de plugin ook (in Docker, of lokaal als Docker er niet is of met `--lokaal`) en vergelijkt `tools/list` en de blokken
-  met het manifest.
+- `nieuw <id>` creates the folder `./<id>/` from the template (`sjabloon/mijnplugin` or `sjabloon/mijnplugin-ts`) and
+  sets `id` and `naam` in `plugin.yaml`.
+- `dev [folder]` starts your plugin with a test broker (storage in memory, sample data from `tools/voorbeelddata.json`)
+  and a page, *Bolle in the browser*: call your tools with JSON arguments, see the answer and `isError`, see each tile
+  as a round 466 px screen, and choose the location, whether the car is driving, and the settings. Location and driving
+  are only passed on if your plugin has the right, as on the platform. Options: `--plek 52.09,5.12`, `--rijdt`,
+  `--poort 4660`. Stop with Ctrl-C.
+- The [simulator](https://bolle.redlinewars.online/simulator) on the openBolle site is the real BolleOS built for the
+  browser. It connects to this `dev` server: choose **Je eigen plugin**, install your plugin on the screen and call your
+  tools. Allow another site or port with `--site https://…`.
+- `controleer [folder ...]` runs the same check as a pull request: schema and rules. With `--contract` it also starts
+  the plugin (in Docker, or locally without Docker or with `--lokaal`) and compares `tools/list` and the tiles with the
+  manifest.
 
-Je plugin luistert op poort 8080, of op de poort in `POORT` (dat gebruikt `dev`). De sjablonen doen dat al.
+Your plugin listens on port 8080, or on the port in `POORT` (which `dev` uses). The templates already do.
 
-Daarna:
+Then:
 
-1. Pas `plugin.yaml` en de code aan (`plugin.py`, of `src/plugin.ts`). Meer over TypeScript staat in
+1. Edit `plugin.yaml` and the code (`plugin.py`, or `src/plugin.ts`). More about TypeScript is in
    [sjabloon/mijnplugin-ts](sjabloon/mijnplugin-ts/README.md).
-2. Zet de map in `plugins/<jouw-id>/` van een fork van deze repo en open een pull request. Zie
+2. Put the folder in `plugins/<your-id>/` of a fork of this repo and open a pull request. See
    [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Liever zonder Node? Het kan ook met Python, vanuit een kloon van deze repo:
+Rather not use Node? Python works too, from a clone of this repo:
 
 ```
 pip install pyyaml jsonschema
-python3 tools/controleer.py plugins/<jouw-id>
-python3 plugins/<jouw-id>/plugin.py &
-python3 tools/testbroker.py plugins/<jouw-id> <tool> '{"arg": 1}' [--plek 52.37,4.89] [--rijdt]
-python3 tools/controleer.py --contract plugins/<jouw-id>   # met Docker
+python3 tools/controleer.py plugins/<your-id>
+python3 plugins/<your-id>/plugin.py &
+python3 tools/testbroker.py plugins/<your-id> <tool> '{"arg": 1}' [--plek 52.37,4.89] [--rijdt]
+python3 tools/controleer.py --contract plugins/<your-id>   # with Docker
 ```
 
-## Rechten
+## Rights
 
-| Recht | Wat de plugin mag |
+| Right | What the plugin may do |
 |---|---|
-| `spraak:tools` | spraakfuncties aanbieden aan de assistent |
-| `blokken:tonen` | een tegel en een lijst op het scherm (Menu → Plugins op Bolle) |
-| `meldingen:sturen` | bij een antwoord een melding op het scherm, met een geluid van BolleOS: een tool geeft `melding` mee (`titel`, `icoon`, `kleur`, `geluid`; de namen staan in `schema/bolleos.json`) |
-| `opslag:klein` | een paar KB onthouden per installatie (`runtime.opslag_kb`) |
-| `rit:status` | weten óf de auto rijdt (geen snelheid, geen plek) |
-| `locatie:afgerond` | plek op ca. 1 km, alleen tijdens een vraag |
-| `locatie:precies` | plek op ca. 100 m, alleen tijdens een vraag (alleen met goede reden) |
-| `data:laadpalen` | laadpalen van het platform (NDW open data) |
-| `data:verkeer` | files, incidenten en flitspalen van het platform (NDW, OpenStreetMap) |
-| `netwerk:uitgaand` | via de uitgaande proxy naar de hosts in `netwerk.uitgaand` (alleen `host:443`, elke host wordt beoordeeld) |
+| `spraak:tools` | offer voice tools to the assistant |
+| `blokken:tonen` | a tile and a list on the screen (Menu → Plugins on Bolle) |
+| `meldingen:sturen` | show an alert with its answer, with one of BolleOS's sounds: a tool returns `melding` (`titel`, `icoon`, `kleur`, `geluid`; the names are in `schema/bolleos.json`) |
+| `opslag:klein` | remember a few KB per installation (`runtime.opslag_kb`) |
+| `rit:status` | know *whether* the car is driving (no speed, no location) |
+| `locatie:afgerond` | location to about 1 km, only during a question |
+| `locatie:precies` | location to about 100 m, only during a question (only with a good reason) |
+| `data:laadpalen` | the platform's charging points (NDW open data) |
+| `data:verkeer` | the platform's traffic jams, incidents and speed cameras (NDW, OpenStreetMap) |
+| `netwerk:uitgaand` | through the outbound proxy to the hosts in `netwerk.uitgaand` (only `host:443`; every host is reviewed) |
 
-Handelingen met gevolgen in de echte wereld (slot, alarm, garagedeur, betalen) moeten `bevestigen: true` hebben:
-dan voert de broker de eerste aanroep niet uit maar laat de assistent het eerst vragen. Met `rijden: false` kan een
-functie niet tijdens het rijden.
+Actions with consequences in the real world (a lock, an alarm, a garage door, a payment) must have `bevestigen: true`:
+the broker then does not run the first call but lets the assistant ask first. With `rijden: false` a tool cannot be used
+while driving.
 
 ## Plugins
 
-| Plugin | Wat | Rechten |
+| Plugin | What it does | Rights |
 |---|---|---|
-| [homey](plugins/homey) | Je huis bedienen vanuit de auto: lampen, stekkers, thermostaat, flows (inloggen via OAuth) | spraak, tegel, internet (Athom) |
-| [laadpalen](plugins/laadpalen) | Vrije laadpalen in de buurt (NDW) | spraak, plek (100 m), rijstatus, laadpalendata |
-| [reisgids](plugins/reisgids) | Wat is er hier te zien, met een kort verhaal (Wikipedia): voorbeeld van een gratis dienst op internet | spraak, tegel, plek (1 km), internet (Wikipedia) |
-| [verkeer](plugins/verkeer) | Files, ongevallen en flitspalen (NDW, OpenStreetMap): voorbeeld van tools voor de assistent | spraak, tegel, plek (1 km), verkeersdata |
+| [homey](plugins/homey) | Control your home from the car: lights, sockets, thermostat, flows (sign-in through OAuth) | voice, tile, internet (Athom) |
+| [laadpalen](plugins/laadpalen) | Free charging points nearby (NDW) | voice, tile, location (100 m), driving status, charging data |
+| [reisgids](plugins/reisgids) | What is there to see here, with a short story (Wikipedia): the example of a free service on the internet | voice, tile, location (1 km), internet (Wikipedia) |
+| [tesla](plugins/tesla) | Battery, range and charging of your Tesla, with your own app at Tesla (TypeScript) | voice, tile, storage, internet (Tesla) |
+| [verkeer](plugins/verkeer) | Traffic jams, accidents and speed cameras (NDW, OpenStreetMap): the example of tools for the assistant | voice, tile, location (1 km), traffic data |
 
-## Inhoud
+## Your own store
+
+A store is a `winkel.json` next to your plugins, on GitHub or on your own site. `python3 tools/maak_winkel.py` builds it
+from `winkel.yaml` and each `plugin.yaml`. People add your store on the Instellen page of the openBolle site; Bolle shows
+who signs it, and they decide whether to trust it. See [Winkels](https://bolle.redlinewars.online/docs/plugins/winkels)
+(Dutch).
+
+## Contents
 
 ```
-schema/plugin.schema.json   het manifest (versie 1)
-plugins/<id>/               goedgekeurde plugins: plugin.yaml, code, Dockerfile
-sjabloon/mijnplugin/        beginpunt voor een nieuwe plugin (Python)
-sjabloon/mijnplugin-ts/     beginpunt voor een nieuwe plugin (TypeScript)
-sdk/typescript/             hulpje voor TypeScript: server en terugroep-API, zonder afhankelijkheden
+schema/plugin.schema.json   the manifest (version 1)
+schema/bolleos.json         the icons, colours and sounds BolleOS knows (for alerts)
+plugins/<id>/               approved plugins: plugin.yaml, code, Dockerfile
+sjabloon/mijnplugin/        starting point for a new plugin (Python)
+sjabloon/mijnplugin-ts/     starting point for a new plugin (TypeScript)
+sdk/typescript/             helper for TypeScript: server and callback API, no dependencies
 bin/, cli/                  npx github:jolynstudios/openbolle-plugins nieuw|dev|controleer (Node 22)
-tools/controleer.py         schema, regels en contract (Python; dezelfde regels als controleer in cli/)
-tools/testbroker.py         lokaal draaien zonder platform (Python)
+tools/controleer.py         schema, rules and contract (Python; the same rules as controleer in cli/)
+tools/testbroker.py         run locally without the platform (Python)
+tools/maak_winkel.py        builds winkel.json, the index of a store
 ```
 
-Het volledige ontwerp van het platform (broker, sandbox, rechten) staat in de BolleOS-repo in `docs/PLATFORM.md`.
+## Licence
 
-## Licentie
-
-MIT, tenzij een plugin in zijn eigen `plugin.yaml` iets anders zegt.
+MIT, unless a plugin says otherwise in its own `plugin.yaml`.

@@ -24,7 +24,7 @@
      "uitleg": "Homey vraagt alleen wat hij nodig heeft: de assistent, tegels en een verbinding met Homey."
     }
    ],
-   "documentatie": "plugins/homey/README.md",
+   "documentatie": "plugins/homey/handleiding.md",
    "voorbeelden": [
     "Doe de lampen in de woonkamer aan",
     "Zet de verwarming op 20 graden",
@@ -53,7 +53,6 @@
      "uitleg": "Je plek gaat alleen mee als je iets vraagt, afgerond op ongeveer 100 meter."
     }
    ],
-   "documentatie": "plugins/laadpalen/README.md",
    "voorbeelden": [
     "Waar kan ik snelladen?",
     "Is er een laadpaal vrij in de buurt?",
@@ -81,7 +80,6 @@
      "uitleg": "Reisgids vraagt je plek, afgerond op ongeveer een kilometer."
     }
    ],
-   "documentatie": "plugins/reisgids/README.md",
    "voorbeelden": [
     "Wat is er hier te zien?",
     "Vertel iets over deze plaats.",
@@ -110,7 +108,7 @@
      "uitleg": "Tesla vraagt de assistent, tegels en een verbinding met je auto."
     }
    ],
-   "documentatie": "plugins/tesla/README.md",
+   "documentatie": "plugins/tesla/handleiding.md",
    "voorbeelden": [
     "Hoe vol is mijn Tesla?",
     "Laadt de auto nog?",
@@ -138,7 +136,6 @@
      "uitleg": "Verkeer vraagt je plek, afgerond op ongeveer een kilometer."
     }
    ],
-   "documentatie": "plugins/verkeer/README.md",
    "voorbeelden": [
     "Op welke wegen staan files?",
     "Staat er file op de A2?",

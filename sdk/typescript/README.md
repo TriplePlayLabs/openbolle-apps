@@ -1,24 +1,24 @@
-# openBolle-plugin in TypeScript
+# openBolle plugin in TypeScript
 
-Een klein hulpje voor plugins in TypeScript: één bestand, `src/openbolle.ts`, zonder afhankelijkheden (alleen
-`node:http` en `fetch` uit Node 22). Het doet hetzelfde als het Python-sjabloon:
+A small helper for plugins in TypeScript: one file, `src/openbolle.ts`, with no dependencies (only `node:http` and
+`fetch` from Node 22). It does the same as the Python template:
 
-- `POST /mcp`: `tools/list` en `tools/call` (JSON-RPC). Gooit een tool een fout, dan krijgt het taalmodel
-  `Dat lukt nu niet (TypeError).` met `isError: true`; nooit de melding of de stack.
-- `POST /blok/<id>`: de inhoud van een tegel of lijst. Lukt het niet, dan staat er `Nu niet op te halen (...)`.
+- `POST /mcp`: `tools/list` and `tools/call` (JSON-RPC). If a tool throws, the language model gets
+  `Dat lukt nu niet (TypeError).` with `isError: true`; never the message or the stack.
+- `POST /blok/<id>`: the content of a tile or list. If that fails, it says `Nu niet op te halen (...)`.
 - `GET /gezond`: `{"ok": true}`.
-- Verzoeken groter dan 64 KB worden geweigerd (413). Er wordt niets gelogd.
+- Requests larger than 64 KB are refused (413). Nothing is logged.
 
-Er is (nog) geen npm-pakket. Het sjabloon `sjabloon/mijnplugin-ts` heeft een kopie van `src/openbolle.ts`; begin daar.
+There is no npm package (yet). The template `sjabloon/mijnplugin-ts` has a copy of `src/openbolle.ts`; start there.
 
-## Gebruik
+## Usage
 
 ```ts
 import { maakPlugin, broker } from "./openbolle.js";
 
 maakPlugin({
   tools: {
-    // moet precies gelijk zijn aan de tools in plugin.yaml
+    // must be exactly the tools in plugin.yaml
     hallo: (ctx, args) => `Hallo ${typeof args.naam === "string" ? args.naam : "daar"}!`,
 
     files: async (ctx) => {
@@ -32,31 +32,47 @@ maakPlugin({
 });
 ```
 
-Een tool geeft een tekst terug, of `{ tekst, fout: true }` als het niet lukte maar je zelf wilt zeggen wat er mis is
-(bijvoorbeeld: nog niet gekoppeld).
+A tool returns a text, or `{ tekst, fout: true }` if it failed but you want to say what is wrong yourself (for example:
+not connected yet).
 
-## Terugroep-API
+## An alert with sound
 
-`broker(ctx)` gebruikt het `aanroep_token` uit de context en het adres uit `BROKER_URL` (standaard
-`http://plugins:8000`, zoals in de container op het platform; met `tools/testbroker.py` is dat
+With the right `meldingen:sturen` a tool can return an alert next to its text. Bolle shows it in its own style once the
+answer has been spoken, and plays the sound you choose:
+
+```ts
+lampenUit: async () => ({
+  tekst: "De lampen in de woonkamer zijn uit.",
+  melding: { titel: "Lampen uit", icoon: "home", kleur: "ok", geluid: "UI_CONNECTED" },
+}),
+```
+
+The names of the icons, colours and sounds are in `schema/bolleos.json`. `dev` and the simulator tell you when a name
+does not exist.
+
+## Callback API
+
+`broker(ctx)` uses the `aanroep_token` from the context and the address in `BROKER_URL` (default
+`http://plugins:8000`, as in the container on the platform; with `tools/testbroker.py` that is
 `BROKER_URL=http://127.0.0.1:8000`).
 
-| Functie | Pad | Recht |
+| Function | Path | Right |
 |---|---|---|
 | `data(soort, params)` | `GET /plugin/v1/data/<soort>?...` | `data:verkeer`, `data:laadpalen` |
-| `opslag.lees(sleutel)` | `GET /plugin/v1/opslag/<sleutel>` (geeft `null` als er niets staat) | `opslag:klein` |
+| `opslag.lees(sleutel)` | `GET /plugin/v1/opslag/<sleutel>` (returns `null` if nothing is stored) | `opslag:klein` |
 | `opslag.zet(sleutel, waarde)` | `PUT /plugin/v1/opslag/<sleutel>` | `opslag:klein` |
 | `opslag.wis(sleutel)` | `DELETE /plugin/v1/opslag/<sleutel>` | `opslag:klein` |
-| `oauthToken()` | `GET /plugin/v1/oauth/token` (geeft `null` als er nog niet gekoppeld is) | `oauth` in je manifest |
+| `oauthToken()` | `GET /plugin/v1/oauth/token` (returns `null` if not connected yet) | `oauth` in your manifest |
 
-Geeft de broker iets anders dan 2xx, dan krijg je een `BrokerFout` met `status` (403: recht ontbreekt, 413: opslag vol).
+If the broker answers with anything other than 2xx you get a `BrokerFout` with `status` (403: the right is missing,
+413: storage full).
 
-## Controleren
+## Checking
 
 ```bash
 npm install
 npm run controleer      # tsc --noEmit
 ```
 
-Pas je `src/openbolle.ts` aan, kopieer hem dan ook naar `sjabloon/mijnplugin-ts/src/`. De controle op GitHub kijkt of
-beide gelijk zijn.
+If you change `src/openbolle.ts`, copy it to `sjabloon/mijnplugin-ts/src/` too. The check on GitHub verifies that both
+are equal.

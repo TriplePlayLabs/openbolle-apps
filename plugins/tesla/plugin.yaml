@@ -102,7 +102,7 @@ privacy:
       privacyverklaring: https://www.tesla.com/nl_nl/legal/privacy
 
 presentatie:
-  documentatie: README.md
+  documentatie: handleiding.md
   afbeeldingen:
     - bestand: afbeeldingen/scherm.png
       uitleg: "Koppel je Tesla met de QR-code en zie accu, bereik en laden op Bolle."

@@ -1,38 +1,38 @@
-# Sjabloon: plugin in TypeScript
+# Template: a plugin in TypeScript
 
-Hetzelfde als `sjabloon/mijnplugin` (Python), maar in TypeScript: één tool en één blok, allebei `hallo`.
+The same as `sjabloon/mijnplugin` (Python), but in TypeScript: one tool and one tile, both called `hallo`.
 
 ```
-plugin.yaml            het manifest (runtime.taal: node)
-src/plugin.ts          jouw code: de tools en blokken
-src/openbolle.ts       de server en de terugroep-API (kopie van sdk/typescript; niet aanpassen)
-Dockerfile             bouwt met tsc, draait op node:22-alpine als gewone gebruiker, poort 8080
-controleer-kopie.mjs   kijkt of src/openbolle.ts nog gelijk is aan de bron
+plugin.yaml            the manifest (runtime.taal: node)
+src/plugin.ts          your code: the tools and tiles
+src/openbolle.ts       the server and the callback API (a copy of sdk/typescript; do not edit)
+Dockerfile             builds with tsc, runs on node:22-alpine as a normal user, port 8080
+controleer-kopie.mjs   checks that src/openbolle.ts still equals the source
 ```
 
-## Beginnen
+## Getting started
 
-Het snelst: `npx github:jolynstudios/openbolle-plugins nieuw <jouw-id> --taal typescript`, dan in die map
-`npx github:jolynstudios/openbolle-plugins dev` (installeert, bouwt en start alles, met Bolle in de browser). Met de hand:
+The fastest way: `npx github:jolynstudios/openbolle-plugins nieuw <your-id> --taal typescript`, then in that folder
+`npx github:jolynstudios/openbolle-plugins dev` (installs, builds and starts everything, with Bolle in the browser).
+By hand:
 
-1. Kopieer deze map naar `plugins/<jouw-id>/` en zet `id` in `plugin.yaml` gelijk aan de mapnaam.
-2. Pas `plugin.yaml` en `src/plugin.ts` aan. De namen in `tools: { ... }` moeten precies gelijk zijn aan de tools in
-   het manifest.
-3. Bouwen en starten (Node 22 of nieuwer):
+1. Copy this folder to `plugins/<your-id>/` and set `id` in `plugin.yaml` to the folder name.
+2. Edit `plugin.yaml` and `src/plugin.ts`. The names in `tools: { ... }` must be exactly the tools in the manifest.
+3. Build and start (Node 22 or newer):
    ```
    npm install
-   npm run dev                       # tsc en daarna node dist/plugin.js op poort 8080
-   POORT=8081 npm start              # op een andere poort
+   npm run dev                       # tsc, then node dist/plugin.js on port 8080
+   POORT=8081 npm start              # on another port
    ```
-4. Proberen, vanuit de hoofdmap van de repo:
+4. Try it, from the root of the repo:
    ```
-   BROKER_URL=http://127.0.0.1:8000 npm start --prefix plugins/<jouw-id> &
-   python3 tools/testbroker.py plugins/<jouw-id> hallo '{"naam": "Anna"}'
-   python3 tools/controleer.py plugins/<jouw-id>
-   python3 tools/controleer.py --contract plugins/<jouw-id>   # met Docker
+   BROKER_URL=http://127.0.0.1:8000 npm start --prefix plugins/<your-id> &
+   python3 tools/testbroker.py plugins/<your-id> hallo '{"naam": "Anna"}'
+   python3 tools/controleer.py plugins/<your-id>
+   python3 tools/controleer.py --contract plugins/<your-id>   # with Docker
    ```
 
-## Tools en blokken
+## Tools and tiles
 
 ```ts
 import { maakPlugin, broker } from "./openbolle.js";
@@ -42,16 +42,16 @@ maakPlugin({
     hallo: (ctx, args) => `Hallo ${typeof args.naam === "string" ? args.naam : "daar"}!`,
   },
   blokken: {
-    // id uit plugin.yaml; nodig: recht blokken:tonen
+    // id from plugin.yaml; needs the right blokken:tonen
     hallo: (ctx) => ({ titel: "Hallo", waarde: "hoi", regels: ["Eerste regel", "Tweede regel"] }),
   },
 });
 ```
 
-Gooit een tool een fout, dan krijgt het taalmodel een korte melding (`Dat lukt nu niet (TypeError).`), nooit de
-stack. Data van het platform, opslag en OAuth gaan via `broker(ctx)`: zie `sdk/typescript/README.md`.
+If a tool throws, the language model gets a short message (`Dat lukt nu niet (TypeError).`), never the stack. Platform
+data, storage and OAuth go through `broker(ctx)`: see `sdk/typescript/README.md`.
 
-## Kopie van openbolle.ts
+## The copy of openbolle.ts
 
-`src/openbolle.ts` is een kopie van `sdk/typescript/src/openbolle.ts`, zodat het sjabloon werkt zonder npm-pakket.
-Verbeter je iets, doe dat dan in de bron en kopieer hem. `npm run kopie` zegt of ze nog gelijk zijn.
+`src/openbolle.ts` is a copy of `sdk/typescript/src/openbolle.ts`, so the template works without an npm package. If you
+improve something, do it in the source and copy it. `npm run kopie` tells you whether they are still equal.

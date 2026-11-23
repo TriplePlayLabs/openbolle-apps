@@ -134,7 +134,7 @@ privacy:
       privacyverklaring: https://homey.app/nl-nl/legal/privacy-policy/
 
 presentatie:
-  documentatie: README.md
+  documentatie: handleiding.md
   afbeeldingen:
     - bestand: afbeeldingen/scherm.png
       uitleg: "Koppel je Homey Pro met de QR-code; daarna bedien je je huis met je stem."

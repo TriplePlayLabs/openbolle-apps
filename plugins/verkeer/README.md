@@ -1,16 +1,15 @@
-# Verkeer
+# Verkeer (traffic)
 
-Files, ongevallen, stilstaande auto's, afsluitingen en vaste flitspalen. Plugin van openBolle zelf, en het voorbeeld
-voor bouwers van hoe een plugin met de spraakassistent praat: drie tools met een goede beschrijving, geen commando's.
+Traffic jams, accidents, stationary vehicles, road closures and fixed speed cameras. One of openBolle's own plugins, and
+the example for builders of how a plugin talks to the voice assistant: three tools with a good description, no commands.
 
-Vraag bijvoorbeeld: *"Op welke wegen staan files?"*, *"Staat er file op de A2?"*, *"Zijn er flitspalen in de buurt?"*
+Ask, for example: *"Op welke wegen staan files?"*, *"Staat er file op de A2?"*, *"Zijn er flitspalen in de buurt?"*
 
-| Tool | Wat |
+| Tool | What it returns |
 |---|---|
-| `files` | actuele files (heel Nederland of één weg), langste vertraging eerst |
-| `verkeer_in_de_buurt` | files, ongevallen, pech en afsluitingen bij je plek |
-| `flitspalen_in_de_buurt` | vaste flitspalen en trajectcontroles bij je plek |
+| `files` | current traffic jams (all of the Netherlands or one road), longest delay first |
+| `verkeer_in_de_buurt` | jams, accidents, breakdowns and closures near you |
+| `flitspalen_in_de_buurt` | fixed speed cameras and average-speed checks near you |
 
-Data via de broker (`/plugin/v1/data/verkeer`, `/plugin/v1/data/flitspalen`, recht `data:verkeer`):
-NDW open data (actuele situatie, VILD-locaties) en OpenStreetMap-bijdragers (ODbL). Mobiele controles zijn geen
-open data; die meldt de flitsapp op Bolle zelf, en de spraakassistent vraagt die aan Bolle (`self.weg.volgende_flitser`).
+Data comes through the broker (`/plugin/v1/data/verkeer`, `/plugin/v1/data/flitspalen`, right `data:verkeer`):
+NDW open data (current situation, VILD locations) and OpenStreetMap contributors (ODbL). Mobile checks are not open data.
