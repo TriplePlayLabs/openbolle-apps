@@ -9,17 +9,18 @@ import { AANROEP, PAKKET, leesManifest, postJson, startPlugin, vrijePoort, wacht
 const WEB_POORT = 4660;
 
 function leesOpties(args) {
-  const o = { map: ".", poort: WEB_POORT, plek: "", rijdt: false };
+  const o = { map: ".", poort: WEB_POORT, plek: "", rijdt: false, site: [] };
   const rest = [];
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === "--poort") o.poort = Number(args[++i]);
     else if (a === "--plek") o.plek = args[++i] ?? "";
     else if (a === "--rijdt") o.rijdt = true;
+    else if (a === "--site") o.site.push(String(args[++i] ?? "").replace(/\/$/, ""));
     else if (a.startsWith("-")) throw new Error(`Onbekende optie: ${a}`);
     else rest.push(a);
   }
-  if (rest.length > 1) throw new Error(`Gebruik: ${AANROEP} dev [map] [--poort 4660] [--plek lat,lon] [--rijdt]`);
+  if (rest.length > 1) throw new Error(`Gebruik: ${AANROEP} dev [map] [--poort 4660] [--plek lat,lon] [--rijdt] [--site https://…]`);
   if (rest[0]) o.map = rest[0];
   if (!Number.isInteger(o.poort) || o.poort < 0 || o.poort > 65535) throw new Error("--poort moet een poortnummer zijn");
   return o;
@@ -184,17 +185,35 @@ export async function dev(args) {
   }
 
   const pagina = readFileSync(join(PAKKET, "cli", "pagina.html"), "utf8");
+  /* De simulator op de site van openBolle mag deze server gebruiken (CORS, en Chrome vraagt bij een publieke site
+   * naar 127.0.0.1 ook om Private Network Access). Alleen deze adressen, zodat een willekeurige site niet bij je
+   * plugin kan terwijl dev draait. Een eigen site of poort: --site https://… */
+  const SITES = new Set(["https://openbolle.nl", "https://www.openbolle.nl", "https://bolle.redlinewars.online", ...o.site]);
+  const magSite = (h) => !!h && (SITES.has(h) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(h));
   const web = createServer(async (req, res) => {
+    const herkomst = req.headers.origin;
+    const kop = magSite(herkomst) ? { "Access-Control-Allow-Origin": herkomst, Vary: "Origin" } : {};
     const stuur = (code, obj, type = "application/json; charset=utf-8") => {
-      const b = Buffer.from(typeof obj === "string" ? obj : JSON.stringify(obj));
-      res.writeHead(code, { "Content-Type": type, "Content-Length": b.length, "Cache-Control": "no-store" });
+      const b = Buffer.isBuffer(obj) ? obj : Buffer.from(typeof obj === "string" ? obj : JSON.stringify(obj));
+      res.writeHead(code, { "Content-Type": type, "Content-Length": b.length, "Cache-Control": "no-store", ...kop });
       res.end(b);
     };
     const pad = (req.url ?? "/").split("?")[0];
+    if (req.method === "OPTIONS") {
+      if (!magSite(herkomst)) { res.writeHead(403); return res.end(); }
+      res.writeHead(204, { ...kop, "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Allow-Headers": "Content-Type",
+        "Access-Control-Allow-Private-Network": "true", "Access-Control-Max-Age": "600" });
+      return res.end();
+    }
+    if (herkomst && !magSite(herkomst) && pad.startsWith("/api/")) return stuur(403, { fout: `herkomst ${herkomst} niet toegestaan (gebruik --site)` });
     try {
       if (req.method === "GET" && (pad === "/" || pad === "/index.html")) return stuur(200, pagina, "text/html; charset=utf-8");
       if (req.method === "GET" && pad === "/api/info") {
         return stuur(200, { manifest: m, map: basename(map), standaard: { plek: o.plek, rijdt: o.rijdt, instellingen: standaardInstellingen } });
+      }
+      if (req.method === "GET" && pad === "/api/logo") {
+        if (!m.logo) return stuur(404, { fout: "geen logo" });
+        try { return stuur(200, readFileSync(join(map, m.logo)), "image/png"); } catch { return stuur(404, { fout: "logo niet gevonden" }); }
       }
       if (req.method === "POST" && pad === "/api/tool") return stuur(...(await roepToolAan(await leesBody(req))));
       if (req.method === "POST" && pad.startsWith("/api/blok/")) {

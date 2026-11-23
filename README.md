@@ -52,6 +52,8 @@ npx github:jolynstudios/openbolle-plugins controleer   # schema en regels
   en een pagina, *Bolle in de browser*: roep je tools aan met argumenten in JSON, zie het antwoord en `isError`, zie elk
   blok als ronde tegel van 466 px, en kies de plek, of de auto rijdt en de instellingen. Plek en rijden gaan alleen mee
   als je plugin het recht heeft, net als op het platform. Opties: `--plek 52.09,5.12`, `--rijdt`, `--poort 4660`.
+  De [simulator](https://bolle.redlinewars.online/simulator) op de site van openBolle verbindt met deze `dev`-server; een andere site
+  of poort sta je toe met `--site https://…`.
   Stoppen met Ctrl-C.
 - `controleer [map ...]` doet dezelfde controle als bij een pull request: schema en regels. Met `--contract` start hij
   de plugin ook (in Docker, of lokaal als Docker er niet is of met `--lokaal`) en vergelijkt `tools/list` en de blokken
