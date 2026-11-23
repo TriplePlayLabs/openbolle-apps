@@ -1,0 +1,101 @@
+{
+ "winkel": 1,
+ "naam": "openBolle",
+ "beschrijving": "Plugins van openBolle en de community, nagekeken en gebouwd door openBolle. Ze draaien op het platform van openBolle.",
+ "website": "https://bolle.redlinewars.online",
+ "plugins": [
+  {
+   "id": "homey",
+   "naam": "Homey",
+   "versie": "1.0.4",
+   "soort": "server",
+   "kort": "Je huis bedienen vanuit de auto",
+   "lang": "Bedien je Homey Pro met je stem: lampen, stekkers en de thermostaat, flows starten en sferen kiezen. Een slot, het alarm of de garagedeur alleen na bevestiging en nooit tijdens het rijden. Koppelen: installeer de plugin, open hem op Bolle en scan de QR-code met je telefoon.",
+   "categorie": "slimme-woning",
+   "auteur": "openBolle",
+   "logo": "plugins/homey/logo.png",
+   "documentatie": "plugins/homey/README.md",
+   "voorbeelden": [
+    "Doe de lampen in de woonkamer aan",
+    "Zet de verwarming op 20 graden",
+    "Start de flow Bijna thuis",
+    "Is de voordeur op slot?"
+   ],
+   "bron": "https://github.com/jolynstudios/openbolle-plugins/tree/main/plugins/homey"
+  },
+  {
+   "id": "laadpalen",
+   "naam": "Laadpalen",
+   "versie": "1.1.2",
+   "soort": "server",
+   "kort": "Vrije laadpalen in de buurt",
+   "lang": "Laat de dichtstbijzijnde laadpalen zien met wat er nu vrij is, het vermogen en de stekker. Bron: Nationaal Dataportaal Wegverkeer (NDW), open data op basis van AFIR/NAP-EV. Vraag \"Hey Bolle, waar kan ik snelladen?\" of open de lijst op het scherm bij stilstand.",
+   "categorie": "onderweg",
+   "auteur": "openBolle",
+   "logo": "plugins/laadpalen/logo.png",
+   "documentatie": "plugins/laadpalen/README.md",
+   "voorbeelden": [
+    "Waar kan ik snelladen?",
+    "Is er een laadpaal vrij in de buurt?",
+    "Hoe staat het met die laadpaal?"
+   ],
+   "bron": "https://github.com/jolynstudios/openbolle-plugins/tree/main/plugins/laadpalen"
+  },
+  {
+   "id": "reisgids",
+   "naam": "Reisgids",
+   "versie": "1.0.1",
+   "soort": "server",
+   "kort": "Wat is er hier te zien?",
+   "lang": "Bezienswaardigheden, gebouwen en plaatsen langs de weg, met een kort verhaal erbij. Vraag wat er in de buurt is, of laat Bolle iets vertellen over een kerk, kasteel of dorp waar je langsrijdt. Bron: Wikipedia (gratis, zonder account).",
+   "categorie": "onderweg",
+   "auteur": "openBolle",
+   "logo": "plugins/reisgids/logo.png",
+   "documentatie": "plugins/reisgids/README.md",
+   "voorbeelden": [
+    "Wat is er hier te zien?",
+    "Vertel iets over deze plaats.",
+    "Wat is dat voor kasteel?",
+    "Vertel iets over de Dom van Utrecht."
+   ],
+   "bron": "https://github.com/jolynstudios/openbolle-plugins/tree/main/plugins/reisgids"
+  },
+  {
+   "id": "tesla",
+   "naam": "Tesla",
+   "versie": "1.0.1",
+   "soort": "server",
+   "kort": "Accu, bereik en laden van je Tesla",
+   "lang": "Zie hoe vol je Tesla is, hoe ver je nog komt, of hij laadt en of hij op slot staat. Vraag het aan Bolle of zet de tegel op je beginscherm. Je gebruikt je eigen app bij Tesla (gratis tegoed van Tesla, zie de uitleg); openBolle betaalt niets en ziet je wachtwoord nooit. Een slapende Tesla wordt alleen wakker gemaakt als je daarom vraagt.",
+   "categorie": "auto",
+   "auteur": "openBolle",
+   "logo": "plugins/tesla/logo.png",
+   "documentatie": "plugins/tesla/README.md",
+   "voorbeelden": [
+    "Hoe vol is mijn Tesla?",
+    "Laadt de auto nog?",
+    "Staat de Tesla op slot?"
+   ],
+   "bron": "https://github.com/jolynstudios/openbolle-plugins/tree/main/plugins/tesla"
+  },
+  {
+   "id": "verkeer",
+   "naam": "Verkeer",
+   "versie": "1.0.1",
+   "soort": "server",
+   "kort": "Files, ongevallen en flitspalen",
+   "lang": "Actuele files met lengte en vertraging, ongevallen, stilstaande auto's en afsluitingen op de Nederlandse wegen, en vaste flitspalen en trajectcontroles bij je in de buurt. Bronnen: Nationaal Dataportaal Wegverkeer (NDW, open data) en OpenStreetMap-bijdragers (ODbL). Mobiele controles zijn geen open data; die meldt de flitsapp op Bolle zelf.",
+   "categorie": "onderweg",
+   "auteur": "openBolle",
+   "logo": "plugins/verkeer/logo.png",
+   "documentatie": "plugins/verkeer/README.md",
+   "voorbeelden": [
+    "Op welke wegen staan files?",
+    "Staat er file op de A2?",
+    "Is er iets aan de hand in de buurt?",
+    "Zijn er flitspalen in de buurt?"
+   ],
+   "bron": "https://github.com/jolynstudios/openbolle-plugins/tree/main/plugins/verkeer"
+  }
+ ]
+}

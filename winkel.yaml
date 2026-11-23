@@ -1,0 +1,5 @@
+# De winkel van openBolle: de plugins in deze repo. tools/maak_winkel.py maakt er winkel.json van.
+naam: openBolle
+beschrijving: Plugins van openBolle en de community, nagekeken en gebouwd door openBolle. Ze draaien op het platform van openBolle.
+website: https://bolle.redlinewars.online
+bron: https://github.com/jolynstudios/openbolle-plugins/tree/main

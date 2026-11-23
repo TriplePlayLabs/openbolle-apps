@@ -128,3 +128,6 @@ privacy:
     - Je voorkeuren (stekker, vermogen, straal)
   bewaartermijn: Plek wordt niet bewaard; voorkeuren tot je de plugin verwijdert.
   derden: []
+
+presentatie:
+  documentatie: README.md

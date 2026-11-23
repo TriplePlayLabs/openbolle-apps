@@ -26,6 +26,24 @@ def logo_fouten(pad):
     if len(b) > 100 * 1024: f.append(f"te groot ({len(b) // 1024} KB, hooguit 100 KB)")
     return f
 
+def afbeelding_fouten(pad):
+    """Scherm voor de winkel: PNG, hooguit 466 × 466, hooguit 200 KB."""
+    if not os.path.isfile(pad): return ["bestand ontbreekt"]
+    b = open(pad, "rb").read()
+    if b[:8] != b"\x89PNG\r\n\x1a\n" or b[12:16] != b"IHDR": return ["geen PNG"]
+    w, h = int.from_bytes(b[16:20], "big"), int.from_bytes(b[20:24], "big")
+    f = []
+    if w > 466 or h > 466: f.append(f"te groot ({w} × {h}, hooguit 466 × 466)")
+    if len(b) > 200 * 1024: f.append(f"te groot ({len(b) // 1024} KB, hooguit 200 KB)")
+    return f
+
+def presentatie_fouten(pid, map_, pr):
+    f = []
+    for a in pr.get("afbeeldingen") or []: f += [f"{pid}: afbeelding {a['bestand']}: {x}" for x in afbeelding_fouten(os.path.join(map_, a["bestand"]))]
+    d = pr.get("documentatie")
+    if d and not os.path.isfile(os.path.join(map_, d)): f.append(f"{pid}: documentatie {d} ontbreekt")
+    return f
+
 def fouten_voor(map_):
     f = []
     pid = os.path.basename(os.path.normpath(map_))
@@ -39,6 +57,7 @@ def fouten_voor(map_):
     if m["id"] != pid: f.append(f"{pid}: id '{m['id']}' moet gelijk zijn aan de mapnaam")
     if not os.path.isfile(os.path.join(map_, "Dockerfile")): f.append(f"{pid}: Dockerfile ontbreekt")
     if m.get("logo"): f += [f"{pid}: logo {m['logo']}: {x}" for x in logo_fouten(os.path.join(map_, m["logo"]))]
+    if m.get("presentatie"): f += presentatie_fouten(pid, map_, m["presentatie"])
     r = set(m["rechten"])
     for t in m.get("tools") or []:
         if len(f"{pid}__{t['naam']}") > 64: f.append(f"{pid}: toolnaam {t['naam']} te lang (met plugin-id max 64)")

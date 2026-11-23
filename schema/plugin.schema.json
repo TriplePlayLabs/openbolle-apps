@@ -452,6 +452,46 @@
         "minLength": 4,
         "maxLength": 60
       }
+    },
+    "presentatie": {
+      "description": "Voor de winkel op de website en in het portaal: afbeeldingen, een handleiding en een website. Bolle zelf toont alleen naam, logo en beschrijving.kort.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "afbeeldingen": {
+          "description": "Schermen van Bolle met je plugin (PNG, 466 × 466 of kleiner, hooguit 200 KB per stuk), in de map van de plugin.",
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "bestand",
+              "uitleg"
+            ],
+            "properties": {
+              "bestand": {
+                "type": "string",
+                "pattern": "^[a-z0-9_/.-]{1,80}\\.png$"
+              },
+              "uitleg": {
+                "type": "string",
+                "maxLength": 120
+              }
+            }
+          }
+        },
+        "documentatie": {
+          "description": "Handleiding in Markdown, in de map van de plugin. De winkel op de website toont hem als pagina.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_/.-]{1,80}\\.md$"
+        },
+        "website": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        }
+      }
     }
   },
   "allOf": [

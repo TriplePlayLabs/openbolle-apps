@@ -4,7 +4,7 @@
 manifest: 1
 id: tesla
 naam: Tesla
-versie: 1.0.0
+versie: 1.0.1
 auteur:
   naam: openBolle
   email: plugins@openbolle.nl
@@ -100,3 +100,6 @@ privacy:
       land: US
       waarom: de gegevens van je auto ophalen via de Fleet API (met je eigen app)
       privacyverklaring: https://www.tesla.com/nl_nl/legal/privacy
+
+presentatie:
+  documentatie: README.md

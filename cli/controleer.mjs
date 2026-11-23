@@ -72,6 +72,19 @@ export function logoFouten(pad) {
   return f;
 }
 
+// scherm voor de winkel: PNG, hooguit 466 × 466, hooguit 200 KB
+export function afbeeldingFouten(pad) {
+  if (!existsSync(pad)) return ["bestand ontbreekt"];
+  const b = readFileSync(pad);
+  const sig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  if (b.length < 24 || !b.subarray(0, 8).equals(sig) || b.toString("latin1", 12, 16) !== "IHDR") return ["geen PNG"];
+  const w = b.readUInt32BE(16), h = b.readUInt32BE(20);
+  const f = [];
+  if (w > 466 || h > 466) f.push(`te groot (${w} × ${h}, hooguit 466 × 466)`);
+  if (b.length > 200 * 1024) f.push(`te groot (${Math.floor(b.length / 1024)} KB, hooguit 200 KB)`);
+  return f;
+}
+
 export function foutenVoor(map) {
   const pid = basename(resolve(map));
   if (!existsSync(join(map, "plugin.yaml"))) return [`${pid}: plugin.yaml ontbreekt`];
@@ -82,6 +95,8 @@ export function foutenVoor(map) {
   if (m.id !== pid) f.push(`${pid}: id '${m.id}' moet gelijk zijn aan de mapnaam`);
   if (!existsSync(join(map, "Dockerfile"))) f.push(`${pid}: Dockerfile ontbreekt`);
   if (m.logo) for (const x of logoFouten(join(map, m.logo))) f.push(`${pid}: logo ${m.logo}: ${x}`);
+  for (const a of m.presentatie?.afbeeldingen ?? []) for (const x of afbeeldingFouten(join(map, a.bestand))) f.push(`${pid}: afbeelding ${a.bestand}: ${x}`);
+  if (m.presentatie?.documentatie && !existsSync(join(map, m.presentatie.documentatie))) f.push(`${pid}: documentatie ${m.presentatie.documentatie} ontbreekt`);
   const r = new Set(m.rechten);
   const tools = m.tools ?? [];
   for (const t of tools) {

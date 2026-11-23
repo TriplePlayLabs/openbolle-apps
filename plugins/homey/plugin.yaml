@@ -3,7 +3,7 @@
 manifest: 1
 id: homey
 naam: Homey
-versie: 1.0.3
+versie: 1.0.4
 auteur:
   naam: openBolle
   email: plugins@openbolle.nl
@@ -132,3 +132,6 @@ privacy:
       land: NL
       waarom: inloggen en je Homey Pro bereiken
       privacyverklaring: https://homey.app/nl-nl/legal/privacy-policy/
+
+presentatie:
+  documentatie: README.md

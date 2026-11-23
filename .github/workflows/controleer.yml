@@ -16,6 +16,11 @@ jobs:
       - run: pip install pyyaml==6.0.3 jsonschema==4.25.1
       - name: schema en regels
         run: python3 tools/controleer.py
+      - name: winkel.json is bijgewerkt en geldig
+        run: |
+          python3 tools/maak_winkel.py
+          git diff --exit-code winkel.json
+          python3 -c "import json,jsonschema; jsonschema.validate(json.load(open('winkel.json')), json.load(open('schema/winkel.schema.json')))"
       - name: contract (bouwen, starten, tools/list)
         run: python3 tools/controleer.py --contract
       - name: sjablonen blijven geldig
