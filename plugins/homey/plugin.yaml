@@ -135,3 +135,8 @@ privacy:
 
 presentatie:
   documentatie: README.md
+  afbeeldingen:
+    - bestand: afbeeldingen/scherm.png
+      uitleg: "Koppel je Homey Pro met de QR-code; daarna bedien je je huis met je stem."
+    - bestand: afbeeldingen/toestemming.png
+      uitleg: "Homey vraagt alleen wat hij nodig heeft: de assistent, tegels en een verbinding met Homey."

@@ -103,3 +103,8 @@ privacy:
 
 presentatie:
   documentatie: README.md
+  afbeeldingen:
+    - bestand: afbeeldingen/scherm.png
+      uitleg: "Koppel je Tesla met de QR-code en zie accu, bereik en laden op Bolle."
+    - bestand: afbeeldingen/toestemming.png
+      uitleg: "Tesla vraagt de assistent, tegels en een verbinding met je auto."

@@ -128,3 +128,11 @@ privacy:
     - Je voorkeuren (stekker, vermogen, straal)
   bewaartermijn: Plek wordt niet bewaard; voorkeuren tot je de plugin verwijdert.
   derden: []
+
+presentatie:
+  documentatie: README.md
+  afbeeldingen:
+    - bestand: afbeeldingen/scherm.png
+      uitleg: "De dichtstbijzijnde vrije laadpalen, met afstand, vermogen en hoeveel er vrij zijn."
+    - bestand: afbeeldingen/toestemming.png
+      uitleg: "Je plek gaat alleen mee als je iets vraagt, afgerond op ongeveer 100 meter."

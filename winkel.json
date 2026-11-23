@@ -14,6 +14,16 @@
    "categorie": "slimme-woning",
    "auteur": "openBolle",
    "logo": "plugins/homey/logo.png",
+   "afbeeldingen": [
+    {
+     "bestand": "plugins/homey/afbeeldingen/scherm.png",
+     "uitleg": "Koppel je Homey Pro met de QR-code; daarna bedien je je huis met je stem."
+    },
+    {
+     "bestand": "plugins/homey/afbeeldingen/toestemming.png",
+     "uitleg": "Homey vraagt alleen wat hij nodig heeft: de assistent, tegels en een verbinding met Homey."
+    }
+   ],
    "documentatie": "plugins/homey/README.md",
    "voorbeelden": [
     "Doe de lampen in de woonkamer aan",
@@ -33,6 +43,17 @@
    "categorie": "onderweg",
    "auteur": "openBolle",
    "logo": "plugins/laadpalen/logo.png",
+   "afbeeldingen": [
+    {
+     "bestand": "plugins/laadpalen/afbeeldingen/scherm.png",
+     "uitleg": "De dichtstbijzijnde vrije laadpalen, met afstand, vermogen en hoeveel er vrij zijn."
+    },
+    {
+     "bestand": "plugins/laadpalen/afbeeldingen/toestemming.png",
+     "uitleg": "Je plek gaat alleen mee als je iets vraagt, afgerond op ongeveer 100 meter."
+    }
+   ],
+   "documentatie": "plugins/laadpalen/README.md",
    "voorbeelden": [
     "Waar kan ik snelladen?",
     "Is er een laadpaal vrij in de buurt?",
@@ -50,6 +71,17 @@
    "categorie": "onderweg",
    "auteur": "openBolle",
    "logo": "plugins/reisgids/logo.png",
+   "afbeeldingen": [
+    {
+     "bestand": "plugins/reisgids/afbeeldingen/scherm.png",
+     "uitleg": "Wat is er hier te zien? Bezienswaardigheden in de buurt, dichtstbij eerst."
+    },
+    {
+     "bestand": "plugins/reisgids/afbeeldingen/toestemming.png",
+     "uitleg": "Reisgids vraagt je plek, afgerond op ongeveer een kilometer."
+    }
+   ],
+   "documentatie": "plugins/reisgids/README.md",
    "voorbeelden": [
     "Wat is er hier te zien?",
     "Vertel iets over deze plaats.",
@@ -68,6 +100,16 @@
    "categorie": "auto",
    "auteur": "openBolle",
    "logo": "plugins/tesla/logo.png",
+   "afbeeldingen": [
+    {
+     "bestand": "plugins/tesla/afbeeldingen/scherm.png",
+     "uitleg": "Koppel je Tesla met de QR-code en zie accu, bereik en laden op Bolle."
+    },
+    {
+     "bestand": "plugins/tesla/afbeeldingen/toestemming.png",
+     "uitleg": "Tesla vraagt de assistent, tegels en een verbinding met je auto."
+    }
+   ],
    "documentatie": "plugins/tesla/README.md",
    "voorbeelden": [
     "Hoe vol is mijn Tesla?",
@@ -86,6 +128,17 @@
    "categorie": "onderweg",
    "auteur": "openBolle",
    "logo": "plugins/verkeer/logo.png",
+   "afbeeldingen": [
+    {
+     "bestand": "plugins/verkeer/afbeeldingen/scherm.png",
+     "uitleg": "Files, ongevallen en flitspalen op je route, met de vertraging erbij."
+    },
+    {
+     "bestand": "plugins/verkeer/afbeeldingen/toestemming.png",
+     "uitleg": "Verkeer vraagt je plek, afgerond op ongeveer een kilometer."
+    }
+   ],
+   "documentatie": "plugins/verkeer/README.md",
    "voorbeelden": [
     "Op welke wegen staan files?",
     "Staat er file op de A2?",

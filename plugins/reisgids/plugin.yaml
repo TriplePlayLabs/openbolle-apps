@@ -88,3 +88,11 @@ privacy:
       land: US
       waarom: plekken in de buurt zoeken (plek afgerond op ca. 1 km) en samenvattingen ophalen
       privacyverklaring: https://foundation.wikimedia.org/wiki/Policy:Privacy_policy
+
+presentatie:
+  documentatie: README.md
+  afbeeldingen:
+    - bestand: afbeeldingen/scherm.png
+      uitleg: "Wat is er hier te zien? Bezienswaardigheden in de buurt, dichtstbij eerst."
+    - bestand: afbeeldingen/toestemming.png
+      uitleg: "Reisgids vraagt je plek, afgerond op ongeveer een kilometer."

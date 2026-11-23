@@ -91,3 +91,11 @@ privacy:
     - Huidige plek, afgerond op ca. 1 km, alleen tijdens de vraag (niet bewaard, niet gelogd)
   bewaartermijn: Er wordt niets bewaard.
   derden: []
+
+presentatie:
+  documentatie: README.md
+  afbeeldingen:
+    - bestand: afbeeldingen/scherm.png
+      uitleg: "Files, ongevallen en flitspalen op je route, met de vertraging erbij."
+    - bestand: afbeeldingen/toestemming.png
+      uitleg: "Verkeer vraagt je plek, afgerond op ongeveer een kilometer."
