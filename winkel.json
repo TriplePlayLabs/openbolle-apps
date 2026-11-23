@@ -33,7 +33,6 @@
    "categorie": "onderweg",
    "auteur": "openBolle",
    "logo": "plugins/laadpalen/logo.png",
-   "documentatie": "plugins/laadpalen/README.md",
    "voorbeelden": [
     "Waar kan ik snelladen?",
     "Is er een laadpaal vrij in de buurt?",
@@ -51,7 +50,6 @@
    "categorie": "onderweg",
    "auteur": "openBolle",
    "logo": "plugins/reisgids/logo.png",
-   "documentatie": "plugins/reisgids/README.md",
    "voorbeelden": [
     "Wat is er hier te zien?",
     "Vertel iets over deze plaats.",
@@ -88,7 +86,6 @@
    "categorie": "onderweg",
    "auteur": "openBolle",
    "logo": "plugins/verkeer/logo.png",
-   "documentatie": "plugins/verkeer/README.md",
    "voorbeelden": [
     "Op welke wegen staan files?",
     "Staat er file op de A2?",
