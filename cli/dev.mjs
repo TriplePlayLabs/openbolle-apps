@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import { basename, join, resolve } from "node:path";
 import { startBroker } from "./broker.mjs";
 import { foutenVoor } from "./controleer.mjs";
-import { AANROEP, PAKKET, leesManifest, postJson, startPlugin, vrijePoort, wachtOpGezond } from "./gedeeld.mjs";
+import { AANROEP, PAKKET, controleerMelding, leesManifest, postJson, startPlugin, vrijePoort, wachtOpGezond } from "./gedeeld.mjs";
 
 const WEB_POORT = 4660;
 
@@ -161,7 +161,13 @@ export async function dev(args) {
     const limiet = m.runtime?.tijdslimiet_ms ?? 4000;
     if (ms > limiet) notities.push(`Duurde ${ms} ms; op het platform is de tijdslimiet ${limiet} ms.`);
     if (tekst.length > max) notities.push(`Het taalmodel krijgt alleen de eerste ${max} tekens (max_tekens); dit antwoord heeft er ${tekst.length}.`);
-    return [200, { tekst, isError: Boolean(json?.result?.isError), voor_het_model: tekst.slice(0, max), antwoord: json, context: ctx, notities, ms }];
+    let melding;
+    if (json?.result?.melding !== undefined && !json.result.isError) {
+      const k = controleerMelding(json.result.melding, rechten);
+      if (k.melding) { melding = k.melding; notities.push(`Met melding "${melding.titel}" (icoon ${melding.icoon}${melding.kleur ? `, kleur ${melding.kleur}` : ""}${melding.geluid ? `, geluid ${melding.geluid}` : ", stil"}): Bolle toont hem zodra het antwoord is uitgesproken.`); }
+      else notities.push(`De melding vervalt: ${k.reden}.`);
+    }
+    return [200, { tekst, isError: Boolean(json?.result?.isError), voor_het_model: tekst.slice(0, max), melding, antwoord: json, context: ctx, notities, ms }];
   }
 
   async function haalBlok(id, body) {

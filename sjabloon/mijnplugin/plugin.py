@@ -39,9 +39,13 @@ class H(BaseHTTPRequestHandler):
         if rq.get("method") == "tools/list":
             return self.stuur({"jsonrpc": "2.0", "id": rid, "result": {"tools": [{"name": n} for n in TOOLS]}})
         if rq.get("method") == "tools/call" and p.get("name") in TOOLS:
-            try: tekst, fout = TOOLS[p["name"]](rq.get("context") or {}, p.get("arguments") or {}), False
-            except Exception as e: tekst, fout = f"Dat lukt nu niet ({type(e).__name__}).", True
-            return self.stuur({"jsonrpc": "2.0", "id": rid, "result": {"content": [{"type": "text", "text": tekst}], "isError": fout}})
+            # een tool geeft een tekst terug, of {"tekst": ..., "melding": {"titel", "icoon", "kleur", "geluid"}}:
+            # met het recht meldingen:sturen toont Bolle die melding na het antwoord, met geluid
+            try: r, fout = TOOLS[p["name"]](rq.get("context") or {}, p.get("arguments") or {}), False
+            except Exception as e: r, fout = f"Dat lukt nu niet ({type(e).__name__}).", True
+            res = {"content": [{"type": "text", "text": r["tekst"] if isinstance(r, dict) else r}], "isError": fout}
+            if isinstance(r, dict) and r.get("melding"): res["melding"] = r["melding"]
+            return self.stuur({"jsonrpc": "2.0", "id": rid, "result": res})
         self.stuur({"jsonrpc": "2.0", "id": rid, "error": {"code": -32601, "message": "onbekend"}})
 
 if __name__ == "__main__":

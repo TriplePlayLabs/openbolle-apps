@@ -10,6 +10,30 @@ import YAML from "yaml";
 export const PAKKET = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const AANROEP = "npx github:jolynstudios/openbolle-plugins";
 
+/** De namen die BolleOS kent (iconen, kleuren, geluiden), voor een melding van een plugin. */
+export function leesNamen() {
+  return JSON.parse(readFileSync(join(PAKKET, "schema", "bolleos.json"), "utf8"));
+}
+
+/**
+ * Kijkt een melding na zoals de broker dat doet (recht meldingen:sturen, namen van BolleOS).
+ * Geeft { melding } terug als hij goed is, anders { reden }.
+ */
+export function controleerMelding(x, rechten, namen = leesNamen()) {
+  if (!rechten.has("meldingen:sturen")) return { reden: "de plugin heeft het recht meldingen:sturen niet" };
+  if (!x || typeof x !== "object" || Array.isArray(x)) return { reden: "melding moet een object zijn" };
+  const { titel, icoon, kleur, geluid } = x;
+  if (typeof titel !== "string" || !titel.trim() || Buffer.byteLength(titel.trim()) > 27 || /[\u0000-\u001f]/.test(titel)) {
+    return { reden: "titel ontbreekt of is te lang (hooguit 27 bytes, ongeveer 24 tekens)" };
+  }
+  if (!namen.iconen.includes(icoon)) return { reden: `onbekend icoon: ${icoon}` };
+  if (kleur != null && !(typeof kleur === "string" && (namen.kleuren.includes(kleur) || /^#[0-9A-Fa-f]{6}$/.test(kleur)))) {
+    return { reden: `onbekende kleur: ${kleur}` };
+  }
+  if (geluid != null && !namen.geluiden.includes(geluid)) return { reden: `onbekend geluid: ${geluid}` };
+  return { melding: { titel: titel.trim(), icoon, ...(kleur ? { kleur } : {}), ...(geluid ? { geluid } : {}) } };
+}
+
 export function leesSchema() {
   return JSON.parse(readFileSync(join(PAKKET, "schema", "plugin.schema.json"), "utf8"));
 }

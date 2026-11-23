@@ -12,6 +12,7 @@
     "bin/",
     "cli/",
     "schema/plugin.schema.json",
+    "schema/bolleos.json",
     "tools/voorbeelddata.json",
     "sjabloon/mijnplugin/",
     "sjabloon/mijnplugin-ts/"

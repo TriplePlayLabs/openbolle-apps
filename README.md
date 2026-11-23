@@ -84,6 +84,7 @@ python3 tools/controleer.py --contract plugins/<jouw-id>   # met Docker
 |---|---|
 | `spraak:tools` | spraakfuncties aanbieden aan de assistent |
 | `blokken:tonen` | een tegel en een lijst op het scherm (Menu → Plugins op Bolle) |
+| `meldingen:sturen` | bij een antwoord een melding op het scherm, met een geluid van BolleOS: een tool geeft `melding` mee (`titel`, `icoon`, `kleur`, `geluid`; de namen staan in `schema/bolleos.json`) |
 | `opslag:klein` | een paar KB onthouden per installatie (`runtime.opslag_kb`) |
 | `rit:status` | weten óf de auto rijdt (geen snelheid, geen plek) |
 | `locatie:afgerond` | plek op ca. 1 km, alleen tijdens een vraag |

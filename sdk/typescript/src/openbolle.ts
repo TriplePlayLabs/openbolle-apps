@@ -45,8 +45,26 @@ export interface Context {
 /** Argumenten die het taalmodel meegeeft, volgens `parameters` in plugin.yaml. Controleer ze zelf. */
 export type Argumenten = Record<string, unknown>;
 
-/** Een tekst voor het taalmodel, of een tekst met `fout: true` als het niet lukte (bijvoorbeeld: nog niet gekoppeld). */
-export type ToolResultaat = string | { tekst: string; fout?: boolean };
+/**
+ * Een melding op het scherm van Bolle, met geluid. Alleen met het recht `meldingen:sturen`. Bolle toont hem in zijn
+ * eigen stijl zodra het antwoord is uitgesproken. De namen staan in de naslag van BolleOS (schema/bolleos.json).
+ */
+export interface Melding {
+  /** Kort: hooguit 27 bytes (ongeveer 24 tekens). */
+  titel: string;
+  /** Naam van een icoon van BolleOS, bijvoorbeeld `check`, `home` of `warn`. */
+  icoon: string;
+  /** Naam van een kleur van BolleOS (`info`, `ok`, `gevaar`, …) of `#RRGGBB`. Standaard `info`. */
+  kleur?: string;
+  /** Naam van een geluid van BolleOS, bijvoorbeeld `SFX_MSG`. Weglaten = stil. */
+  geluid?: string;
+}
+
+/**
+ * Een tekst voor het taalmodel, of een tekst met `fout: true` als het niet lukte (bijvoorbeeld: nog niet gekoppeld).
+ * Met `melding` toont Bolle na het antwoord ook een melding (recht `meldingen:sturen`).
+ */
+export type ToolResultaat = string | { tekst: string; fout?: boolean; melding?: Melding };
 
 export type ToolHandler = (ctx: Context, args: Argumenten) => ToolResultaat | Promise<ToolResultaat>;
 
@@ -119,15 +137,16 @@ async function mcp(rq: Record<string, unknown>, tools: Record<string, ToolHandle
   if (rq.method === "tools/call" && Object.hasOwn(tools, naam)) {
     let tekst: string;
     let fout = false;
+    let melding: Melding | undefined;
     try {
       const r = await tools[naam]!(alsObject(rq.context) as unknown as Context, alsObject(p.arguments));
       if (typeof r === "string") tekst = r;
-      else { tekst = String(r.tekst); fout = Boolean(r.fout); }
+      else { tekst = String(r.tekst); fout = Boolean(r.fout); melding = r.melding; }
     } catch (e) {
       tekst = `Dat lukt nu niet (${foutNaam(e)}).`;
       fout = true;
     }
-    return { jsonrpc: "2.0", id: rid, result: { content: [{ type: "text", text: tekst }], isError: fout } };
+    return { jsonrpc: "2.0", id: rid, result: { content: [{ type: "text", text: tekst }], isError: fout, ...(melding && !fout ? { melding } : {}) } };
   }
   return { jsonrpc: "2.0", id: rid, error: { code: -32601, message: "onbekend" } };
 }
