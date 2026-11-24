@@ -9,6 +9,8 @@ RUN npx tsc
 # Stap 2: alleen node en de gebouwde bestanden (geen npm, geen node_modules nodig)
 FROM node:22-alpine
 ENV NODE_ENV=production
+# fetch() van Node gaat alleen met deze vlag via HTTPS_PROXY (de uitgang van het platform, netwerk:uitgaand)
+ENV NODE_USE_ENV_PROXY=1
 WORKDIR /app
 COPY --from=bouw /bouw/package.json ./
 COPY --from=bouw /bouw/dist ./dist

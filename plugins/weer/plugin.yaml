@@ -1,0 +1,108 @@
+# Weer onderweg: plugin van openBolle zelf. Waarschuwingen voor de weg (gladheid, windstoten, mist, onweer, hevige
+# regen) en het weer bij je bestemming, van Open-Meteo (gratis, zonder account). Regen-over-zoveel-minuten en de
+# temperatuur toont Bolle zelf al; deze plugin vult dat aan.
+manifest: 1
+id: weer
+naam: Weer onderweg
+versie: 1.0.0
+auteur:
+  naam: openBolle
+  email: plugins@openbolle.nl
+  github: openbolle
+  url: https://openbolle.nl
+licentie: MIT
+beschrijving:
+  kort: Weerwaarschuwingen en weer daar
+  lang: >
+    Waarschuwt voor weer dat telt op de weg: kans op gladheid, zware windstoten, dichte mist, onweer en hevige regen in
+    de komende drie uur, met een melding en geluid. Vraag ook naar het weer bij je bestemming, nu of op een uur vandaag
+    of morgen. De temperatuur en regen over zoveel minuten toont Bolle zelf al. Bron: Open-Meteo (gratis, zonder account).
+categorie: onderweg
+pictogram: wolk
+logo: logo.png
+voorbeelden:
+  - Wordt het glad onderweg?
+  - Hoe is het weer in Groningen?
+  - Wat voor weer is het morgen om 8 uur in Utrecht?
+  - Moet ik ergens op letten met het weer?
+  - Hoe hard waait het hier?
+
+vereist:
+  bolleos: ">=1.2.0"
+  platform: ">=1.0 <2"
+  blokken: 1
+
+runtime:
+  taal: python
+  geheugen_mb: 48
+  cpu: 0.1
+  tijdslimiet_ms: 4000
+
+rechten:
+  - spraak:tools
+  - blokken:tonen
+  - meldingen:sturen      # een melding met geluid bij een waarschuwing voor de weg
+  - locatie:afgerond      # 2 decimalen (ca. 1 km), alleen tijdens de vraag of als de tegel ververst
+  - netwerk:uitgaand
+
+netwerk:
+  uitgaand:
+    - api.open-meteo.com:443              # verwachting
+    - geocoding-api.open-meteo.com:443    # plaatsnaam naar coördinaten (weer_daar)
+
+tools:
+  - naam: weer_hier
+    beschrijving: >
+      Het weer nu en de komende uren op de huidige plek: temperatuur, gevoelstemperatuur, neerslag, wind en windstoten,
+      zicht, en waarschuwingen voor de weg. Gebruik dit bij "wat voor weer is het", "hoe koud is het", "hoe hard waait
+      het", "gaat het regenen". Niet voor een andere plaats (dan weer_daar).
+    parameters:
+      type: object
+      properties: {}
+    rijden: true
+    max_tekens: 500
+  - naam: weer_daar
+    beschrijving: >
+      Het weer in een genoemde plaats, bijvoorbeeld de bestemming: nu en de komende uren, of op een uur vandaag of
+      morgen. Gebruik dit bij "hoe is het weer in Groningen", "regent het in Parijs", "wat voor weer is het morgen om
+      8 uur in Utrecht". Plaatsen in Nederland gaan voor.
+    parameters:
+      type: object
+      properties:
+        plaats: { type: string, description: "Naam van de plaats, bijvoorbeeld 'Groningen' of 'Keulen'" }
+        dag: { type: string, enum: [vandaag, morgen], description: "Standaard vandaag" }
+        uur: { type: integer, minimum: 0, maximum: 23, description: "Uur van de dag (0-23), plaatselijke tijd. Leeg = nu en de komende uren." }
+      required: [plaats]
+    rijden: true
+    max_tekens: 500
+  - naam: waarschuwingen
+    beschrijving: >
+      Waarschuwingen voor de weg op de huidige plek in de komende 3 uur: kans op gladheid of ijzel, sneeuw, zware
+      windstoten, dichte mist, onweer en hevige regen. Gebruik dit bij "wordt het glad", "moet ik ergens op letten",
+      "is er mist op komst", "is het veilig om te rijden met dit weer".
+    parameters:
+      type: object
+      properties: {}
+    rijden: true
+    max_tekens: 400
+
+blokken:
+  - id: weer
+    soort: tegel
+    titel: Weer
+    pictogram: wolk
+    verversen_s: 600
+    rijden: volledig
+    hoofdscherm: true
+
+privacy:
+  doel: Het weer en waarschuwingen voor de weg bij je plek, en het weer in een plaats die je noemt.
+  gegevens:
+    - Huidige plek, afgerond op ca. 1 km, alleen tijdens de vraag of als de tegel ververst; naar Open-Meteo voor de verwachting (niet bewaard, niet gelogd)
+    - De plaatsnaam die je noemt bij weer_daar; naar Open-Meteo om de plaats te vinden (niet bewaard, niet gelogd)
+  bewaartermijn: De plugin bewaart niets; antwoorden staan hooguit tien minuten in het geheugen. Open-Meteo bewaart de logs van zijn webservers (daarin kunnen coördinaten staan) hooguit 90 dagen.
+  derden:
+    - naam: Open-Meteo (OpenMeteo GmbH)
+      land: CH
+      waarom: weerverwachting voor de plek (afgerond op ca. 1 km) of een genoemde plaats, en plaatsnamen opzoeken
+      privacyverklaring: https://open-meteo.com/en/terms

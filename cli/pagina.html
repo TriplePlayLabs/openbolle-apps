@@ -47,6 +47,16 @@
   .scherm .regels li { margin: 3px 0; }
   .scherm.leeg .waarde { font-size: 22px; color: #888; font-weight: 400; }
   .leeg-tekst { color: var(--zacht); }
+  .bolle-stand { font-size: 13px; margin: 8px 0; } .bolle-stand.goed { color: var(--goed); } .bolle-stand.fout { color: var(--fout); }
+  .knoppen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  dialog#live { border: 0; border-radius: 18px; padding: 20px; background: #161615; color: #eee; box-shadow: 0 20px 60px rgba(0,0,0,.45); }
+  dialog#live::backdrop { background: rgba(0,0,0,.35); }
+  #live .kop { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 12px; }
+  #live h2 { color: #fff; margin: 0; }
+  #live canvas { width: 466px; height: 466px; max-width: 80vw; max-height: 80vw; border-radius: 50%; display: block; margin: 0 auto; cursor: pointer; background: #000; image-rendering: auto; }
+  #live .onder { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
+  #live button.licht { background: #2a2a28; color: #eee; border-color: #3a3a37; }
+  #live .klein { color: #9a9892; font-size: 12px; text-align: center; margin-top: 8px; }
 </style>
 </head>
 <body>
@@ -69,6 +79,17 @@
       <textarea id="instellingen" spellcheck="false">{}</textarea>
       <p class="uitleg" id="instellingen-uitleg"></p>
     </section>
+    <section>
+      <h2>Je eigen Bolle</h2>
+      <p class="uitleg">Sluit Bolle met USB aan en zet hem in de debugstand. Je plugin staat dan ook op Bolle zelf, bovenaan in Menu → Plugins: zijn tegel, en het antwoord en de melding van elke tool.</p>
+      <p class="bolle-stand" id="bolle-stand">Niet verbonden.</p>
+      <div class="knoppen">
+        <button id="bolle-verbind">Verbind je Bolle</button>
+        <button class="licht" id="bolle-debug" hidden>Debugstand aan</button>
+        <button class="licht" id="bolle-live" hidden>Live meekijken</button>
+      </div>
+      <p class="uitleg" id="bolle-uitleg">Werkt in Chrome en Edge (Web Serial). Of start met <code>dev --bolle</code>.</p>
+    </section>
   </div>
   <div>
     <section>
@@ -81,6 +102,18 @@
     </section>
   </div>
 </main>
+<dialog id="live">
+  <div class="kop"><h2>Je Bolle, live</h2><button class="licht" id="live-dicht">Sluiten</button></div>
+  <canvas id="live-scherm" width="233" height="233"></canvas>
+  <p class="klein" id="live-stand">Even kijken ...</p>
+  <div class="onder">
+    <button class="licht" data-ui="plugin">Je plugin</button>
+    <button class="licht" data-ui="UI menu plugins">Plugins</button>
+    <button class="licht" data-ui="UI home">Beginscherm</button>
+    <button class="licht" id="live-pauze">Pauze</button>
+  </div>
+  <p class="klein">Tik op het scherm om op Bolle te tikken.</p>
+</dialog>
 <script>
 const $ = (id) => document.getElementById(id);
 function el(tag, attrs = {}, ...kinderen) {
@@ -131,7 +164,15 @@ function toolKaart(t) {
     try {
       let a;
       try { a = JSON.parse(args.value || "{}"); } catch { throw new Error("De argumenten zijn geen geldige JSON."); }
-      toonAntwoord(uit, await post("/api/tool", { naam: t.naam, argumenten: a, ...context() }));
+      const j = await post("/api/tool", { naam: t.naam, argumenten: a, ...context() });
+      if (bolle.modus === "browser" && !j.fout) {
+        try {
+          await bolle.usb.stuurJson("antwoord", bolle.lib.antwoordVoorBolle(j.voor_het_model ?? j.tekst));
+          if (j.melding) await bolle.usb.stuurJson("melding", j.melding);
+          (j.notities ??= []).push("Ook op je Bolle getoond (berichten" + (j.melding ? " en melding" : "") + ").");
+        } catch (e) { (j.notities ??= []).push("Niet op je Bolle: " + e.message); }
+      }
+      toonAntwoord(uit, j);
     } catch (e) { toonAntwoord(uit, { fout: e.message }); }
     finally { knop.disabled = false; }
   } }, "Aanroepen");
@@ -153,6 +194,10 @@ function blokKaart(b) {
     knop.disabled = true;
     try {
       const j = await post("/api/blok/" + encodeURIComponent(b.id), context());
+      if (bolle.modus === "browser" && !j.fout && b === eersteBlok) {
+        try { await bolle.usb.stuurJson("blok", bolle.lib.blokVoorBolle(j.blok)); (j.notities ??= []).push("Ook op je Bolle gezet."); }
+        catch (e) { (j.notities ??= []).push("Niet op je Bolle: " + e.message); }
+      }
       extra.replaceChildren();
       if (j.fout) { scherm.className = "scherm leeg"; scherm.replaceChildren(el("div", { class: "titel" }, b.titel), el("div", { class: "waarde" }, j.fout)); }
       else {
@@ -169,13 +214,101 @@ function blokKaart(b) {
   }
   const knop = el("button", { class: "licht", onclick: ververs }, "Verversen");
   setTimeout(ververs, 0);
+  verversers.set(b.id, ververs);
   return el("div", { class: "blok" }, scherm,
     el("div", { class: "rij" }, el("strong", {}, b.id), el("span", { class: "chip" }, b.soort), b.pictogram ? el("span", { class: "chip" }, b.pictogram) : null, knop), extra);
 }
 
+/* ---------- je eigen Bolle: via de server (dev --bolle) of via Web Serial in deze browser ---------- */
+const verversers = new Map();
+let manifest = null, eersteBlok = null;
+const bolle = { modus: null, usb: null, lib: null, poort: null };
+function bolleStand(tekst, soort = "") { const e = $("bolle-stand"); e.textContent = tekst; e.className = "bolle-stand " + soort; }
+async function bolleNaVerbinden(st) {
+  $("bolle-live").hidden = false;
+  $("bolle-debug").hidden = !!st.debug;
+  if (!st.debug) return bolleStand(`Verbonden (BolleOS ${st.versie || "?"}), maar de debugstand staat uit. Zet hem aan: Bolle start opnieuw op.`, "fout");
+  bolleStand(`Verbonden (BolleOS ${st.versie || "?"}, debugstand). ${manifest.naam} staat op je Bolle, bovenaan in Menu → Plugins.`, "goed");
+}
+async function verbindBrowser() {
+  if (!("serial" in navigator)) return bolleStand("Deze browser kent geen Web Serial. Gebruik Chrome of Edge, of start dev met --bolle.", "fout");
+  bolle.lib ??= await import("/bolle-usb.mjs");
+  let poort = bolle.poort;
+  if (!poort) { try { poort = await navigator.serial.requestPort(); } catch { return; } }
+  try { await poort.open({ baudRate: 115200 }); } catch (e) { if (!/already open/i.test(e.message)) return bolleStand("Openen lukt niet: " + e.message, "fout"); }
+  bolle.poort = poort;
+  const schrijver = poort.writable.getWriter(), enc = new TextEncoder();
+  bolle.usb = new bolle.lib.BolleUsb((r) => schrijver.write(enc.encode(r + "\n")));
+  bolle.usb.on("vraag", (v) => { const id = v.startsWith("BLOK ") ? v.slice(5) : eersteBlok?.id; verversers.get(id)?.(); });
+  bolle.modus = "browser";
+  (async () => {                                          /* regels lezen tot de poort weg is */
+    const lezer = poort.readable.pipeThrough(new TextDecoderStream()).getReader(); let rest = "";
+    try { for (;;) { const { value, done } = await lezer.read(); if (done) break; rest += value; let i; while ((i = rest.indexOf("\n")) >= 0) { bolle.usb.regel(rest.slice(0, i)); rest = rest.slice(i + 1); } } }
+    catch { /* weg */ }
+    bolle.modus = null; bolleStand("De verbinding met Bolle is weg. Start hij opnieuw op? Kies dan weer Verbind je Bolle.", "fout"); $("bolle-verbind").hidden = false;
+    try { await poort.close(); } catch { /* al dicht */ }
+  })();
+  try {
+    const st = await bolle.usb.stand();
+    if (st.debug) { await bolle.usb.stuurJson("plugin", bolle.lib.pluginVoorBolle(manifest)); if (eersteBlok) verversers.get(eersteBlok.id)?.(); }
+    $("bolle-verbind").hidden = true;
+    await bolleNaVerbinden(st);
+  } catch (e) { bolleStand(e.message, "fout"); }
+}
+async function bolleServer() {                            /* dev --bolle: de server praat met Bolle */
+  const st = await (await fetch("/api/bolle")).json();
+  if (!st.aan) return false;
+  bolle.modus = "server"; $("bolle-verbind").textContent = "Opnieuw verbinden"; $("bolle-uitleg").textContent = "dev --bolle: de server praat via USB met je Bolle.";
+  if (!st.verbonden) { bolleStand(st.fout || "Niet verbonden.", "fout"); $("bolle-debug").hidden = !/debugstand/.test(st.fout); return true; }
+  await bolleNaVerbinden(st);
+  return true;
+}
+const bolleDo = {
+  async scherm() {
+    if (bolle.modus === "browser") return bolle.usb.scherm(2);
+    const r = await fetch("/api/bolle/scherm"); if (!r.ok) throw new Error((await r.json()).fout);
+    return await createImageBitmap(await r.blob());
+  },
+  tik: (x, y) => bolle.modus === "browser" ? bolle.usb.tik(x, y) : post("/api/bolle/tik", { x, y }),
+  opdracht: (r) => bolle.modus === "browser" ? bolle.usb.opdracht(r) : post("/api/bolle/opdracht", { opdracht: r }),
+};
+$("bolle-verbind").onclick = async () => {
+  if (bolle.modus === "server" || (await fetch("/api/bolle").then((r) => r.json())).aan) {
+    bolleStand("Verbinden ..."); await post("/api/bolle/opnieuw", {}); await bolleServer(); return;
+  }
+  verbindBrowser();
+};
+$("bolle-debug").onclick = async () => {
+  await bolleDo.opdracht("DEBUG 1");
+  bolleStand("Bolle start opnieuw op in de debugstand. Wacht een paar tellen en kies dan Verbind je Bolle / Opnieuw verbinden.");
+  $("bolle-debug").hidden = true; $("bolle-verbind").hidden = false;
+};
+
+/* live meekijken: steeds het volgende plaatje zodra het vorige binnen is (~2,5 s via USB) */
+let liveAan = false, livePauze = false;
+async function liveLus() {
+  const c = $("live-scherm"), ctx = c.getContext("2d");
+  while (liveAan) {
+    if (livePauze || !bolle.modus) { await new Promise((r) => setTimeout(r, 400)); continue; }
+    try {
+      const t0 = performance.now(), f = await bolleDo.scherm();
+      if (f.rgba) { c.width = f.breed; c.height = f.hoog; ctx.putImageData(new ImageData(f.rgba, f.breed, f.hoog), 0, 0); }
+      else { c.width = f.width; c.height = f.height; ctx.drawImage(f, 0, 0); }
+      $("live-stand").textContent = `Bijgewerkt ${new Date().toLocaleTimeString("nl-NL", { hour12: false })} · ${Math.round(performance.now() - t0)} ms per beeld`;
+    } catch (e) { $("live-stand").textContent = e.message; await new Promise((r) => setTimeout(r, 1500)); }
+  }
+}
+$("bolle-live").onclick = () => { $("live").showModal(); if (!liveAan) { liveAan = true; liveLus(); } };
+$("live-dicht").onclick = () => { liveAan = false; $("live").close(); };
+$("live").addEventListener("close", () => { liveAan = false; });
+$("live-pauze").onclick = (e) => { livePauze = !livePauze; e.target.textContent = livePauze ? "Verder" : "Pauze"; };
+$("live-scherm").onclick = (e) => { const r = e.target.getBoundingClientRect(); bolleDo.tik((e.clientX - r.left) * 466 / r.width, (e.clientY - r.top) * 466 / r.height); };
+for (const k of document.querySelectorAll("#live [data-ui]")) k.onclick = () => bolleDo.opdracht(k.dataset.ui === "plugin" ? `UI menu plugin ${manifest.id}` : k.dataset.ui);
+
 (async () => {
   const info = await (await fetch("/api/info")).json();
   const m = info.manifest;
+  manifest = m; eersteBlok = (m.blokken ?? [])[0] ?? null;
   $("plugin").textContent = `${m.naam} · ${m.id} ${m.versie} · ${m.runtime?.taal}`;
   for (const r of m.rechten ?? []) $("rechten").append(el("span", { class: "chip" }, r));
   const rechten = new Set(m.rechten ?? []);
@@ -191,6 +324,7 @@ function blokKaart(b) {
   $("tools").replaceChildren(...(tools.length ? tools.map(toolKaart) : [el("p", { class: "leeg-tekst" }, "Geen tools in plugin.yaml.")]));
   const blokken = m.blokken ?? [];
   $("blokken").replaceChildren(...(blokken.length ? blokken.map(blokKaart) : [el("p", { class: "leeg-tekst" }, "Geen blokken in plugin.yaml.")]));
+  await bolleServer();
 })().catch((e) => { $("plugin").textContent = "Kan de plugin niet laden: " + e.message; });
 </script>
 </body>

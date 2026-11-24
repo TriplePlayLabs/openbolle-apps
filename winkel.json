@@ -5,6 +5,43 @@
  "website": "https://bolle.redlinewars.online",
  "plugins": [
   {
+   "id": "apk",
+   "naam": "APK & auto",
+   "versie": "1.0.0",
+   "soort": "server",
+   "kort": "APK, terugroepacties en je auto",
+   "lang": "Wanneer moet je auto weer door de APK? Bolle zegt het, en waarschuwt als het binnen een maand is of als er een terugroepactie voor je auto openstaat. Vraag ook naar merk, model, kleur, bouwjaar en brandstof, of naar een ander kenteken. Stel je kenteken in bij de instellingen van de plugin. Bron: RDW Open Data (gratis, zonder account).",
+   "categorie": "auto",
+   "auteur": "openBolle",
+   "logo": "plugins/apk/logo.png",
+   "voorbeelden": [
+    "Wanneer moet mijn auto door de APK?",
+    "Staat er een terugroepactie open?",
+    "Wat voor auto heeft kenteken GV-123-B?",
+    "Welk bouwjaar is mijn auto?"
+   ],
+   "bron": "https://github.com/jolynstudios/openbolle-plugins/tree/main/plugins/apk"
+  },
+  {
+   "id": "audi",
+   "naam": "Audi",
+   "versie": "1.0.0",
+   "soort": "server",
+   "kort": "Bereik, tank of accu van je Audi",
+   "lang": "Zie hoe ver je Audi nog komt, hoe vol de tank of accu is, of hij op slot staat, of er een raam open is, of hij laadt en waar hij geparkeerd staat. Vraag het aan Bolle of zet de tegel op je beginscherm. Werkt met je myAudi-account (Europa), via de onofficiële weg van de myAudi-app: Audi kan die zonder waarschuwing veranderen. Alleen lezen; op slot doen of de klimaatregeling aanzetten kan nog niet. De auto wordt nooit gewekt.",
+   "categorie": "auto",
+   "auteur": "openBolle",
+   "logo": "plugins/audi/logo.png",
+   "documentatie": "plugins/audi/handleiding.md",
+   "voorbeelden": [
+    "Hoe ver kom ik nog met de Audi?",
+    "Staat de auto op slot?",
+    "Laadt de Audi nog?",
+    "Waar staat mijn auto?"
+   ],
+   "bron": "https://github.com/jolynstudios/openbolle-plugins/tree/main/plugins/audi"
+  },
+  {
    "id": "homey",
    "naam": "Homey",
    "versie": "1.0.5",
@@ -32,6 +69,25 @@
     "Is de voordeur op slot?"
    ],
    "bron": "https://github.com/jolynstudios/openbolle-plugins/tree/main/plugins/homey"
+  },
+  {
+   "id": "kilometers",
+   "naam": "Kilometers",
+   "versie": "1.0.0",
+   "soort": "server",
+   "kort": "Zakelijke en privéritten bijhouden",
+   "lang": "Houd je zakelijke en privékilometers bij met je stem, handig voor een lease- of bedrijfsauto. Zeg bij vertrek \"noteer een zakelijke rit naar Utrecht, kilometerstand 45230\" en bij aankomst de eindstand, of noteer een hele rit in één keer. Bolle telt per maand en per jaar op, zakelijk en privé apart. De plugin bewaart de laatste 100 ritten en de totalen per maand; het is een hulpmiddel, geen volledige rittenadministratie voor de Belastingdienst.",
+   "categorie": "auto",
+   "auteur": "openBolle",
+   "logo": "plugins/kilometers/logo.png",
+   "voorbeelden": [
+    "Noteer een zakelijke rit, kilometerstand 45230",
+    "De rit is klaar, eindstand 45318",
+    "Noteer 24 kilometer privé naar de sportschool",
+    "Hoeveel zakelijke kilometers deze maand?",
+    "Wis de laatste rit"
+   ],
+   "bron": "https://github.com/jolynstudios/openbolle-plugins/tree/main/plugins/kilometers"
   },
   {
    "id": "laadpalen",
@@ -89,6 +145,25 @@
    "bron": "https://github.com/jolynstudios/openbolle-plugins/tree/main/plugins/reisgids"
   },
   {
+   "id": "tanken",
+   "naam": "Tanken",
+   "versie": "1.0.0",
+   "soort": "server",
+   "kort": "Tankstations en de pompprijs",
+   "lang": "De dichtstbijzijnde tankstations met afstand en of ze nu open zijn, desnoods alleen stations met lpg, diesel, E85 of waterstof. En de gemiddelde pompprijs in Nederland van Euro95, diesel en lpg (CBS). Prijzen per tankstation zijn geen open data, dus die noemt Bolle niet. Bronnen: OpenStreetMap-bijdragers (ODbL) en CBS (CC BY 4.0). Elektrisch laden staat in de plugin Laadpalen.",
+   "categorie": "onderweg",
+   "auteur": "openBolle",
+   "logo": "plugins/tanken/logo.png",
+   "voorbeelden": [
+    "Waar kan ik tanken?",
+    "Is er een lpg-station in de buurt?",
+    "Wat kost benzine nu?",
+    "Hoe duur is diesel?",
+    "Is dat tankstation nu open?"
+   ],
+   "bron": "https://github.com/jolynstudios/openbolle-plugins/tree/main/plugins/tanken"
+  },
+  {
    "id": "tesla",
    "naam": "Tesla",
    "versie": "1.0.2",
@@ -143,6 +218,25 @@
     "Zijn er flitspalen in de buurt?"
    ],
    "bron": "https://github.com/jolynstudios/openbolle-plugins/tree/main/plugins/verkeer"
+  },
+  {
+   "id": "weer",
+   "naam": "Weer onderweg",
+   "versie": "1.0.0",
+   "soort": "server",
+   "kort": "Weerwaarschuwingen en weer daar",
+   "lang": "Waarschuwt voor weer dat telt op de weg: kans op gladheid, zware windstoten, dichte mist, onweer en hevige regen in de komende drie uur, met een melding en geluid. Vraag ook naar het weer bij je bestemming, nu of op een uur vandaag of morgen. De temperatuur en regen over zoveel minuten toont Bolle zelf al. Bron: Open-Meteo (gratis, zonder account).",
+   "categorie": "onderweg",
+   "auteur": "openBolle",
+   "logo": "plugins/weer/logo.png",
+   "voorbeelden": [
+    "Wordt het glad onderweg?",
+    "Hoe is het weer in Groningen?",
+    "Wat voor weer is het morgen om 8 uur in Utrecht?",
+    "Moet ik ergens op letten met het weer?",
+    "Hoe hard waait het hier?"
+   ],
+   "bron": "https://github.com/jolynstudios/openbolle-plugins/tree/main/plugins/weer"
   }
  ]
 }

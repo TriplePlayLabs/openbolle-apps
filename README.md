@@ -63,6 +63,17 @@ npx github:jolynstudios/openbolle-plugins controleer   # schema and rules
   as a round 466 px screen, and choose the location, whether the car is driving, and the settings. Location and driving
   are only passed on if your plugin has the right, as on the platform. Options: `--plek 52.09,5.12`, `--rijdt`,
   `--poort 4660`. Stop with Ctrl-C.
+- **On your own Bolle.** Put Bolle in debug mode (Menu → Systeem → Debug) and connect it with a USB cable. Then `dev`
+  runs your plugin *on the real device*: it appears first in Menu → Plugins with its tile, every tool answer goes to
+  Bolle's messages, and an alert pops up on the screen with its sound. When Bolle wants a fresh tile it asks `dev` for
+  one. Two ways:
+  - in the page, under **Je eigen Bolle**: *Verbind je Bolle* (Web Serial, Chrome or Edge), then *Live meekijken* opens a
+    window with Bolle's real screen (about one frame per 2 s); tap in it to tap on Bolle.
+  - or `dev --bolle [port]` (Node talks to Bolle over USB; the port is found by itself on macOS and Linux). The page then
+    shows the live screen of that Bolle too.
+
+  This needs BolleOS 1.1.0 or newer. Without debug mode Bolle refuses (`DEV fout de debugstand staat uit`). Your plugin
+  disappears from Bolle when you stop `dev` or restart Bolle; nothing is installed.
 - The [simulator](https://bolle.redlinewars.online/simulator) on the openBolle site is the real BolleOS built for the
   browser. It connects to this `dev` server: choose **Je eigen plugin**, install your plugin on the screen and call your
   tools. Allow another site or port with `--site https://…`.
@@ -112,11 +123,16 @@ while driving.
 
 | Plugin | What it does | Rights |
 |---|---|---|
+| [apk](plugins/apk) | When your car is due for its APK (Dutch MOT), car details and open recalls (RDW open data), with an alert when it is due | voice, tile, alerts, internet (RDW) |
+| [audi](plugins/audi) | Range, fuel or battery, lock, doors and windows, charging and parking spot of your Audi, via myAudi (unofficial, read-only, TypeScript) | voice, tile, alerts, storage, internet (Audi) |
 | [homey](plugins/homey) | Control your home from the car: lights, sockets, thermostat, flows (sign-in through OAuth) | voice, tile, internet (Athom) |
+| [kilometers](plugins/kilometers) | Log business and private trips by voice, with totals per month and year: the Python example of storage | voice, tile, storage |
 | [laadpalen](plugins/laadpalen) | Free charging points nearby (NDW) | voice, tile, location (100 m), driving status, charging data |
 | [reisgids](plugins/reisgids) | What is there to see here, with a short story (Wikipedia): the example of a free service on the internet | voice, tile, location (1 km), internet (Wikipedia) |
+| [tanken](plugins/tanken) | Nearest fuel stations with open/closed (OpenStreetMap) and the average Dutch pump price (CBS); no per-station prices | voice, tile, location (1 km), internet (OpenStreetMap, CBS) |
 | [tesla](plugins/tesla) | Battery, range and charging of your Tesla, with your own app at Tesla (TypeScript) | voice, tile, storage, internet (Tesla) |
 | [verkeer](plugins/verkeer) | Traffic jams, accidents and speed cameras (NDW, OpenStreetMap): the example of tools for the assistant | voice, tile, location (1 km), traffic data |
+| [weer](plugins/weer) | Weather warnings for the road (slippery roads, gusts, fog, thunderstorms, heavy rain) and the weather at your destination (Open-Meteo) | voice, tile, alerts, location (1 km), internet (Open-Meteo) |
 
 ## Your own store
 

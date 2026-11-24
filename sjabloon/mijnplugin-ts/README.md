@@ -13,7 +13,7 @@ controleer-kopie.mjs   checks that src/openbolle.ts still equals the source
 ## Getting started
 
 The fastest way: `npx github:jolynstudios/openbolle-plugins nieuw <your-id> --taal typescript`, then in that folder
-`npx github:jolynstudios/openbolle-plugins dev` (installs, builds and starts everything, with Bolle in the browser).
+`npx github:jolynstudios/openbolle-plugins dev` (installs, builds and starts everything, with Bolle in the browser; with `--bolle` also on your own Bolle over USB, in debug mode).
 By hand:
 
 1. Copy this folder to `plugins/<your-id>/` and set `id` in `plugin.yaml` to the folder name.

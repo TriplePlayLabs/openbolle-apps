@@ -4,12 +4,14 @@ import { createServer } from "node:http";
 import { basename, join, resolve } from "node:path";
 import { startBroker } from "./broker.mjs";
 import { foutenVoor } from "./controleer.mjs";
+import { antwoordVoorBolle, blokVoorBolle, pluginVoorBolle } from "./bolle-usb.mjs";
+import { openBolle, png, zoekPoort } from "./usb-node.mjs";
 import { AANROEP, PAKKET, controleerMelding, leesManifest, postJson, startPlugin, vrijePoort, wachtOpGezond } from "./gedeeld.mjs";
 
 const WEB_POORT = 4660;
 
 function leesOpties(args) {
-  const o = { map: ".", poort: WEB_POORT, plek: "", rijdt: false, site: [] };
+  const o = { map: ".", poort: WEB_POORT, plek: "", rijdt: false, site: [], bolle: null };
   const rest = [];
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
@@ -17,10 +19,11 @@ function leesOpties(args) {
     else if (a === "--plek") o.plek = args[++i] ?? "";
     else if (a === "--rijdt") o.rijdt = true;
     else if (a === "--site") o.site.push(String(args[++i] ?? "").replace(/\/$/, ""));
+    else if (a === "--bolle") o.bolle = args[i + 1] && /^(\/dev\/|COM)/.test(args[i + 1]) ? args[++i] : "auto";
     else if (a.startsWith("-")) throw new Error(`Onbekende optie: ${a}`);
     else rest.push(a);
   }
-  if (rest.length > 1) throw new Error(`Gebruik: ${AANROEP} dev [map] [--poort 4660] [--plek lat,lon] [--rijdt] [--site https://…]`);
+  if (rest.length > 1) throw new Error(`Gebruik: ${AANROEP} dev [map] [--poort 4660] [--plek lat,lon] [--rijdt] [--site https://…] [--bolle [poort]]`);
   if (rest[0]) o.map = rest[0];
   if (!Number.isInteger(o.poort) || o.poort < 0 || o.poort > 65535) throw new Error("--poort moet een poortnummer zijn");
   return o;
@@ -78,6 +81,7 @@ export async function dev(args) {
     if (stoppen) return;
     stoppen = true;
     console.log("\nStoppen ...");
+    try { if (bolle) { await bolle.usb.uit(); bolle.stop(); } } catch { /* Bolle al weg */ }
     await kind?.stop();
     for (const s of servers) { s.closeAllConnections?.(); s.close(); }
     process.exit(code);
@@ -119,7 +123,10 @@ export async function dev(args) {
 
   let teller = 0;
   /** De context zoals de broker hem zou sturen, met alleen wat de rechten toestaan. */
+  let laatsteStaat = {};                                /* wat de pagina het laatst meegaf; voor tegels die Bolle zelf vraagt */
   function maakContext(staat) {
+    if (staat && Object.keys(staat).some((k) => ["plek", "rijdt", "instellingen"].includes(k))) laatsteStaat = { plek: staat.plek, rijdt: staat.rijdt, instellingen: staat.instellingen };
+    else staat = laatsteStaat;
     const notities = [];
     const ctx = {
       installatie: "ins_test",
@@ -167,6 +174,13 @@ export async function dev(args) {
       if (k.melding) { melding = k.melding; notities.push(`Met melding "${melding.titel}" (icoon ${melding.icoon}${melding.kleur ? `, kleur ${melding.kleur}` : ""}${melding.geluid ? `, geluid ${melding.geluid}` : ", stil"}): Bolle toont hem zodra het antwoord is uitgesproken.`); }
       else notities.push(`De melding vervalt: ${k.reden}.`);
     }
+    if (bolle && body.op_bolle !== false) {
+      try {
+        await bolle.usb.stuurJson("antwoord", antwoordVoorBolle(tekst.slice(0, max)));
+        if (melding) await bolle.usb.stuurJson("melding", melding);
+        notities.push("Ook op je Bolle getoond (berichten" + (melding ? " en melding" : "") + ").");
+      } catch (e) { notities.push(`Niet op je Bolle: ${e.message}`); }
+    }
     return [200, { tekst, isError: Boolean(json?.result?.isError), voor_het_model: tekst.slice(0, max), melding, antwoord: json, context: ctx, notities, ms }];
   }
 
@@ -187,10 +201,44 @@ export async function dev(args) {
     if (String(blok.waarde).length > 12) notities.push("waarde is langer dan ca. 12 tekens; op de tegel past dat niet goed.");
     if (blok.regels.length > 6) notities.push("meer dan 6 regels; Bolle toont er hooguit 6.");
     if (blok.regels.some((r) => String(r).length > 120)) notities.push("een regel is langer dan 120 tekens.");
+    if (json.meter !== undefined) blok.meter = Number(json.meter);
+    if (bolle && body.op_bolle !== false && id === (m.blokken ?? [])[0]?.id) {
+      try { await bolle.usb.stuurJson("blok", blokVoorBolle(blok)); notities.push("Ook op je Bolle gezet."); }
+      catch (e) { notities.push(`Niet op je Bolle: ${e.message}`); }
+    }
     return [200, { blok, antwoord: json, context: ctx, notities, ms }];
   }
 
+  /* --bolle: je eigen Bolle via USB (debugstand). De plugin staat dan ook op Bolle zelf: in Menu -> Plugins, met zijn
+   * tegel, en elk antwoord en elke melding van een tool verschijnt op Bolle. Bolle vraagt zelf om een nieuwe tegel. */
+  let bolle = null, bolleFout = "";
+  async function zetOpBolle() {
+    const st = await bolle.usb.stand();
+    if (!st.debug) throw new Error("de debugstand van Bolle staat uit: Menu -> Systeem -> Debug (of de knop op de pagina)");
+    await bolle.usb.stuurJson("plugin", pluginVoorBolle(m));
+    const eerste = (m.blokken ?? [])[0];
+    if (eerste) await haalBlok(eerste.id, {});
+    return st;
+  }
+  async function verbindBolle() {                       /* ook opnieuw, na een herstart van Bolle (debugstand aan) */
+    try { bolle?.stop(); } catch { /* al dicht */ }
+    bolle = null; bolleFout = "";
+    const poort = o.bolle === "auto" ? zoekPoort() : o.bolle;
+    if (!poort) { bolleFout = "geen Bolle gevonden op USB"; return; }
+    try {
+      const b = openBolle(poort, { log: (soort, r) => { if (soort === "bolle" && /^DEV (VRAAG|UIT|fout)/.test(r)) console.log(`[bolle] ${r}`); } });
+      bolle = b;
+      b.usb.on("vraag", (v) => { const id = v.startsWith("BLOK ") ? v.slice(5) : (m.blokken ?? [])[0]?.id; if (id && blokken.has(id)) haalBlok(id, {}).catch(() => {}); });
+      b.usb.on("fout", (e) => { if (bolle === b) { bolleFout = e.message; console.log(`[bolle] ${e.message}`); } });
+      const st = await zetOpBolle();
+      console.log(`Je Bolle (${poort}, BolleOS ${st.versie}): ${m.naam} staat bovenaan in Menu -> Plugins.`);
+    } catch (e) { bolleFout = e.message; console.log(`Je Bolle: ${e.message}`); }
+  }
+  if (o.bolle) await verbindBolle();
+  const UI_MAG = /^(UI menu( plugins| plugin [a-z0-9_-]+)?|UI home|UI open (klok|overzicht|menu|ogen))$/;
+
   const pagina = readFileSync(join(PAKKET, "cli", "pagina.html"), "utf8");
+  const usbModule = readFileSync(join(PAKKET, "cli", "bolle-usb.mjs"), "utf8");
   /* De simulator op de site van openBolle mag deze server gebruiken (CORS, en Chrome vraagt bij een publieke site
    * naar 127.0.0.1 ook om Private Network Access). Alleen deze adressen, zodat een willekeurige site niet bij je
    * plugin kan terwijl dev draait. Een eigen site of poort: --site https://… */
@@ -221,6 +269,17 @@ export async function dev(args) {
         if (!m.logo) return stuur(404, { fout: "geen logo" });
         try { return stuur(200, readFileSync(join(map, m.logo)), "image/png"); } catch { return stuur(404, { fout: "logo niet gevonden" }); }
       }
+      if (req.method === "GET" && pad === "/bolle-usb.mjs") return stuur(200, usbModule, "text/javascript; charset=utf-8");
+      if (req.method === "GET" && pad === "/api/bolle") return stuur(200, { aan: Boolean(o.bolle), verbonden: Boolean(bolle) && !bolleFout, poort: bolle?.poort ?? null, fout: bolleFout, debug: bolle?.usb.debug ?? null, plugin: bolle?.usb.plugin ?? null, versie: bolle?.usb.versie ?? "" });
+      if (pad.startsWith("/api/bolle/") && pad !== "/api/bolle/opnieuw" && !bolle) return stuur(409, { fout: bolleFout || "start dev met --bolle om je Bolle via USB te gebruiken" });
+      if (req.method === "GET" && pad === "/api/bolle/scherm") return stuur(200, png(await bolle.usb.scherm(Math.min(4, Math.max(1, Number(new URLSearchParams((req.url ?? "").split("?")[1] ?? "").get("n")) || 2)))), "image/png");
+      if (req.method === "POST" && pad === "/api/bolle/tik") { const b = await leesBody(req); await bolle.usb.tik(Number(b.x), Number(b.y)); return stuur(200, { ok: true }); }
+      if (req.method === "POST" && pad === "/api/bolle/opdracht") {
+        const r = String((await leesBody(req)).opdracht ?? "");
+        if (r === "DEBUG 1" || UI_MAG.test(r)) { await bolle.usb.opdracht(r); return stuur(200, { ok: true }); }
+        return stuur(400, { fout: "deze opdracht mag niet vanaf de pagina" });
+      }
+      if (req.method === "POST" && pad === "/api/bolle/opnieuw") { await verbindBolle(); return stuur(200, { fout: bolleFout, debug: bolle?.usb.debug ?? null }); }
       if (req.method === "POST" && pad === "/api/tool") return stuur(...(await roepToolAan(await leesBody(req))));
       if (req.method === "POST" && pad.startsWith("/api/blok/")) {
         return stuur(...(await haalBlok(decodeURIComponent(pad.slice("/api/blok/".length)), await leesBody(req))));
@@ -235,7 +294,7 @@ export async function dev(args) {
   await new Promise((ok) => web.listen(webPoort, "127.0.0.1", ok));
   console.log(`
 Bolle in de browser: http://127.0.0.1:${webPoort}/
-  plugin   http://127.0.0.1:${pluginPoort}  (${m.id})
+  plugin   http://127.0.0.1:${pluginPoort}  (${m.id})${o.bolle ? `\n  bolle    ${bolle ? bolle.poort : "-"}  ${bolleFout || "op je eigen Bolle (debugstand)"}` : ""}
   broker   http://127.0.0.1:${brokerPoort}  (testbroker: opslag in het geheugen, voorbeelddata)
 Pas je je code aan, start dan opnieuw. Stoppen: Ctrl-C.
 `);

@@ -1,0 +1,120 @@
+# Tanken: plugin van openBolle zelf. Tankstations in de buurt uit OpenStreetMap (Overpass, met Nominatim als
+# uitwijk als Overpass druk is) en de gemiddelde pompprijs in Nederland van het CBS. Prijzen per tankstation zijn
+# geen open data; die geeft deze plugin dus niet. Elektrisch laden: zie de plugin Laadpalen.
+manifest: 1
+id: tanken
+naam: Tanken
+versie: 1.0.0
+auteur:
+  naam: openBolle
+  email: plugins@openbolle.nl
+  github: openbolle
+  url: https://openbolle.nl
+licentie: MIT
+beschrijving:
+  kort: Tankstations en de pompprijs
+  lang: >
+    De dichtstbijzijnde tankstations met afstand en of ze nu open zijn, desnoods alleen stations met lpg, diesel,
+    E85 of waterstof. En de gemiddelde pompprijs in Nederland van Euro95, diesel en lpg (CBS). Prijzen per tankstation
+    zijn geen open data, dus die noemt Bolle niet. Bronnen: OpenStreetMap-bijdragers (ODbL) en CBS (CC BY 4.0).
+    Elektrisch laden staat in de plugin Laadpalen.
+categorie: onderweg
+pictogram: brandstof
+logo: logo.png
+voorbeelden:
+  - Waar kan ik tanken?
+  - Is er een lpg-station in de buurt?
+  - Wat kost benzine nu?
+  - Hoe duur is diesel?
+  - Is dat tankstation nu open?
+
+vereist:
+  bolleos: ">=1.2.0"
+  platform: ">=1.0 <2"
+  blokken: 1
+
+runtime:
+  taal: python
+  geheugen_mb: 48
+  cpu: 0.1
+  tijdslimiet_ms: 8000      # Overpass (4 s) en zo nodig Nominatim (3 s) achter elkaar
+
+rechten:
+  - spraak:tools
+  - blokken:tonen
+  - locatie:afgerond      # 2 decimalen (ca. 1 km), alleen tijdens de vraag of als de tegel ververst
+  - netwerk:uitgaand
+
+netwerk:
+  uitgaand:
+    - overpass-api.de:443                # tankstations uit OpenStreetMap
+    - nominatim.openstreetmap.org:443    # uitwijk als Overpass vol zit (ook OpenStreetMap)
+    - opendata.cbs.nl:443                # gemiddelde pompprijzen (tabel 80416NED)
+
+instellingen:
+  - sleutel: brandstof
+    type: keuze
+    label: Brandstof van je auto
+    uitleg: Welke prijs de tegel laat zien. Bij lpg toont de tegel alleen stations met lpg.
+    opties:
+      - { waarde: euro95, label: Euro95 (E10) }
+      - { waarde: diesel, label: Diesel }
+      - { waarde: lpg, label: Lpg }
+    standaard: euro95
+
+tools:
+  - naam: tankstations
+    beschrijving: >
+      De dichtstbijzijnde tankstations bij de huidige plek (OpenStreetMap), met afstand en of ze nu open zijn. Gebruik
+      dit bij "waar kan ik tanken", "is er een tankstation in de buurt", "waar is lpg", "is dat tankstation open".
+      Geen prijzen per station (die zijn er niet als open data). Niet voor elektrisch laden.
+    parameters:
+      type: object
+      properties:
+        brandstof:
+          type: string
+          enum: [euro95, superplus, diesel, lpg, cng, e85, waterstof, adblue]
+          description: "Alleen stations met deze brandstof. Alleen invullen als de gebruiker erom vraagt."
+        km: { type: number, description: "Zoekstraal in km, standaard 5, hooguit 15" }
+    rijden: true
+    max_tekens: 500
+  - naam: brandstofprijs
+    beschrijving: >
+      De gemiddelde pompprijs in Nederland van Euro95, diesel en lpg volgens het CBS, met de datum en hoe hij een week
+      eerder was. Gebruik dit bij "wat kost benzine", "hoe duur is diesel", "is tanken duurder geworden". Geen prijs per
+      tankstation.
+    parameters:
+      type: object
+      properties:
+        brandstof: { type: string, enum: [euro95, diesel, lpg], description: "Leeg = alle drie" }
+    rijden: true
+    max_tekens: 500
+
+blokken:
+  - id: tanken
+    soort: tegel
+    titel: Tanken
+    pictogram: brandstof
+    verversen_s: 1800
+    rijden: volledig
+    hoofdscherm: false
+
+privacy:
+  doel: Tankstations bij je plek tonen en de gemiddelde pompprijs geven.
+  gegevens:
+    - Huidige plek, afgerond op ca. 1 km, alleen tijdens de vraag of als de tegel ververst; als een rechthoek van een paar km eromheen naar OpenStreetMap (Overpass of Nominatim) om tankstations te zoeken (niet bewaard, niet gelogd)
+    - Je keuze van brandstof (instelling)
+  bewaartermijn: De plugin bewaart niets; zoekresultaten en prijzen staan hooguit zes uur in het geheugen. De instelling tot je de plugin verwijdert.
+  derden:
+    - naam: Overpass API (FOSSGIS e.V.)
+      land: DE
+      waarom: tankstations in een rechthoek rond je plek opzoeken (plek afgerond op ca. 1 km)
+      privacyverklaring: https://overpass-api.de/
+    - naam: OpenStreetMap Foundation (Nominatim)
+      land: GB
+      waarom: tankstations opzoeken als Overpass niet antwoordt (rechthoek rond je plek)
+      privacyverklaring: https://osmfoundation.org/wiki/Privacy_Policy
+    - naam: Centraal Bureau voor de Statistiek
+      land: NL
+      waarom: gemiddelde pompprijzen ophalen (er gaan geen gegevens van jou mee)
+      privacyverklaring: https://www.cbs.nl/nl-nl/over-ons/organisatie/privacy

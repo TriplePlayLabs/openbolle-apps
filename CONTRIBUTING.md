@@ -7,7 +7,7 @@
    ```
    npx github:jolynstudios/openbolle-plugins controleer
    npx github:jolynstudios/openbolle-plugins controleer --contract
-   npx github:jolynstudios/openbolle-plugins dev          # try it in the browser
+   npx github:jolynstudios/openbolle-plugins dev          # try it in the browser (add --bolle for your own Bolle over USB, in debug mode)
    ```
    Start a new plugin with `npx github:jolynstudios/openbolle-plugins nieuw <id> [--taal python|typescript]`.
    Python and TypeScript are both fine; set `runtime.taal` to `python` or `node`. With TypeScript the Dockerfile builds
