@@ -40,11 +40,12 @@
   .blok { display: flex; flex-direction: column; align-items: center; gap: 10px; }
   .scherm { width: 466px; height: 466px; max-width: 86vw; max-height: 86vw; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #232323, #000 75%);
             box-shadow: 0 0 0 10px #2a2a2a, 0 8px 30px rgba(0,0,0,.25); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center;
-            text-align: center; padding: 70px; overflow: hidden; }
+            text-align: center; padding: 70px; overflow: hidden; position: relative; }
+  .scherm svg.ring { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .scherm .titel { font-size: 22px; color: #bbb; letter-spacing: .02em; }
   .scherm .waarde { font-size: 64px; font-weight: 700; line-height: 1.1; margin: 8px 0 14px; color: #fff; word-break: break-word; }
   .scherm .regels { font-size: 16px; color: #ddd; list-style: none; margin: 0; padding: 0; max-width: 320px; }
-  .scherm .regels li { margin: 3px 0; }
+  .scherm .regels li { margin: 3px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .scherm.leeg .waarde { font-size: 22px; color: #888; font-weight: 400; }
   .leeg-tekst { color: var(--zacht); }
   .bolle-stand { font-size: 13px; margin: 8px 0; } .bolle-stand.goed { color: var(--goed); } .bolle-stand.fout { color: var(--fout); }
@@ -81,7 +82,7 @@
     </section>
     <section>
       <h2>Je eigen Bolle</h2>
-      <p class="uitleg">Sluit Bolle met USB aan en zet hem in de debugstand. Je plugin staat dan ook op Bolle zelf, bovenaan in Menu → Plugins: zijn tegel, en het antwoord en de melding van elke tool.</p>
+      <p class="uitleg">Sluit Bolle met USB aan en zet hem in de debugstand. Je plugin staat dan ook op Bolle zelf, bovenaan in Menu → Plugins: kies Openen voor zijn scherm. Ook het antwoord en de melding van elke tool komen op Bolle.</p>
       <p class="bolle-stand" id="bolle-stand">Niet verbonden.</p>
       <div class="knoppen">
         <button id="bolle-verbind">Verbind je Bolle</button>
@@ -187,6 +188,20 @@ function toolKaart(t) {
     args, el("div", { class: "rij", style: "margin-top:8px" }, knop), uit);
 }
 
+/* de meter als ring langs de rand, zoals Bolle hem tekent: 270 graden, open aan de onderkant */
+function ring(pct) {
+  const r = 200, c = 2 * Math.PI * r, m = Math.max(0, Math.min(100, pct));
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("class", "ring"); svg.setAttribute("viewBox", "0 0 466 466");
+  for (const [kleur, deel] of [["#3a3a37", 0.75], ["#ff6a13", 0.75 * m / 100]]) {
+    const k = document.createElementNS(ns, "circle");
+    Object.entries({ cx: 233, cy: 233, r, fill: "none", stroke: kleur, "stroke-width": 12, "stroke-linecap": "round",
+      "stroke-dasharray": `${c * deel} ${c}`, transform: "rotate(135 233 233)" }).forEach(([a, v]) => k.setAttribute(a, v));
+    if (deel > 0) svg.append(k);
+  }
+  return svg;
+}
+
 function blokKaart(b) {
   const scherm = el("div", { class: "scherm leeg" }, el("div", { class: "titel" }, b.titel), el("div", { class: "waarde" }, "laden ..."));
   const extra = el("div", { style: "max-width:466px" });
@@ -203,7 +218,8 @@ function blokKaart(b) {
       else {
         scherm.className = "scherm";
         scherm.replaceChildren(el("div", { class: "titel" }, j.blok.titel), el("div", { class: "waarde", style: `font-size:${j.blok.waarde.length > 14 ? 30 : j.blok.waarde.length > 8 ? 40 : 64}px` }, j.blok.waarde),
-          el("ul", { class: "regels" }, ...j.blok.regels.slice(0, 6).map((r) => el("li", {}, r))));
+          el("ul", { class: "regels" }, ...j.blok.regels.slice(0, 3).map((r) => el("li", {}, r))));   // Bolle toont er 3
+        if (typeof j.blok.meter === "number") scherm.prepend(ring(j.blok.meter));
       }
       for (const n of j.notities ?? []) extra.append(el("p", { class: "notitie" }, n));
       if (j.antwoord) extra.append(details("ruw antwoord van de plugin", j.antwoord));
