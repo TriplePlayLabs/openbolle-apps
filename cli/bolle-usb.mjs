@@ -1,6 +1,6 @@
 // Je eigen Bolle via USB, voor `dev`: dezelfde code in de browser (Web Serial) en in Node (`dev --bolle`).
 // Bolle moet in de debugstand staan (Menu -> Systeem -> Debug, of de opdracht DEBUG 1). Het protocol staat in BolleOS
-// (plugins_usb.c): de plugin, zijn tegel, meldingen en antwoorden gaan als JSON in delen van 72 bytes (base64),
+// (plugins_usb.c): de app, zijn tegel, meldingen en antwoorden gaan als JSON in delen van 72 bytes (base64),
 // want een regel naar Bolle is hooguit 127 tekens. Bolle vraagt zelf om een nieuwe tegel ("DEV VRAAG BLOK <id>").
 // Meekijken: "SHOTK <n>" geeft het huidige scherm n keer kleiner, in dezelfde regels als SHOT.
 
@@ -115,10 +115,15 @@ export class BolleUsb {
 
 /* ---------- de plugin uit plugin.yaml op Bolle zetten ---------- */
 
-/** Wat Bolle van de plugin toont in Menu -> Plugins. */
+/** Het hoofdblok, zoals de broker het kiest: het blok met hoofdscherm: true, anders het eerste. Alleen dat toont Bolle. */
+export function hoofdblok(m) {
+  const bl = m?.blokken ?? [];
+  return bl.find((b) => b.hoofdscherm) ?? bl[0] ?? null;
+}
+
+/** Wat Bolle van de app toont in Menu -> Apps (net als in /v1/plugins: het pictogram uit het manifest). */
 export function pluginVoorBolle(m) {
-  const eerste = (m.blokken ?? [])[0];
-  return { id: m.id, naam: kort(m.naam, 23), kort: kort(m.beschrijving?.kort ?? "In ontwikkeling", 47), pictogram: eerste?.pictogram ?? m.pictogram ?? "info" };
+  return { id: m.id, naam: kort(m.naam, 23), kort: kort(m.beschrijving?.kort ?? "In ontwikkeling", 47), pictogram: m.pictogram ?? hoofdblok(m)?.pictogram ?? "info" };
 }
 
 /** Een blok zoals dev het teruggeeft ({titel, waarde, regels, meter}) in de maten van Bolle. */

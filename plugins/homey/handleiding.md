@@ -6,17 +6,25 @@ alarm of de garagedeur alleen na bevestiging, en nooit tijdens het rijden.
 Vraag bijvoorbeeld: *"Doe de lampen in de woonkamer aan"*, *"Zet de verwarming op 20 graden"*,
 *"Start de flow Bijna thuis"*, *"Is de voordeur op slot?"*
 
+## Wat je ziet
+
+- **De app op Bolle:** de temperatuur in huis groot in het midden (zonder thermostaat: hoeveel lampen er aan zijn).
+  Daaronder eerst wat aandacht vraagt, zoals een slot dat open is of de garagedeur, en dan de lampen en de verwarming.
+- **Op het beginscherm:** om de beurt met de temperatuur onder de klok, bijvoorbeeld *Homey 20,5°*.
+- **Alarm thuis:** gaat er een rookmelder, brandmelder, koolmonoxidemelder, hittemelder of watermelder af, dan meldt
+  Bolle dat uit zichzelf. Dat kan een paar minuten duren; het is geen vervanging van een echt alarmsysteem.
+
 ## Koppelen
 
-1. Installeer Homey op Bolle (Menu → Plugins → Nieuwe plugin).
-2. Open Homey in de lijst en tik op **Koppelen**. Bolle toont een QR-code.
+1. Installeer Homey op Bolle (Menu → Apps → Nieuwe app).
+2. Kies Homey bij **Menu → Apps** en tik op **Koppelen**. Bolle toont een QR-code.
 3. Scan die met je telefoon, log in met je Homey-account en geef toestemming.
 
 Je wachtwoord gaat alleen naar Athom. openBolle bewaart alleen het token, versleuteld, en wist het als je de
-plugin verwijdert. Intrekken kan ook in je Homey-account.
+app verwijdert. Intrekken kan ook in je Homey-account.
 
 ## Voor bouwers
 
-Dit is de referentieplugin voor OAuth: het manifest beschrijft de aanbieder (`oauth`), de broker doet het inloggen en
-verversen, en de plugin haalt per aanroep een kortlevend token op (`GET /plugin/v1/oauth/token`). Internet alleen naar
+Dit is de referentie-app voor OAuth (technisch een plugin): het manifest beschrijft de aanbieder (`oauth`), de broker doet het inloggen en
+verversen, en de app haalt per aanroep een kortlevend token op (`GET /plugin/v1/oauth/token`). Internet alleen naar
 `api.athom.com` en je eigen Homey (`*.homeypro.net`), via de uitgang van het platform.

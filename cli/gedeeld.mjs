@@ -16,34 +16,97 @@ export function leesNamen() {
 }
 
 /**
- * Kijkt een melding na zoals de broker dat doet (recht meldingen:sturen, namen van BolleOS).
- * Geeft { melding } terug als hij goed is, anders { reden }.
+ * Alles wat er aan een melding mis is, zoals melding_van() in de broker het bekijkt (recht meldingen:sturen, namen van
+ * BolleOS). Leeg = goed. De broker laat een melding met één fout helemaal vallen; het antwoord of blok zelf blijft.
  */
-export function controleerMelding(x, rechten, namen = leesNamen()) {
-  if (!rechten.has("meldingen:sturen")) return { reden: "de plugin heeft het recht meldingen:sturen niet" };
-  if (!x || typeof x !== "object" || Array.isArray(x)) return { reden: "melding moet een object zijn" };
+export function meldingProblemen(x, rechten, namen = leesNamen()) {
+  const p = [];
+  if (!rechten.has("meldingen:sturen")) p.push("de app heeft het recht meldingen:sturen niet");
+  if (!x || typeof x !== "object" || Array.isArray(x)) return [...p, "melding moet een object zijn"];
   const { titel, icoon, kleur, geluid } = x;
   if (typeof titel !== "string" || !titel.trim() || Buffer.byteLength(titel.trim()) > 27 || /[\u0000-\u001f]/.test(titel)) {
-    return { reden: "titel ontbreekt of is te lang (hooguit 27 bytes, ongeveer 24 tekens)" };
+    p.push("titel ontbreekt of is te lang (hooguit 27 bytes, ongeveer 24 tekens)");
   }
-  if (!namen.iconen.includes(icoon)) return { reden: `onbekend icoon: ${icoon}` };
+  if (!namen.iconen.includes(icoon)) p.push(`onbekend icoon: ${icoon}`);
   if (kleur != null && !(typeof kleur === "string" && (namen.kleuren.includes(kleur) || /^#[0-9A-Fa-f]{6}$/.test(kleur)))) {
-    return { reden: `onbekende kleur: ${kleur}` };
+    p.push(`onbekende kleur: ${kleur}`);
   }
-  if (geluid != null && !namen.geluiden.includes(geluid)) return { reden: `onbekend geluid: ${geluid}` };
+  if (geluid != null && !namen.geluiden.includes(geluid)) p.push(`onbekend geluid: ${geluid}`);
+  return p;
+}
+
+/**
+ * Kijkt een melding na zoals de broker dat doet (recht meldingen:sturen, namen van BolleOS).
+ * Geeft { melding } terug als hij goed is, anders { reden } (de eerste fout).
+ */
+export function controleerMelding(x, rechten, namen = leesNamen()) {
+  const p = meldingProblemen(x, rechten, namen);
+  if (p.length) return { reden: p[0] };
+  const { titel, icoon, kleur, geluid } = x;
   return { melding: { titel: titel.trim(), icoon, ...(kleur ? { kleur } : {}), ...(geluid ? { geluid } : {}) } };
+}
+
+/** Lengte in tekens (code points), zoals Python len() telt. */
+const tekens = (s) => Array.from(String(s ?? "")).length;
+
+/**
+ * Wat er aan het ruwe blok van een app (het antwoord op POST /blok/<id>) beter kan, gemeten aan het scherm van Bolle
+ * (BolleOS 1.1.7: logo, titel klein, waarde groot, meter als ring, 3 regels; zonder waarde en meter een lijst van 5) en
+ * aan de broker (blok_van). Voor `dev` (notities) en `controleer --contract` (let op). Leeg = niets op aan te merken.
+ */
+export function blokProblemen(j, rechten, namen = leesNamen()) {
+  if (!j || typeof j !== "object" || Array.isArray(j)) return ["het antwoord is geen blok (een JSON-object met titel, waarde, regels)"];
+  const p = [];
+  if (j.regels !== undefined && !Array.isArray(j.regels)) p.push("regels moet een lijst zijn.");
+  const regels = Array.isArray(j.regels) ? j.regels.map(String) : [];
+  if (j.titel && tekens(j.titel) > 16) p.push(`titel is ${tekens(j.titel)} tekens; op het scherm passen er 16 (de broker kapt af bij 24).`);
+  const waarde = String(j.waarde ?? "");
+  if (tekens(waarde) > 10) p.push(`waarde is ${tekens(waarde)} tekens; groot in het midden past ca. 10 (daarna kleiner, de broker kapt af bij 24).`);
+  const meterGoed = typeof j.meter === "number" && Number.isFinite(j.meter) && j.meter >= 0 && j.meter <= 100;
+  if (j.meter !== undefined && j.meter !== null && !meterGoed) p.push(`meter moet een getal van 0 tot 100 zijn; de broker laat ${JSON.stringify(j.meter)} weg.`);
+  const lijst = !waarde && !meterGoed, max = lijst ? 5 : 3;
+  if (regels.length > max) {
+    p.push(lijst ? `${regels.length} regels; een lijst (geen waarde en geen meter) toont er 5.`
+      : `${regels.length} regels bij een waarde of meter; Bolle toont er 3 (de assistent leest er 6).`);
+  }
+  if (regels.length > 6) p.push(`${regels.length} regels; de broker geeft er 6 door.`);
+  const lang = regels.filter((r) => tekens(r) > 120).length;
+  if (lang) p.push(`${lang} regel${lang > 1 ? "s zijn" : " is"} langer dan 120 tekens; de broker kapt af (op het scherm: één regel, te lang = puntjes).`);
+  if (!waarde && !meterGoed && !regels.length) p.push("geen waarde, meter of regels: Bolle toont \"Deze app laat hier niets zien\".");
+  if (j.melding !== undefined && j.melding !== null) {
+    for (const x of meldingProblemen(j.melding, rechten, namen)) p.push(`melding: ${x}; de broker laat de melding vallen.`);
+    if (j.melding && typeof j.melding === "object" && j.melding.id !== undefined && String(j.melding.id) === "") {
+      p.push("melding: id is leeg; dan stuurt de broker hem nooit. Laat id weg of geef een waarde.");
+    }
+  }
+  return p;
 }
 
 export function leesSchema() {
   return JSON.parse(readFileSync(join(PAKKET, "schema", "plugin.schema.json"), "utf8"));
 }
 
-/** Leest plugin.yaml in een map. Gooit een Error met een Nederlandse melding. */
+/**
+ * De naam van het manifest van een app, en de namen die we ook lezen (de eerste die bestaat telt). Hernoemen naar
+ * app.yaml: MANIFEST = "app.yaml" en MANIFEST_NAMEN = ["app.yaml", "plugin.yaml"]; de rest van cli/ volgt vanzelf.
+ */
+export const MANIFEST = "plugin.yaml";
+export const MANIFEST_NAMEN = [MANIFEST];
+
+/** De bestandsnaam van het manifest in `map` (de eerste uit MANIFEST_NAMEN die bestaat), of MANIFEST als er geen is. */
+export function manifestNaam(map) {
+  return MANIFEST_NAMEN.find((n) => existsSync(join(map, n))) ?? MANIFEST;
+}
+
+/** Staat er een manifest in `map`? */
+export const heeftManifest = (map) => MANIFEST_NAMEN.some((n) => existsSync(join(map, n)));
+
+/** Leest het manifest (plugin.yaml) in een map. Gooit een Error met een Nederlandse melding. */
 export function leesManifest(map) {
-  const pad = join(map, "plugin.yaml");
-  if (!existsSync(pad)) throw new Error(`geen plugin.yaml in ${map}`);
+  const naam = manifestNaam(map), pad = join(map, naam);
+  if (!existsSync(pad)) throw new Error(`geen ${MANIFEST} in ${map}`);
   const doc = YAML.parseDocument(readFileSync(pad, "utf8"), { prettyErrors: true });
-  if (doc.errors.length) throw new Error(`plugin.yaml is geen geldige YAML: ${doc.errors[0].message.split("\n")[0]}`);
+  if (doc.errors.length) throw new Error(`${naam} is geen geldige YAML: ${doc.errors[0].message.split("\n")[0]}`);
   return doc.toJS();
 }
 
@@ -117,7 +180,7 @@ export async function startPlugin(map, manifest, { poort, brokerUrl, uitvoer = "
   let cmd, args;
   if (taal === "python") {
     if (!existsSync(join(map, "plugin.py"))) throw new Error("runtime.taal is python, maar plugin.py ontbreekt");
-    if (!(await heeftPython())) throw new Error("python3 niet gevonden; installeer Python 3 om deze plugin te draaien");
+    if (!(await heeftPython())) throw new Error("python3 niet gevonden; installeer Python 3 om deze app te draaien");
     cmd = "python3"; args = ["plugin.py"];
   } else if (taal === "node") {
     const pj = join(map, "package.json");

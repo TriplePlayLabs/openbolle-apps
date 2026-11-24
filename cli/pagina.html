@@ -37,16 +37,38 @@
   details { margin-top: 8px; font-size: 13px; } summary { cursor: pointer; color: var(--zacht); }
   pre { margin: 6px 0 0; padding: 10px; background: #1d1d1b; color: #eee; border-radius: 8px; overflow: auto; font-size: 12px; }
   .blokken { display: flex; flex-wrap: wrap; gap: 28px; }
-  .blok { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .blok { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
   .scherm { width: 466px; height: 466px; max-width: 86vw; max-height: 86vw; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #232323, #000 75%);
             box-shadow: 0 0 0 10px #2a2a2a, 0 8px 30px rgba(0,0,0,.25); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center;
             text-align: center; padding: 70px; overflow: hidden; position: relative; }
   .scherm svg.ring { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  .scherm .titel { font-size: 22px; color: #bbb; letter-spacing: .02em; }
-  .scherm .waarde { font-size: 64px; font-weight: 700; line-height: 1.1; margin: 8px 0 14px; color: #fff; word-break: break-word; }
-  .scherm .regels { font-size: 16px; color: #ddd; list-style: none; margin: 0; padding: 0; max-width: 320px; }
-  .scherm .regels li { margin: 3px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .scherm .inhoud { position: relative; display: flex; flex-direction: column; align-items: center; width: 380px; max-width: 100%; }
+  .scherm .logo { width: 64px; height: 64px; border-radius: 50%; background: #2a2a28; display: flex; align-items: center; justify-content: center;
+                  font-size: 11px; color: #ddd; overflow: hidden; }
+  .scherm .logo img { width: 100%; height: 100%; object-fit: cover; }
+  .scherm .titel { font-size: 22px; color: #a9a7a1; margin-top: 8px; }
+  .scherm .waarde { font-size: 64px; font-weight: 700; line-height: 1.1; margin-top: 4px; color: #fff; max-width: 340px; word-break: break-word; }
+  .scherm .regels { font-size: 22px; line-height: 1.25; color: #a9a7a1; list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; align-items: center; }
+  .scherm .regels li { margin: 0 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .scherm.lijst .regels li { color: #fff; margin-bottom: 10px; }
+  .scherm .niets { font-size: 22px; color: #a9a7a1; margin-top: 14px; }
   .scherm.leeg .waarde { font-size: 22px; color: #888; font-weight: 400; }
+  .blok-rij { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  .elders { display: flex; flex-direction: column; gap: 14px; min-width: 260px; max-width: 360px; flex: 1; }
+  .elders h4 { margin: 0 0 6px; font-size: 13px; color: var(--zacht); font-weight: 600; }
+  .thuis { background: #000; color: #fff; border-radius: 99px; padding: 8px 16px; font-size: 15px; display: inline-flex; gap: 8px; align-items: center; }
+  .thuis .pic { color: #a9a7a1; font-size: 11px; border: 1px solid #444; border-radius: 99px; padding: 0 6px; }
+  .menurij { background: #1d1d1b; color: #fff; border-radius: 14px; padding: 10px 14px; display: flex; gap: 12px; align-items: center; }
+  .menurij .logo { width: 32px; height: 32px; border-radius: 50%; background: #2a2a28; overflow: hidden; font-size: 9px; color: #ddd; display: flex; align-items: center; justify-content: center; flex: none; }
+  .menurij .logo img { width: 100%; height: 100%; object-fit: cover; }
+  .menurij .naam { flex: 1; } .menurij .rechts { color: #a9a7a1; font-size: 13px; }
+  .assistent { margin: 0; padding-left: 20px; font-size: 13px; } .assistent li.weg { color: var(--zacht); text-decoration: line-through; }
+  .melding-scherm { width: 240px; height: 240px; border-radius: 50%; background: #000; box-shadow: 0 0 0 6px #2a2a2a; position: relative; overflow: hidden; }
+  .melding-band { position: absolute; left: 28px; right: 28px; top: 34px; border-radius: 20px; padding: 14px 12px; color: #000; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+  .melding-band .icoon { width: 44px; height: 44px; border-radius: 50%; background: rgba(0,0,0,.18); display: flex; align-items: center; justify-content: center; font: 600 11px ui-monospace, Menlo, monospace; }
+  .melding-band .titel { font-weight: 700; font-size: 17px; line-height: 1.2; word-break: break-word; }
+  .melding-onder { position: absolute; bottom: 40px; left: 0; right: 0; text-align: center; color: #a9a7a1; font-size: 12px; }
+  .melding-stand { font-size: 13px; margin: 6px 0 0; } .melding-stand.goed { color: var(--goed); } .melding-stand.al { color: var(--zacht); }
   .leeg-tekst { color: var(--zacht); }
   .bolle-stand { font-size: 13px; margin: 8px 0; } .bolle-stand.goed { color: var(--goed); } .bolle-stand.fout { color: var(--fout); }
   .knoppen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
@@ -70,7 +92,7 @@
   <div>
     <section>
       <h2>Context</h2>
-      <p class="uitleg">Zo stuurt de broker hem mee bij elke aanroep. Plek en rijden gaan alleen mee als de plugin het recht heeft.</p>
+      <p class="uitleg">Zo stuurt de broker hem mee bij elke aanroep. Plek en rijden gaan alleen mee als de app het recht heeft.</p>
       <label for="plek">Plek (lat,lon)</label>
       <input type="text" id="plek" placeholder="52.09,5.12">
       <p class="uitleg" id="plek-uitleg"></p>
@@ -82,7 +104,7 @@
     </section>
     <section>
       <h2>Je eigen Bolle</h2>
-      <p class="uitleg">Sluit Bolle met USB aan en zet hem in de debugstand. Je plugin staat dan ook op Bolle zelf, bovenaan in Menu → Plugins: kies Openen voor zijn scherm. Ook het antwoord en de melding van elke tool komen op Bolle.</p>
+      <p class="uitleg">Sluit Bolle met USB aan en zet hem in de debugstand. Je app staat dan ook op Bolle zelf, bovenaan in Menu → Apps: kies Openen voor zijn scherm. Ook het antwoord en de melding van elke tool komen op Bolle, en een melding uit je blok (één keer, zoals de broker).</p>
       <p class="bolle-stand" id="bolle-stand">Niet verbonden.</p>
       <div class="knoppen">
         <button id="bolle-verbind">Verbind je Bolle</button>
@@ -99,6 +121,7 @@
     </section>
     <section>
       <h2>Blokken</h2>
+      <p class="uitleg">Bolle tekent je blok zelf: op het scherm van je app, als regel op het beginscherm ("naam waarde") en als melding. Alleen het hoofdblok komt op Bolle (hoofdscherm: true, anders het eerste). Verversen doet wat Bolle elke 2 minuten doet: de lijst ophalen, met de melding als die nieuw is.</p>
       <div class="blokken" id="blokken"></div>
     </section>
   </div>
@@ -108,8 +131,8 @@
   <canvas id="live-scherm" width="233" height="233"></canvas>
   <p class="klein" id="live-stand">Even kijken ...</p>
   <div class="onder">
-    <button class="licht" data-ui="plugin">Je plugin</button>
-    <button class="licht" data-ui="UI menu plugins">Plugins</button>
+    <button class="licht" data-ui="plugin">Je app</button>
+    <button class="licht" data-ui="UI menu plugins">Apps</button>
     <button class="licht" data-ui="UI home">Beginscherm</button>
     <button class="licht" id="live-pauze">Pauze</button>
   </div>
@@ -147,7 +170,7 @@ function toonAntwoord(doel, j) {
   doel.append(el("div", { class: "antwoord" + (fout ? " fout" : "") }, j.fout ?? j.tekst ?? ""));
   for (const n of j.notities ?? []) doel.append(el("p", { class: "notitie" }, n));
   if (j.context) doel.append(details("context die meeging", j.context));
-  if (j.antwoord) doel.append(details("ruw antwoord van de plugin", j.antwoord));
+  if (j.antwoord) doel.append(details("ruw antwoord van de app", j.antwoord));
 }
 
 function parameterUitleg(p) {
@@ -202,49 +225,119 @@ function ring(pct) {
   return svg;
 }
 
+/* de kleuren van BolleOS voor een melding (schema/bolleos.json; de waarden uit de naslag) */
+const KLEUREN = { controle: "#19D3F3", mobiel: "#2F6BFF", traject: "#6A5CFF", gevaar: "#FF8A1F", ernstig: "#E5352B", info: "#5AC8FA", telefoon: "#34C759", agenda: "#B58CFF", ok: "#34C759" };
+const meet = document.createElement("canvas").getContext("2d");
+function breedte(t, px) { meet.font = `700 ${px}px system-ui, -apple-system, "Segoe UI", sans-serif`; return meet.measureText(t).width; }
+
+function logoEl(klasse = "logo") {
+  return el("div", { class: klasse }, manifest.logo ? el("img", { src: "/api/logo", alt: "" }) : manifest.pictogram ?? "");
+}
+
+/* het scherm van de app, zoals BolleOS het tekent (ui_plugin.c): logo, titel, waarde groot, meter als ring, 3 regels;
+ * zonder waarde en meter een lijst met tot 5 regels, allemaal even groot */
+function tekenScherm(scherm, blok) {
+  const lijst = !blok.waarde && typeof blok.meter !== "number";
+  const regels = blok.regels.slice(0, lijst ? 5 : 3);
+  scherm.className = "scherm" + (lijst ? " lijst" : "");
+  const inhoud = el("div", { class: "inhoud" }, logoEl(), el("div", { class: "titel" }, blok.titel || manifest.naam));
+  if (blok.waarde) inhoud.append(el("div", { class: "waarde", style: `font-size:${breedte(blok.waarde, 64) <= 330 ? 64 : 46}px` }, blok.waarde));
+  if (regels.length) {
+    inhoud.append(el("ul", { class: "regels" }, ...regels.map((r, i) =>
+      el("li", { style: `width:${lijst ? 356 - (i > 2 ? (i - 2) * 50 : 0) : 316 - i * 24}px` }, r))));   /* de cirkel wordt onderin smaller */
+  } else if (!blok.waarde) inhoud.append(el("div", { class: "niets" }, "Deze app laat hier niets zien"));
+  scherm.replaceChildren(inhoud);
+  if (typeof blok.meter === "number") scherm.prepend(ring(blok.meter));
+  return lijst;
+}
+
+function meldingVoorbeeld(j, ververs) {
+  const m = j.melding, kleur = KLEUREN[m.kleur ?? "info"] ?? m.kleur;
+  const stand = !j.hoofdblok ? ["al", "Geen hoofdblok: deze melding gaat niet naar Bolle."]
+    : j.melding_naar_bolle ? ["goed", "Gaat nu naar Bolle (de eerste keer), ook tijdens het rijden."]
+    : ["al", "Al gestuurd: Bolle krijgt hem niet nog eens. Een nieuwe id (of titel) is een nieuwe melding."];
+  const vergeet = el("button", { class: "licht", onclick: async () => { await post("/api/melding/vergeet", {}); ververs(); } }, "Vergeet gestuurde melding");
+  return el("div", {},
+    el("h4", {}, "Melding uit zichzelf"),
+    el("div", { class: "melding-scherm" },
+      el("div", { class: "melding-band", style: `background:${kleur}` }, el("div", { class: "icoon" }, m.icoon), el("div", { class: "titel" }, m.titel)),
+      el("div", { class: "melding-onder" }, m.geluid ? `geluid ${m.geluid}` : "stil")),
+    el("p", { class: "melding-stand " + stand[0] }, stand[1]),
+    j.hoofdblok ? el("div", { class: "knoppen" }, vergeet) : null);
+}
+
+function elders(j, ververs) {
+  const delen = [];
+  if (j.lijst) {
+    const thuis = j.thuis
+      ? el("div", { class: "thuis" }, el("span", { class: "pic" }, j.lijst.pictogram), j.thuis)
+      : el("p", { class: "uitleg" }, j.lijst.koppelen ? "Niets: eerst koppelen (Menu → Apps). Daarna staat hier de naam met de waarde." : "Niets: zonder waarde staat je app niet op het beginscherm.");
+    delen.push(el("div", {}, el("h4", {}, "Beginscherm (om de beurt met de temperatuur)"), thuis));
+    delen.push(el("div", {}, el("h4", {}, "Menu → Apps (alleen beheer: Openen, Koppelen, Verwijderen)"),
+      el("div", { class: "menurij" }, logoEl(), el("span", { class: "naam" }, j.lijst.naam), j.lijst.koppelen ? el("span", { class: "rechts" }, "koppelen") : null)));
+  }
+  const max = !j.blok.waarde && typeof j.blok.meter !== "number" ? 5 : 3;
+  if (j.blok.regels.length) {
+    delen.push(el("div", {}, el("h4", {}, `De assistent leest (tot 6 regels; op het scherm ${max})`),
+      el("ol", { class: "assistent" }, ...j.blok.regels.map((r, i) => el("li", { class: i >= max ? "weg" : "", title: i >= max ? "niet op het scherm, wel voor de assistent" : "" }, r)))));
+  }
+  if (j.melding) delen.push(meldingVoorbeeld(j, ververs));
+  return delen;
+}
+
 function blokKaart(b) {
   const scherm = el("div", { class: "scherm leeg" }, el("div", { class: "titel" }, b.titel), el("div", { class: "waarde" }, "laden ..."));
+  const onder = el("p", { class: "uitleg", style: "text-align:center;margin:0" });
+  const zij = el("div", { class: "elders" });
   const extra = el("div", { style: "max-width:466px" });
-  async function ververs() {
+  const hoofd = b.id === hoofdId;
+  /* meld: zoals Bolle de lijst ophaalt (met de melding, één keer); false: Bolle opent het scherm (zonder melding) */
+  async function ververs(opties = {}) {
     knop.disabled = true;
     try {
-      const j = await post("/api/blok/" + encodeURIComponent(b.id), context());
-      if (bolle.modus === "browser" && !j.fout && b === eersteBlok) {
-        try { await bolle.usb.stuurJson("blok", bolle.lib.blokVoorBolle(j.blok)); (j.notities ??= []).push("Ook op je Bolle gezet."); }
-        catch (e) { (j.notities ??= []).push("Niet op je Bolle: " + e.message); }
+      const j = await post("/api/blok/" + encodeURIComponent(b.id), { ...context(), meld: opties.meld !== false });
+      if (bolle.modus === "browser" && !j.fout && j.hoofdblok) {
+        try {
+          await bolle.usb.stuurJson("blok", bolle.lib.blokVoorBolle(j.blok));
+          if (j.melding && j.melding_naar_bolle) await bolle.usb.stuurJson("melding", j.melding);
+          (j.notities ??= []).push("Ook op je Bolle gezet" + (j.melding && j.melding_naar_bolle ? ", met de melding." : "."));
+        } catch (e) { (j.notities ??= []).push("Niet op je Bolle: " + e.message); }
       }
-      extra.replaceChildren();
-      if (j.fout) { scherm.className = "scherm leeg"; scherm.replaceChildren(el("div", { class: "titel" }, b.titel), el("div", { class: "waarde" }, j.fout)); }
+      extra.replaceChildren(); zij.replaceChildren();
+      if (j.fout) { scherm.className = "scherm leeg"; scherm.replaceChildren(el("div", { class: "titel" }, b.titel), el("div", { class: "waarde" }, j.fout)); onder.textContent = ""; }
       else {
-        scherm.className = "scherm";
-        scherm.replaceChildren(el("div", { class: "titel" }, j.blok.titel), el("div", { class: "waarde", style: `font-size:${j.blok.waarde.length > 14 ? 30 : j.blok.waarde.length > 8 ? 40 : 64}px` }, j.blok.waarde),
-          el("ul", { class: "regels" }, ...j.blok.regels.slice(0, !j.blok.waarde && typeof j.blok.meter !== "number" ? 5 : 3).map((r) => el("li", {}, r))));   // Bolle: 3, een lijst 5
-        if (typeof j.blok.meter === "number") scherm.prepend(ring(j.blok.meter));
+        const lijst = tekenScherm(scherm, j.blok);
+        onder.textContent = lijst ? "Het scherm van je app, als lijst (geen waarde en geen meter): tot 5 regels." : "Het scherm van je app: tot 3 regels onder de waarde.";
+        zij.append(...elders(j, () => ververs()));
       }
       for (const n of j.notities ?? []) extra.append(el("p", { class: "notitie" }, n));
-      if (j.antwoord) extra.append(details("ruw antwoord van de plugin", j.antwoord));
+      if (j.lijst) extra.append(details("item in /v1/plugins (wat Bolle van de broker krijgt)", j.lijst));
+      if (j.antwoord) extra.append(details("ruw antwoord van de app", j.antwoord));
     } catch (e) {
       scherm.className = "scherm leeg";
       scherm.replaceChildren(el("div", { class: "titel" }, b.titel), el("div", { class: "waarde" }, e.message));
     } finally { knop.disabled = false; }
   }
-  const knop = el("button", { class: "licht", onclick: ververs }, "Verversen");
+  const knop = el("button", { class: "licht", onclick: () => ververs() }, "Verversen");
   setTimeout(ververs, 0);
   verversers.set(b.id, ververs);
-  return el("div", { class: "blok" }, scherm,
-    el("div", { class: "rij" }, el("strong", {}, b.id), el("span", { class: "chip" }, b.soort), b.pictogram ? el("span", { class: "chip" }, b.pictogram) : null, knop), extra);
+  return el("div", { class: "blok" },
+    el("div", { class: "rij" }, el("strong", {}, b.id), el("span", { class: "chip" }, b.soort),
+      el("span", { class: "chip" + (hoofd ? "" : " let-op") }, hoofd ? "hoofdblok: dit toont Bolle" : "niet op Bolle (geen hoofdblok)"),
+      b.rijden ? el("span", { class: "chip" }, "rijden: " + b.rijden) : null, knop),
+    el("div", { class: "blok-rij" }, el("div", { style: "display:flex;flex-direction:column;gap:8px" }, scherm, onder), zij), extra);
 }
 
 /* ---------- je eigen Bolle: via de server (dev --bolle) of via Web Serial in deze browser ---------- */
 const verversers = new Map();
-let manifest = null, eersteBlok = null;
+let manifest = null, hoofdId = null;
 const bolle = { modus: null, usb: null, lib: null, poort: null };
 function bolleStand(tekst, soort = "") { const e = $("bolle-stand"); e.textContent = tekst; e.className = "bolle-stand " + soort; }
 async function bolleNaVerbinden(st) {
   $("bolle-live").hidden = false;
   $("bolle-debug").hidden = !!st.debug;
   if (!st.debug) return bolleStand(`Verbonden (BolleOS ${st.versie || "?"}), maar de debugstand staat uit. Zet hem aan: Bolle start opnieuw op.`, "fout");
-  bolleStand(`Verbonden (BolleOS ${st.versie || "?"}, debugstand). ${manifest.naam} staat op je Bolle, bovenaan in Menu → Plugins.`, "goed");
+  bolleStand(`Verbonden (BolleOS ${st.versie || "?"}, debugstand). ${manifest.naam} staat op je Bolle, bovenaan in Menu → Apps.`, "goed");
 }
 async function verbindBrowser() {
   if (!("serial" in navigator)) return bolleStand("Deze browser kent geen Web Serial. Gebruik Chrome of Edge, of start dev met --bolle.", "fout");
@@ -255,7 +348,8 @@ async function verbindBrowser() {
   bolle.poort = poort;
   const schrijver = poort.writable.getWriter(), enc = new TextEncoder();
   bolle.usb = new bolle.lib.BolleUsb((r) => schrijver.write(enc.encode(r + "\n")));
-  bolle.usb.on("vraag", (v) => { const id = v.startsWith("BLOK ") ? v.slice(5) : eersteBlok?.id; verversers.get(id)?.(); });
+  /* "BLOK <app-id>": Bolle opent het scherm (zonder melding); "LIJST": Bolle haalt de lijst op (met de melding, één keer) */
+  bolle.usb.on("vraag", (v) => { verversers.get(hoofdId)?.({ meld: !v.startsWith("BLOK ") }); });
   bolle.modus = "browser";
   (async () => {                                          /* regels lezen tot de poort weg is */
     const lezer = poort.readable.pipeThrough(new TextDecoderStream()).getReader(); let rest = "";
@@ -266,7 +360,7 @@ async function verbindBrowser() {
   })();
   try {
     const st = await bolle.usb.stand();
-    if (st.debug) { await bolle.usb.stuurJson("plugin", bolle.lib.pluginVoorBolle(manifest)); if (eersteBlok) verversers.get(eersteBlok.id)?.(); }
+    if (st.debug) { await bolle.usb.stuurJson("plugin", bolle.lib.pluginVoorBolle(manifest)); verversers.get(hoofdId)?.({ meld: false }); }
     $("bolle-verbind").hidden = true;
     await bolleNaVerbinden(st);
   } catch (e) { bolleStand(e.message, "fout"); }
@@ -324,7 +418,7 @@ for (const k of document.querySelectorAll("#live [data-ui]")) k.onclick = () => 
 (async () => {
   const info = await (await fetch("/api/info")).json();
   const m = info.manifest;
-  manifest = m; eersteBlok = (m.blokken ?? [])[0] ?? null;
+  manifest = m; hoofdId = info.hoofdblok ?? null;
   $("plugin").textContent = `${m.naam} · ${m.id} ${m.versie} · ${m.runtime?.taal}`;
   for (const r of m.rechten ?? []) $("rechten").append(el("span", { class: "chip" }, r));
   const rechten = new Set(m.rechten ?? []);
@@ -332,16 +426,16 @@ for (const k of document.querySelectorAll("#live [data-ui]")) k.onclick = () => 
   $("rijdt").checked = info.standaard.rijdt;
   $("instellingen").value = JSON.stringify(info.standaard.instellingen, null, 2);
   $("plek-uitleg").textContent = rechten.has("locatie:precies") ? "Recht locatie:precies: afgerond op 3 decimalen (ca. 100 m)."
-    : rechten.has("locatie:afgerond") ? "Recht locatie:afgerond: afgerond op 2 decimalen (ca. 1 km)." : "Deze plugin heeft geen recht op de plek; hij gaat niet mee.";
+    : rechten.has("locatie:afgerond") ? "Recht locatie:afgerond: afgerond op 2 decimalen (ca. 1 km)." : "Deze app heeft geen recht op de plek; hij gaat niet mee.";
   $("rijdt-uitleg").textContent = rechten.has("rit:status") ? "Recht rit:status: gaat mee als rijdt." : "Geen recht rit:status: gaat niet mee (maar tools met rijden: false worden wel geweigerd).";
   const inst = m.instellingen ?? [];
-  $("instellingen-uitleg").textContent = inst.length ? "Sleutels: " + inst.map((i) => `${i.sleutel} (${i.type})`).join(", ") : "Deze plugin heeft geen instellingen.";
+  $("instellingen-uitleg").textContent = inst.length ? "Sleutels: " + inst.map((i) => `${i.sleutel} (${i.type})`).join(", ") : "Deze app heeft geen instellingen.";
   const tools = m.tools ?? [];
-  $("tools").replaceChildren(...(tools.length ? tools.map(toolKaart) : [el("p", { class: "leeg-tekst" }, "Geen tools in plugin.yaml.")]));
+  $("tools").replaceChildren(...(tools.length ? tools.map(toolKaart) : [el("p", { class: "leeg-tekst" }, `Geen tools in ${info.bestand ?? "het manifest"}.`)]));
   const blokken = m.blokken ?? [];
-  $("blokken").replaceChildren(...(blokken.length ? blokken.map(blokKaart) : [el("p", { class: "leeg-tekst" }, "Geen blokken in plugin.yaml.")]));
+  $("blokken").replaceChildren(...(blokken.length ? blokken.map(blokKaart) : [el("p", { class: "leeg-tekst" }, `Geen blokken in ${info.bestand ?? "het manifest"}.`)]));
   await bolleServer();
-})().catch((e) => { $("plugin").textContent = "Kan de plugin niet laden: " + e.message; });
+})().catch((e) => { $("plugin").textContent = "Kan de app niet laden: " + e.message; });
 </script>
 </body>
 </html>

@@ -4,7 +4,7 @@ Voorbeeld van een plugin die een gratis dienst op internet gebruikt. Het platfor
 verkeer via een proxy naar de hosts in plugin.yaml (netwerk.uitgaand); urllib gebruikt HTTPS_PROXY vanzelf.
 
 POST /mcp         tools/list | tools/call   (de broker zet "context" in het verzoek: locatie, afgerond op 2 decimalen)
-POST /blok/buurt  tegel
+POST /blok/buurt  het scherm op Bolle (een lijst)
 GET  /gezond
 """
 import json, math, os, re, threading, time, urllib.parse, urllib.request
@@ -85,11 +85,11 @@ def vertel_over(ctx, a):
 TOOLS = {"in_de_buurt": in_de_buurt, "vertel_over": vertel_over}
 
 def blok(ctx, bid):
+    """Een lijst (geen waarde, geen meter): Bolle toont tot vijf regels, allemaal even groot. Vier plekken en de bron."""
     try: ps = buurt(ctx, 5, 4)
-    except LookupError: return {"titel": "In de buurt", "waarde": "", "regels": ["Geen GPS: plek onbekend."]}
-    if not ps: return {"titel": "In de buurt", "waarde": "niets bekends", "regels": []}
-    return {"titel": "In de buurt", "waarde": ps[0]["title"],
-            "regels": [f"{p['title']} · {km(p['afstand'])}" for p in ps] + ["Bron: Wikipedia"]}
+    except LookupError: return {"titel": "In de buurt", "waarde": "", "regels": ["Geen GPS: plek onbekend"]}
+    if not ps: return {"titel": "In de buurt", "waarde": "", "regels": ["Niets bekends binnen 5 km", "Bron: Wikipedia"]}
+    return {"titel": "In de buurt", "waarde": "", "regels": [f"{p['title']} · {km(p['afstand'])}" for p in ps] + ["Bron: Wikipedia"]}
 
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass                      # geen plekken of vragen in de log

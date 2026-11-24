@@ -10,30 +10,13 @@
  * - Tesla geeft afstanden in mijlen; Bolle toont kilometers.
  */
 import { broker, BrokerFout, maakPlugin, type Argumenten, type Blok, type Context } from "./openbolle.js";
+import { klaarSinds, tegel, wanneer, zin, type Stand } from "./tegel.js";
 
 const API = process.env.TESLA_API ?? "https://fleet-api.prd.eu.vn.cloud.tesla.com";   // TESLA_API alleen om lokaal te testen
 const MIJL = 1.609344;
 const MAAND_MAX = 3000;             // 500 data-aanvragen = $1 bij Tesla: 3000 = $6, binnen het tegoed van $10
 const VERS_S = 20 * 60;              // zo vaak hooguit kijkt de tegel bij Tesla (ook als de auto slaapt)
 const TIJDSLIMIET_MS = 6500;         // runtime.tijdslimiet_ms is 8000: houd ruimte over
-
-export interface Stand {
-  tijd: number;                      // ms sinds 1970: wanneer de gegevens bij de auto zijn opgehaald
-  gekeken?: number;                  // wanneer we het laatst bij Tesla keken (ook als de auto sliep)
-  naam: string;
-  slaapt: boolean;
-  accu?: number;                     // procent
-  bereikKm?: number;
-  laden?: string;                    // Charging, Complete, Disconnected, Stopped, NoPower, Starting
-  vermogenKw?: number;
-  volOverMin?: number;
-  limiet?: number;
-  opSlot?: boolean;
-  binnen?: number;
-  buiten?: number;
-  klimaat?: boolean;
-  km?: number;
-}
 
 class NietGekoppeld extends Error {}
 class TeslaFout extends Error {
@@ -139,65 +122,27 @@ async function haal(ctx: Context, opties: { vers?: boolean; wakker?: boolean } =
     volOverMin: getal(c.minutes_to_full_charge),
     limiet: getal(c.charge_limit_soc),
     opSlot: typeof v.locked === "boolean" ? v.locked : undefined,
+    aanwezig: typeof v.is_user_present === "boolean" ? v.is_user_present : undefined,
     binnen: getal(k.inside_temp),
     buiten: getal(k.outside_temp),
     klimaat: typeof k.is_climate_on === "boolean" ? k.is_climate_on : undefined,
     km: km !== undefined ? Math.round(km * MIJL) : undefined,
   };
+  s.klaarSinds = klaarSinds(vorige, s);
   await bewaar(ctx, s);
   return s;
 }
 
 // ---------------------------------------------------------------- tekst
 
-const UUR = new Intl.DateTimeFormat("nl-NL", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Amsterdam" });
-const DAG = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short", timeZone: "Europe/Amsterdam" });
-
-export function wanneer(t: number, nu = Date.now()): string {
-  const vandaag = DAG.format(new Date(nu)) === DAG.format(new Date(t));
-  return vandaag ? UUR.format(new Date(t)) : `${DAG.format(new Date(t))} ${UUR.format(new Date(t))}`;
-}
-
-export function duur(min: number): string {
-  const u = Math.floor(min / 60), m = Math.round(min % 60);
-  return u ? (m ? `${u} uur ${m} min` : `${u} uur`) : `${m} min`;
-}
-
-export function laadTekst(s: Stand): string | undefined {
-  switch (s.laden) {
-    case "Charging": {
-      const delen = [s.vermogenKw ? `laadt met ${s.vermogenKw} kW` : "laadt"];
-      if (s.volOverMin) delen.push(`vol over ${duur(s.volOverMin)}`);
-      if (s.limiet) delen.push(`tot ${s.limiet}%`);
-      return delen.join(", ");
-    }
-    case "Starting": return "begint met laden";
-    case "Complete": return s.limiet ? `klaar met laden (${s.limiet}%)` : "klaar met laden";
-    case "Stopped": return "aan de lader, laadt niet";
-    case "NoPower": return "aan de lader, maar er komt geen stroom";
-    case "Disconnected": return "niet aan de lader";
-    default: return undefined;
-  }
-}
-
-export function zin(s: Stand): string {
-  const delen: string[] = [];
-  if (s.accu !== undefined) delen.push(`accu ${s.accu}%` + (s.bereikKm !== undefined ? ` (ongeveer ${s.bereikKm} km)` : ""));
-  const l = laadTekst(s);
-  if (l) delen.push(l);
-  if (s.opSlot !== undefined) delen.push(s.opSlot ? "op slot" : "niet op slot");
-  if (s.binnen !== undefined) delen.push(`binnen ${Math.round(s.binnen)} graden` + (s.klimaat ? " (klimaat staat aan)" : ""));
-  return delen.join(", ");
-}
-
 function foutTekst(e: unknown): string {
-  if (e instanceof NietGekoppeld) return "De Tesla-plugin is nog niet gekoppeld. Open hem op Bolle en scan de QR-code.";
+  if (e instanceof NietGekoppeld) return "De app Tesla is nog niet gekoppeld. Koppel hem op Bolle: Menu, Apps, Tesla, Koppelen, en scan de QR-code.";
   if (e instanceof TegoedOp) return `Deze maand zijn al ${MAAND_MAX} aanvragen bij Tesla gedaan. Om je Tesla-tegoed te sparen wacht ik tot volgende maand.`;
   if (e instanceof TeslaFout) {
-    if (e.status === 401) return "Tesla accepteert de koppeling niet meer. Koppel de plugin opnieuw op Bolle.";
+    if (e.status === 401) return "Tesla accepteert de koppeling niet meer. Koppel de app opnieuw op Bolle (Menu, Apps, Tesla).";
     if (e.status === 403) return "Tesla geeft geen toegang. Heb je bij het inloggen toestemming gegeven voor de gegevens van je auto?";
     if (e.status === 404) return "Ik vind geen Tesla bij dit account.";
-    if (e.status === 412) return "Tesla vraagt eerst om de app bij hen in orde te maken (domein of betaalgegevens). Zie de uitleg van de plugin.";
+    if (e.status === 412) return "Tesla vraagt eerst om de app bij hen in orde te maken (domein of betaalgegevens). Zie de uitleg van de app Tesla.";
     if (e.status === 429) return "Even te veel vragen aan Tesla. Probeer het over een paar minuten.";
     return `Tesla is nu niet bereikbaar (${e.status}).`;
   }
@@ -205,7 +150,23 @@ function foutTekst(e: unknown): string {
   return "Tesla is nu niet bereikbaar.";
 }
 
-// ---------------------------------------------------------------- tool en tegel
+/** Kort, voor het scherm: elke regel past op één regel van Bolle. */
+function foutRegels(e: unknown): string[] {
+  if (e instanceof NietGekoppeld) return ["Nog niet gekoppeld", "Koppel eerst: Menu > Apps"];
+  if (e instanceof TegoedOp) return [`${MAAND_MAX} aanvragen deze maand`, "Tegoed bij Tesla gespaard", "Volgende maand weer"];
+  if (e instanceof TeslaFout) {
+    if (e.status === 401) return ["Koppeling verlopen", "Koppel opnieuw: Menu > Apps"];
+    if (e.status === 403) return ["Tesla geeft geen toegang", "Koppel opnieuw: Menu > Apps"];
+    if (e.status === 404) return ["Geen Tesla in dit account"];
+    if (e.status === 412) return ["Je app bij Tesla is niet klaar", "Zie de uitleg van de app"];
+    if (e.status === 429) return ["Even te veel vragen aan Tesla", "Probeer het zo opnieuw"];
+    return [`Tesla nu niet bereikbaar (${e.status})`];
+  }
+  if (e instanceof BrokerFout) return ["Even geen verbinding", "met openBolle"];
+  return ["Tesla nu niet bereikbaar"];
+}
+
+// ---------------------------------------------------------------- tool en scherm
 
 async function status(ctx: Context, args: Argumenten): Promise<string | { tekst: string; fout: boolean }> {
   try {
@@ -227,23 +188,9 @@ async function status(ctx: Context, args: Argumenten): Promise<string | { tekst:
 
 async function accu(ctx: Context): Promise<Blok> {
   try {
-    const s = await haal(ctx);
-    if (s.accu === undefined) return { titel: "Tesla", waarde: s.slaapt ? "slaapt" : "?", regels: ["Nog geen stand bekend. Vraag het Bolle, dan kan hij hem wekken."] };
-    const regels: string[] = [];
-    const l = laadTekst(s);
-    if (l) regels.push(l[0]!.toUpperCase() + l.slice(1));
-    if (s.opSlot !== undefined) regels.push(s.opSlot ? "Op slot" : "Niet op slot");
-    if (s.binnen !== undefined) regels.push(`Binnen ${Math.round(s.binnen)} °C` + (s.buiten !== undefined ? `, buiten ${Math.round(s.buiten)} °C` : ""));
-    if (s.km !== undefined) regels.push(`Kilometerstand ${s.km.toLocaleString("nl-NL")} km`);
-    regels.push(`Stand van ${wanneer(s.tijd)}` + (s.slaapt ? " (de auto slaapt)" : ""));
-    return {
-      titel: "Tesla",
-      waarde: s.bereikKm !== undefined ? `${s.accu}% · ${s.bereikKm} km` : `${s.accu}%`,
-      meter: s.accu,
-      regels,
-    };
+    return tegel(await haal(ctx));
   } catch (e) {
-    return { titel: "Tesla", waarde: e instanceof NietGekoppeld ? "koppelen" : "", regels: [foutTekst(e)] };
+    return { titel: "Tesla", waarde: "", regels: foutRegels(e) };   // geen waarde: Bolle toont dan een lijst
   }
 }
 

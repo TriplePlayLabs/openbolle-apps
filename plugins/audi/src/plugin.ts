@@ -16,8 +16,8 @@
 import { createHash } from "node:crypto";
 import { broker, BrokerFout, maakPlugin, type Argumenten, type Blok, type Context, type ToolResultaat } from "./openbolle.js";
 import * as audi from "./audi.js";
-import { AlleenFouten, laadbaar, laadTekst, leesAutos, leesPlek, leesStand, meter, tegelRegels, tegelWaarde,
-  vulling, wanneer, zin, type Stand } from "./stand.js";
+import { AlleenFouten, klaarSinds, laadbaar, laadTekst, leesAutos, leesPlek, leesStand, meter, tegelMelding, tegelRegels,
+  tegelWaarde, vulling, wanneer, zin, type Stand } from "./stand.js";
 
 const VERS_VRAAG_S = 5 * 60;
 const VERS_TEGEL_S = 15 * 60;
@@ -163,6 +163,7 @@ async function haal(ctx: Context, maxOud: number): Promise<Bewaard & { oudWantFo
     const a = await metToken(ctx, o, (t) => audi.stand(t, auto.vin, o));
     await onthoudRest(ctx, a.rest);
     const s: Bewaard = { ...leesStand(a.data), account: ins.account, vin: auto.vin, naam: auto.naam };
+    s.klaarSinds = klaarSinds(bruikbaar, s);
     await zet(ctx, "stand", s);
     return s;
   })();
@@ -179,14 +180,14 @@ async function haal(ctx: Context, maxOud: number): Promise<Bewaard & { oudWantFo
 
 // ---------------------------------------------------------------- tekst
 
-const INSTELLEN = "Stel eerst je myAudi-account in: vul bij de plugin Audi je e-mailadres en wachtwoord van myAudi in.";
+const INSTELLEN = "Stel eerst je myAudi-account in: vul bij de app Audi je e-mailadres en wachtwoord van myAudi in.";
 
 function foutTekst(e: unknown): string {
   if (e instanceof NietIngesteld) return INSTELLEN;
   if (e instanceof GeenAuto) return "Ik vind geen auto in je myAudi-account.";
   if (e instanceof audi.InlogFout) {
     switch (e.reden) {
-      case "wachtwoord": return "myAudi accepteert je e-mailadres of wachtwoord niet. Controleer ze bij de instellingen van de plugin Audi.";
+      case "wachtwoord": return "myAudi accepteert je e-mailadres of wachtwoord niet. Controleer ze bij de instellingen van de app Audi.";
       case "geblokkeerd": return "myAudi laat even niet inloggen na te veel pogingen. Probeer het over een tijdje opnieuw.";
       case "stap": return "myAudi vraagt bij het inloggen om een extra stap, bijvoorbeeld nieuwe voorwaarden of een code. Log één keer in met de myAudi-app en probeer het daarna opnieuw.";
       case "captcha": return "myAudi vraagt om een controle die Bolle niet kan doen. Log in met de myAudi-app en probeer het later opnieuw.";
@@ -274,15 +275,39 @@ async function waar_staat_mijn_auto(ctx: Context): Promise<ToolResultaat> {
   }
 }
 
+/** Kort, voor het scherm: elke regel past op één regel van Bolle. */
+function foutRegels(e: unknown): string[] {
+  if (e instanceof NietIngesteld) return ["Nog niet ingesteld", "Vul bij de app Audi je", "myAudi-account in"];
+  if (e instanceof GeenAuto) return ["Geen auto in je myAudi-account"];
+  if (e instanceof audi.InlogFout) {
+    switch (e.reden) {
+      case "wachtwoord": return ["myAudi weigert je inlog", "Controleer e-mail en wachtwoord"];
+      case "geblokkeerd": return ["myAudi laat even niet inloggen", "Probeer het later opnieuw"];
+      case "stap": return ["myAudi vraagt een extra stap", "Log één keer in met de myAudi-app"];
+      case "captcha": return ["myAudi vraagt een controle", "Log in met de myAudi-app"];
+      default: return ["Inloggen bij myAudi lukt niet", "Probeer het later opnieuw"];
+    }
+  }
+  if (e instanceof AlleenFouten) return ["Audi geeft nu geen gegevens", "Probeer het later opnieuw"];
+  if (e instanceof audi.AudiFout) {
+    if (e.status === 403 || e.status === 404) return ["Audi geeft geen gegevens", "Klopt de VIN?"];
+    if (e.status === 429) return ["Even te veel vragen aan Audi", "Probeer het later opnieuw"];
+    return [`Audi nu niet bereikbaar (${e.status})`];
+  }
+  if (e instanceof BrokerFout) return ["Even geen verbinding", "met openBolle"];
+  if (e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError")) return ["Audi antwoordt niet op tijd"];
+  return ["Audi nu niet bereikbaar"];
+}
+
 async function tegel(ctx: Context): Promise<Blok> {
   try {
     const s = await haal(ctx, VERS_TEGEL_S);
     const regels = tegelRegels(s);
     if (s.oudWantFout || s.zuinig) regels[regels.length - 1] += s.oudWantFout ? " (Audi nu niet bereikbaar)" : " (zuinig: bewaarde stand)";
-    const m = meter(s);
-    return { titel: "Audi", waarde: tegelWaarde(s), ...(m !== undefined ? { meter: m } : {}), regels };
+    const m = meter(s), mld = tegelMelding(s);
+    return { titel: "Audi", waarde: tegelWaarde(s), ...(m !== undefined ? { meter: m } : {}), regels, ...(mld ? { melding: mld } : {}) };
   } catch (e) {
-    return { titel: "Audi", waarde: e instanceof NietIngesteld ? "instellen" : "", regels: [foutTekst(e)] };
+    return { titel: "Audi", waarde: "", regels: foutRegels(e) };   // geen waarde: Bolle toont dan een lijst
   }
 }
 

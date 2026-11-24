@@ -1,8 +1,9 @@
 # Kilometers (mileage log)
 
-Keep track of business and private trips with your voice. Handy for a lease or company car, where Dutch drivers keep a
-*kilometerregistratie*. One of openBolle's own plugins, and the example of a plugin that uses **storage**
-(`opslag:klein`) and needs no internet at all.
+An app for Bolle: keep track of business and private trips with your voice. Handy for a lease or company car, where
+Dutch drivers keep a *kilometerregistratie*. One of openBolle's own apps, and the example of an app that uses
+**storage** (`opslag:klein`) and needs no internet at all. (Technically it is a plugin: `app.yaml`, the `/blok` and
+`/mcp` endpoints.)
 
 Ask, for example: *"Noteer een zakelijke rit naar Utrecht, kilometerstand 45230"*, *"De rit is klaar, eindstand
 45318"*, *"Noteer 24 kilometer privé naar de sportschool"*, *"Hoeveel zakelijke kilometers deze maand?"*
@@ -20,8 +21,17 @@ If a start reading is lower than the previous end reading the trip is logged wit
 older trip). Commuting counts as business use for a company car, so the voice assistant is told to log it as
 `zakelijk`. Times and months use Dutch time (Europe/Amsterdam); a trip counts in the month it started.
 
-Tile **Kilometers** (can go on the home screen): business km this month as the value, then private km, number of
-trips, a running trip (*Rit loopt sinds 08:12, begin 45230*) and the totals for this year.
+**On Bolle**, the app's screen shows this month's business km large, also on the home screen (*Kilometers 412 km*),
+with a running trip first, then private km, the number of trips and this year's totals:
+
+```json
+{"titel": "Zakelijk nov.", "waarde": "412 km",
+ "regels": ["Zakelijke rit sinds 08:12", "Privé 88 km", "12 ritten in november", "Dit jaar 4.120 km zakelijk",
+            "Dit jaar 310 km privé"]}
+```
+
+No trips this month yet: no value, so Bolle shows a list (*Nog geen ritten in november*, this year's totals, or how to
+start). No alerts. Tests without network: `python3 -m unittest discover -s test`.
 
 ## Storage
 
@@ -46,4 +56,4 @@ private use allowed with a *verklaring geen privégebruik*.
 ## Privacy
 
 Only what you say is stored, with the openBolle broker, until you delete the trip, it drops out of the last 100, or you
-remove the plugin. No location, no internet, nothing in logs.
+remove the app. No location, no internet, nothing in logs.

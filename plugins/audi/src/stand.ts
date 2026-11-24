@@ -15,6 +15,7 @@
  *   climatisation.climatisationStatus  climatisationState
  * Elke waarde heeft een carCapturedTimestamp: wanneer de auto hem het laatst doorgaf.
  */
+import type { BlokMelding } from "./openbolle.js";
 
 export interface Motor {
   soort: string;                     // electric, gasoline, diesel, cng, ...
@@ -44,6 +45,7 @@ export interface Stand {
   ramenOpen: string[];
   laden?: Laden;
   klimaat?: string;                  // climatisationState: off, heating, cooling, ventilation
+  klaarSinds?: number;               // ms: wanneer we zagen dat het laden klaar was (na charging); zie klaarSinds()
 }
 
 export class AlleenFouten extends Error {}
@@ -235,8 +237,14 @@ export function vulling(s: Stand): string | undefined {
   return delen.join(", ") + (s.bereikKm !== undefined ? (s.soort === "hybrid" ? `, samen ongeveer ${km(s.bereikKm)}` : ` (ongeveer ${km(s.bereikKm)})`) : "");
 }
 
+/** Wat er open staat: "deur linksvoor", "raam rechtsachter", "achterklep", "schuifdak". */
+function openDelen(s: Stand): string[] {
+  return [...s.deurenOpen.map((d) => (d === "motorkap" || d === "achterklep" ? d : `deur ${d}`)),
+    ...s.ramenOpen.map((r) => (r.startsWith("schuifdak") || r === "dak" ? r : `raam ${r}`))];
+}
+
 export function dichtTekst(s: Stand): string | undefined {
-  const open = [...s.deurenOpen.map((d) => (d === "motorkap" || d === "achterklep" ? d : `deur ${d}`)), ...s.ramenOpen.map((r) => (r.startsWith("schuifdak") || r === "dak" ? r : `raam ${r}`))];
+  const open = openDelen(s);
   if (open.length) return `open: ${opsomming(open)}`;
   if (s.tijd) return "deuren en ramen dicht";
   return undefined;
@@ -263,29 +271,81 @@ export function meter(s: Stand): number | undefined {
   return s.brandstof ?? s.accu;
 }
 
-/** Korte waarde op de tegel (ca. 12 tekens): "78% · 412 km", of alleen het bereik of het percentage. */
+/** Groot in het midden van het scherm en op het beginscherm ("Audi 69%"): het percentage bij de ring, anders het
+ * bereik. Kort (ca. 10 tekens); niets bekend = leeg (Bolle toont dan een lijst). */
 export function tegelWaarde(s: Stand): string {
   const p = meter(s);
-  const b = s.bereikKm !== undefined ? `${Math.round(s.bereikKm)} km` : undefined;
-  if (p !== undefined && b && `${p}% · ${b}`.length <= 12) return `${p}% · ${b}`;
-  return b ?? (p !== undefined ? `${p}%` : "?");
+  if (p !== undefined) return `${p}%`;
+  return s.bereikKm !== undefined ? km(s.bereikKm) : "";
 }
 
 export function hoofdletter(t: string): string {
   return t ? t[0]!.toUpperCase() + t.slice(1) : t;
 }
 
-/** De regels onder de tegel (max. 6). */
+/** Kort, voor één regel op het scherm: "Laadt 11 kW, vol om 10:44". Niet aan de lader: niets (dat is gewoon). */
+export function laadRegel(s: Stand, nu = Date.now()): string | undefined {
+  const l = s.laden;
+  if (!l || !laadbaar(s)) return undefined;
+  const aan = l.stekker === "connected";
+  switch (l.staat) {
+    case "charging": {
+      const kw = l.vermogenKw ? `Laadt ${Math.round(l.vermogenKw * 10) / 10} kW`.replace(".", ",") : "Laadt";
+      const vol = l.resterendMin ? (s.tijd || nu) + l.resterendMin * 60_000 : 0;
+      return vol > nu ? `${kw}, vol om ${wanneer(vol, nu)}` : kw;     // al voorbij: de stand is oud
+    }
+    case "chargePurposeReachedAndNotConservationCharging":
+    case "chargePurposeReachedAndConservation":
+      return l.doel ? `Klaar met laden (${l.doel}%)` : "Klaar met laden";
+    case "conservation": return "Klaar, houdt de accu op peil";
+    case "error": return "Laadfout";
+    case "readyForCharging": case "notReadyForCharging": return aan ? "Aan de lader, laadt niet" : undefined;
+    default: return aan ? "Aan de lader" : undefined;
+  }
+}
+
+/**
+ * De regels op het scherm. Bolle toont er drie onder de waarde (de assistent leest er zes), dus het belangrijkste eerst:
+ * bereik, slot en wat er open staat, laden; dan kilometerstand en de tijd van de stand.
+ */
 export function tegelRegels(s: Stand, nu = Date.now()): string[] {
   const r: string[] = [];
-  const v = vulling(s);
-  if (v) r.push(hoofdletter(v));
-  if (s.opSlot !== undefined) r.push(s.opSlot ? "Op slot" : "Niet op slot");
-  const d = dichtTekst(s);
-  if (d) r.push(hoofdletter(d));
-  const l = laadbaar(s) ? laadTekst(s) : undefined;
-  if (l) r.push(hoofdletter(l));
+  const p = meter(s);
+  if (s.bereikKm !== undefined && p !== undefined) r.push(`${km(s.bereikKm)} bereik`);   // anders is het bereik de waarde
+  if (s.soort === "hybrid" && s.accu !== undefined) {
+    const e = s.motoren.find((m) => m.soort === "electric");
+    r.push(`Accu ${s.accu}%` + (e?.bereikKm !== undefined ? ` (${km(e.bereikKm)} elektrisch)` : ""));
+  }
+  const open = openDelen(s);
+  if (s.opSlot !== undefined) r.push((s.opSlot ? "Op slot" : "Niet op slot") + (!open.length && s.tijd ? ", alles dicht" : ""));
+  if (open.length) r.push(hoofdletter(`open: ${opsomming(open)}`));
+  else if (s.opSlot === undefined && s.tijd) r.push("Deuren en ramen dicht");
+  const l = laadRegel(s, nu);
+  if (l) r.push(l);
   if (s.km !== undefined) r.push(`Kilometerstand ${km(s.km)}`);
   r.push(s.tijd ? `Stand van ${wanneer(s.tijd, nu)}` : "Tijd van de stand onbekend");
   return r.slice(0, 6);
+}
+
+const KLAAR = new Set(["chargePurposeReachedAndNotConservationCharging", "chargePurposeReachedAndConservation", "conservation"]);
+const KLAAR_MELDING_MS = 2 * 60 * 60_000;    // "klaar met laden" blijft zo lang in het blok
+
+/** Na een nieuwe stand: sinds wanneer het laden klaar is, alleen als we hem eerst zagen laden; anders undefined. */
+export function klaarSinds(vorige: Stand | null | undefined, nieuw: Stand, nu = Date.now()): number | undefined {
+  if (!KLAAR.has(nieuw.laden?.staat ?? "")) return undefined;
+  if (KLAAR.has(vorige?.laden?.staat ?? "")) return vorige!.klaarSinds;
+  if (vorige?.laden?.staat === "charging") return nu;
+  return undefined;
+}
+
+/**
+ * Een melding uit zichzelf (in het blok, zolang het speelt; het platform stuurt hem één keer door): klaar met laden,
+ * als we hem eerst zagen laden. Niet op slot of een raam open meldt de app alleen bij een vraag: of de auto rijdt of
+ * geparkeerd staat, weet hij niet zonder de parkeerplek op te halen.
+ */
+export function tegelMelding(s: Stand, nu = Date.now()): BlokMelding | undefined {
+  if (s.klaarSinds && KLAAR.has(s.laden?.staat ?? "") && nu - s.klaarSinds < KLAAR_MELDING_MS) {
+    return { id: `laden-klaar-${Math.floor(s.klaarSinds / 1000)}`, titel: "Audi klaar met laden", icoon: "bolt", kleur: "ok", geluid: "SFX_MSG" };
+  }
+  return undefined;
 }

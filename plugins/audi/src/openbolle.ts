@@ -68,16 +68,27 @@ export type ToolResultaat = string | { tekst: string; fout?: boolean; melding?: 
 
 export type ToolHandler = (ctx: Context, args: Argumenten) => ToolResultaat | Promise<ToolResultaat>;
 
-/** Inhoud van een tegel of lijst. Zie "Schermen en blokken" in de documentatie. */
+/**
+ * Een melding uit zichzelf, in een blok (rechten `blokken:tonen` en `meldingen:sturen`). Zet hem in het blok zolang het
+ * speelt; het platform stuurt elke melding één keer door. Een nieuwe `id` (of zonder `id` een nieuwe titel) is een nieuwe.
+ */
+export interface BlokMelding extends Melding {
+  /** Hooguit 64 tekens. Blijft gelijk zolang het om hetzelfde gaat. */
+  id?: string;
+}
+
+/** Inhoud van het scherm van je plugin. Zie "Schermen en blokken" in de documentatie. */
 export interface Blok {
-  /** Max. 16 tekens. Leeg = de titel uit plugin.yaml. */
+  /** Klein boven de waarde, max. 16 tekens. Leeg = de titel uit plugin.yaml. */
   titel: string;
-  /** Groot op de tegel, ca. 12 tekens. */
+  /** Groot in het midden, ca. 10 tekens, en op het beginscherm naast je naam. Geen waarde en geen meter = een lijst. */
   waarde?: string;
-  /** De lijst als je op de tegel tikt: max. 6 regels van 120 tekens. */
+  /** Eén regel per stuk (te lang = puntjes): Bolle toont er 3 (een lijst: 5), de assistent leest er 6. */
   regels?: string[];
-  /** Optioneel 0..100: Bolle tekent een meter bij de waarde (bijvoorbeeld de accu). In de kleur van Bolle, niet van de plugin. */
+  /** Optioneel 0..100: Bolle tekent een ring langs de rand (bijvoorbeeld de accu). In de kleur van Bolle, niet van de plugin. */
   meter?: number;
+  /** Optioneel: een melding uit zichzelf, zolang het speelt. */
+  melding?: BlokMelding;
 }
 
 export type BlokHandler = (ctx: Context) => Blok | Promise<Blok>;
@@ -173,7 +184,8 @@ async function behandel(req: IncomingMessage, res: ServerResponse, o: PluginOpti
     try {
       const b = await o.blokken![blokId]!(alsObject(rq.context) as unknown as Context);
       return stuur(res, 200, { titel: b.titel ?? "", waarde: b.waarde ?? "", regels: b.regels ?? [],
-        ...(typeof b.meter === "number" ? { meter: Math.max(0, Math.min(100, Math.round(b.meter))) } : {}) });
+        ...(typeof b.meter === "number" ? { meter: Math.max(0, Math.min(100, Math.round(b.meter))) } : {}),
+        ...(b.melding ? { melding: b.melding } : {}) });
     } catch (e) {
       // lege titel: de broker toont dan de titel uit plugin.yaml
       return stuur(res, 200, { titel: "", waarde: "", regels: [`Nu niet op te halen (${foutNaam(e)}).`] });

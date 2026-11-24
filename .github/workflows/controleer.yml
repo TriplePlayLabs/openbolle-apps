@@ -45,6 +45,10 @@ jobs:
           node "$B" onderteken --sleutel "$T/geheim.pem"
           node "$B" controleer
           node "$B" winkel && node "$B" winkel --controleer
+      - name: tests van de plugins (zonder netwerk)
+        run: |
+          for p in homey kilometers reisgids; do (cd plugins/$p && python3 -m unittest discover -s test); done
+          for p in audi tesla; do (cd plugins/$p && npm ci --no-audit --no-fund && npm test && npm run kopie); done
       - name: TypeScript (sdk en sjabloon)
         run: |
           (cd sdk/typescript && npm ci && npx tsc --noEmit)

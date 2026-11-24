@@ -7,7 +7,7 @@ import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, re
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import YAML from "yaml";
-import { AANROEP, leesManifest, leesNamen } from "./gedeeld.mjs";
+import { AANROEP, MANIFEST, heeftManifest, leesManifest, leesNamen, manifestNaam } from "./gedeeld.mjs";
 
 const MAX = { regels: 16, negeer: 8, bevat: 4, varianten: 4, kenmerken: 12, kleuren: 24, demo: 16, btNaam: 20 };
 const MAX_PROFIEL = 16 * 1024;         // zo groot mag een profiel zijn dat Bolle uit een winkel haalt
@@ -104,7 +104,7 @@ export function accessoireFouten(map, m, { getekend = true } = {}) {
   if (!m.beschrijving?.kort) fout("beschrijving.kort ontbreekt");
   else if (String(m.beschrijving.kort).length > 80) fout("beschrijving.kort te lang (hooguit 80 tekens)");
   for (const k of ["profiel", "handtekening"]) if (typeof m[k] !== "string" || !m[k]) fout(`'${k}' ontbreekt (het pad naar het ondertekende profiel, bijvoorbeeld dist/profiel.json)`);
-  for (const k of ["rechten", "tools", "blokken", "runtime", "netwerk"]) if (m[k] !== undefined) fout(`'${k}' hoort bij een serverplugin, niet bij een accessoireplugin`);
+  for (const k of ["rechten", "tools", "blokken", "runtime", "netwerk"]) if (m[k] !== undefined) fout(`'${k}' hoort bij een app, niet bij een accessoire-app`);
   if (m.logo && !existsSync(join(map, m.logo))) fout(`logo ${m.logo} ontbreekt`);
   for (const a of m.presentatie?.afbeeldingen ?? []) if (!existsSync(join(map, a.bestand))) fout(`afbeelding ${a.bestand} ontbreekt`);
   if (m.presentatie?.documentatie && !existsSync(join(map, m.presentatie.documentatie))) fout(`documentatie ${m.presentatie.documentatie} ontbreekt`);
@@ -113,8 +113,8 @@ export function accessoireFouten(map, m, { getekend = true } = {}) {
   if (existsSync(bron)) {
     try { p = JSON.parse(readFileSync(bron, "utf8")); } catch (e) { fout(`profiel.json is geen geldige JSON: ${e.message}`); }
     if (p) for (const x of profielFouten(p)) fout(`profiel.json: ${x}`);
-    if (p && p.id !== m.id) fout(`profiel.json heeft id '${p.id}', plugin.yaml '${m.id}': die moeten gelijk zijn`);
-    if (p && String(p.versie) !== String(m.versie)) fout(`profiel.json heeft versie ${p.versie}, plugin.yaml ${m.versie}: die moeten gelijk zijn`);
+    if (p && p.id !== m.id) fout(`profiel.json heeft id '${p.id}', ${manifestNaam(map)} '${m.id}': die moeten gelijk zijn`);
+    if (p && String(p.versie) !== String(m.versie)) fout(`profiel.json heeft versie ${p.versie}, ${manifestNaam(map)} ${m.versie}: die moeten gelijk zijn`);
   } else if (!getekend) fout("profiel.json ontbreekt");
   if (f.length || !getekend || typeof m.profiel !== "string") return f;
   const uit = join(map, m.profiel), sig = join(map, m.handtekening);
@@ -123,7 +123,7 @@ export function accessoireFouten(map, m, { getekend = true } = {}) {
   let q;
   try { q = JSON.parse(data.toString("utf8")); } catch { fout(`${m.profiel} is geen geldige JSON`); return f; }
   for (const x of profielFouten(q)) fout(`${m.profiel}: ${x}`);
-  if (q.id !== m.id || String(q.versie) !== String(m.versie)) fout(`${m.profiel} is van ${q.id} ${q.versie}, plugin.yaml zegt ${m.id} ${m.versie}: onderteken opnieuw`);
+  if (q.id !== m.id || String(q.versie) !== String(m.versie)) fout(`${m.profiel} is van ${q.id} ${q.versie}, ${manifestNaam(map)} zegt ${m.id} ${m.versie}: onderteken opnieuw`);
   if (p && !compact(p).equals(compact(q))) fout(`${m.profiel} is ouder dan profiel.json: onderteken opnieuw`);
   const pem = publiekeSleutel(map);
   if (!pem) fout("geen publieke sleutel gevonden (winkel.yaml met sleutel:, of publiek.pem)");
@@ -163,7 +163,7 @@ Zet hem niet in een repo. Raak je hem kwijt, dan moet iedereen je winkel opnieuw
 
 export function ondertekenMap(map, priveSleutel) {
   const m = leesManifest(map);
-  if (m.soort !== "accessoire") throw new Error("dit is geen accessoireplugin (soort: accessoire); een serverplugin onderteken je niet");
+  if (m.soort !== "accessoire") throw new Error("dit is geen accessoire-app (soort: accessoire); een app met code onderteken je niet");
   const f = accessoireFouten(map, m, { getekend: false });
   if (f.length) throw new Error("eerst dit oplossen:\n  - " + f.join("\n  - "));
   const data = compact(JSON.parse(readFileSync(join(map, "profiel.json"), "utf8")));
@@ -207,9 +207,9 @@ function haalBron(b, tmp, dev) {
   return { wortel: doel, map: join(doel, b.map ?? "."), commit: git(["rev-parse", "HEAD"], doel) };
 }
 
-/** De bestanden van een plugin die in de winkel horen (relatief aan de map van de plugin). */
-function winkelBestanden(m) {
-  const b = ["plugin.yaml"];
+/** De bestanden van een app die in de winkel horen (relatief aan de map `d` van de app). */
+function winkelBestanden(m, d) {
+  const b = [manifestNaam(d)];
   if (m.logo) b.push(m.logo);
   for (const a of m.presentatie?.afbeeldingen ?? []) b.push(a.bestand);
   if (m.presentatie?.documentatie) b.push(m.presentatie.documentatie);
@@ -256,15 +256,15 @@ export function bouwWinkel(root, { dev = false, log = () => {} } = {}) {
   try {
     for (const b of bronnen) {
       const { wortel, map, commit } = haalBron(b, tmp, dev);
-      const mappen = existsSync(join(map, "plugin.yaml")) ? [map]
-        : existsSync(join(map, "plugins")) ? readdirSync(join(map, "plugins")).sort().map((n) => join(map, "plugins", n)).filter((d) => existsSync(join(d, "plugin.yaml"))) : [];
-      if (!mappen.length) throw new Error(`${b.repo ?? b.pad}: geen plugin.yaml gevonden${b.map ? ` in ${b.map}` : ""}`);
+      const mappen = heeftManifest(map) ? [map]
+        : existsSync(join(map, "plugins")) ? readdirSync(join(map, "plugins")).sort().map((n) => join(map, "plugins", n)).filter((d) => heeftManifest(d)) : [];
+      if (!mappen.length) throw new Error(`${b.repo ?? b.pad}: geen ${MANIFEST} gevonden${b.map ? ` in ${b.map}` : ""}`);
       for (const d of mappen) {
         const m = leesManifest(d);
-        if (vanBron.has(m.id)) throw new Error(`plugin '${m.id}' komt uit twee bronnen`);
+        if (vanBron.has(m.id)) throw new Error(`app '${m.id}' komt uit twee bronnen`);
         const doel = join(root, "plugins", m.id);
         rmSync(doel, { recursive: true, force: true });
-        for (const f of winkelBestanden(m)) {
+        for (const f of winkelBestanden(m, d)) {
           if (!existsSync(join(d, f))) throw new Error(`${m.id}: ${f} ontbreekt in de bron${m.soort === "accessoire" ? " (is het profiel daar ondertekend en vastgelegd?)" : ""}`);
           mkdirSync(dirname(join(doel, f)), { recursive: true });
           cpSync(join(d, f), join(doel, f));
@@ -276,12 +276,12 @@ export function bouwWinkel(root, { dev = false, log = () => {} } = {}) {
     }
   } finally { rmSync(tmp, { recursive: true, force: true }); }
 
-  const inPlugins = existsSync(join(root, "plugins")) ? readdirSync(join(root, "plugins")).sort().map((n) => join(root, "plugins", n)).filter((d) => existsSync(join(d, "plugin.yaml"))) : [];
-  const mappen = [...(existsSync(join(root, "plugin.yaml")) ? [root] : []), ...inPlugins];
+  const inPlugins = existsSync(join(root, "plugins")) ? readdirSync(join(root, "plugins")).sort().map((n) => join(root, "plugins", n)).filter((d) => heeftManifest(d)) : [];
+  const mappen = [...(heeftManifest(root) ? [root] : []), ...inPlugins];
   const gezien = new Set();
   for (const d of mappen) {
     const m = leesManifest(d);
-    if (gezien.has(m.id)) throw new Error(`plugin '${m.id}' staat twee keer in de winkel`);
+    if (gezien.has(m.id)) throw new Error(`app '${m.id}' staat twee keer in de winkel`);
     gezien.add(m.id);
     const relMap = posix(relative(root, d));
     const bronUrl = vanBron.has(m.id) ? vanBron.get(m.id) : meta.bron ? String(meta.bron).replace(/\/$/, "") + (relMap ? "/" + relMap : "") : null;
@@ -290,13 +290,13 @@ export function bouwWinkel(root, { dev = false, log = () => {} } = {}) {
       if (f && !existsSync(join(root, f))) throw new Error(`${m.id}: bestand ontbreekt: ${f}`);
     }
     if (e.soort === "accessoire") {
-      if (!pem) throw new Error(`${m.id}: een winkel met accessoireplugins heeft een sleutel nodig (sleutel: in winkel.yaml)`);
+      if (!pem) throw new Error(`${m.id}: een winkel met accessoire-apps heeft een sleutel nodig (sleutel: in winkel.yaml)`);
       const data = readFileSync(join(root, e.profiel));
       if (!verify("sha256", data, pem, readFileSync(join(root, e.handtekening)))) {
         throw new Error(`${m.id}: de handtekening klopt niet met de sleutel van deze winkel (${vinger(pem)}). Elk profiel in een winkel is ondertekend met de sleutel van die winkel.`);
       }
       const q = JSON.parse(data.toString("utf8"));
-      if (q.id !== e.id || String(q.versie) !== e.versie) throw new Error(`${m.id}: het ondertekende profiel is ${q.id} ${q.versie}, plugin.yaml zegt ${e.id} ${e.versie}`);
+      if (q.id !== e.id || String(q.versie) !== e.versie) throw new Error(`${m.id}: het ondertekende profiel is ${q.id} ${q.versie}, ${MANIFEST} zegt ${e.id} ${e.versie}`);
       const pf = profielFouten(q);
       if (pf.length) throw new Error(`${m.id}: ${pf[0]}`);
     }
@@ -305,7 +305,7 @@ export function bouwWinkel(root, { dev = false, log = () => {} } = {}) {
   const tekst = JSON.stringify(w, null, 1) + "\n";
   const acc = w.plugins.filter((p) => p.soort === "accessoire").length;
   if (acc && Buffer.byteLength(tekst) > MAX_INDEX) throw new Error(`winkel.json is te groot voor Bolle (${Buffer.byteLength(tekst)} bytes, hooguit ${MAX_INDEX}): kort de lange beschrijvingen in`);
-  if (acc > MAX_IN_WINKEL) throw new Error(`te veel accessoireplugins (${acc}): Bolle toont er hooguit ${MAX_IN_WINKEL}`);
+  if (acc > MAX_IN_WINKEL) throw new Error(`te veel accessoire-apps (${acc}): Bolle toont er hooguit ${MAX_IN_WINKEL}`);
   return { tekst, winkel: w, vinger: pem ? vinger(pem) : null };
 }
 
@@ -314,8 +314,8 @@ export async function winkel(args) {
   const onbekend = args.filter((a) => a.startsWith("-") && !["--dev", "--controleer"].includes(a));
   if (onbekend.length) { console.error(`Onbekende optie: ${onbekend.join(" ")}`); return 2; }
   const root = resolve(zonderOpties(args)[0] ?? ".");
-  if (!existsSync(join(root, "winkel.yaml")) && !existsSync(join(root, "plugin.yaml")) && !existsSync(join(root, "plugins"))) {
-    console.error(`Hier staat geen winkel.yaml en geen plugin. Zie ${AANROEP} --help`); return 2;
+  if (!existsSync(join(root, "winkel.yaml")) && !heeftManifest(root) && !existsSync(join(root, "plugins"))) {
+    console.error(`Hier staat geen winkel.yaml en geen app. Zie ${AANROEP} --help`); return 2;
   }
   let r;
   try { r = bouwWinkel(root, { dev, log: (t) => console.log("  " + t) }); } catch (e) { console.error("FOUT  " + e.message); return 1; }
@@ -326,7 +326,7 @@ export async function winkel(args) {
     return gelijk ? 0 : 1;
   }
   writeFileSync(pad, r.tekst);
-  console.log(`${relative(process.cwd(), pad) || pad}: ${r.winkel.plugins.length} plugin(s)${r.vinger ? `, code van de winkel ${r.vinger}` : ""}`);
+  console.log(`${relative(process.cwd(), pad) || pad}: ${r.winkel.plugins.length} app(s)${r.vinger ? `, code van de winkel ${r.vinger}` : ""}`);
   return 0;
 }
 
@@ -339,7 +339,7 @@ export async function installeer(args) {
   const map = zonderOpties(args)[0] ?? ".";
   let m;
   try { m = leesManifest(map); } catch (e) { console.error(e.message); return 1; }
-  if (m.soort !== "accessoire") { console.error("Dit is geen accessoireplugin. Een serverplugin probeer je met: dev --bolle"); return 1; }
+  if (m.soort !== "accessoire") { console.error("Dit is geen accessoire-app. Een app met code probeer je met: dev --bolle"); return 1; }
   const zonder = args.includes("--zonder-handtekening");
   const f = accessoireFouten(map, m, { getekend: !zonder });
   if (f.length) { for (const x of f) console.error("  - " + x); return 1; }
@@ -361,7 +361,7 @@ export async function installeer(args) {
     const goed = r.startsWith("PROFIEL bewaard") || r.startsWith("PROFIEL herstart");
     console.log(goed ? `${m.id} ${m.versie} staat op Bolle (${poort}).` : `Bolle weigert: ${r.replace(/^PROFIEL (fout )?/, "")}`);
     if (!goed && /handtekening|debugstand/.test(r)) {
-      console.log(zonder ? "Zet eerst de debugstand aan: Menu → Systeem → Debug." : "Voeg eerst de winkel van deze plugin toe op Bolle (Instellen → Plugins → Andere winkels), zodat hij de sleutel vertrouwt.");
+      console.log(zonder ? "Zet eerst de debugstand aan: Menu → Systeem → Debug." : "Voeg eerst de winkel van deze app toe op Bolle (Instellen → Apps → Andere winkels), zodat hij de sleutel vertrouwt.");
     }
     return goed ? 0 : 1;
   } finally { b.stop(); }
@@ -373,7 +373,7 @@ export function maakAccessoire(doel, id, naam, sjabloon) {
   cpSync(sjabloon, doel, { recursive: true });
   const u = randomUUID();                          // elke plugin zijn eigen Bluetooth-dienst
   const uuid = (n) => u.slice(0, 6) + n + u.slice(8);
-  for (const f of ["plugin.yaml", "profiel.json", "winkel.yaml", "README.md", "docs/handleiding.md"]) {
+  for (const f of [...new Set([MANIFEST, "plugin.yaml"]), "profiel.json", "winkel.yaml", "README.md", "docs/handleiding.md"]) {
     const p = join(doel, f);
     if (existsSync(p)) writeFileSync(p, readFileSync(p, "utf8").replaceAll("mijn-accessoire", id).replaceAll("Mijn accessoire", naam)
       .replaceAll("00000000-0000-4000-8000-000000000000", uuid("00")).replaceAll("00000001-0000-4000-8000-000000000000", uuid("01"))

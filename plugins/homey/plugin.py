@@ -8,7 +8,7 @@ Inloggen doet de broker (OAuth, QR-code op Bolle). Per aanroep:
 Internet loopt via de uitgang van het platform (HTTPS_PROXY), alleen naar de hosts in plugin.yaml.
 
 POST /mcp         tools/list | tools/call
-POST /blok/huis   tegel
+POST /blok/huis   het scherm op Bolle (met een melding uit zichzelf als er een alarm afgaat)
 GET  /gezond
 """
 import json, os, re, threading, time, unicodedata, urllib.error, urllib.parse, urllib.request
@@ -186,18 +186,42 @@ def sfeer(ctx, a):
     return f"Sfeer '{kies[0]['name']}' staat aan."
 
 TOOLS = {"apparaten": apparaten, "bedien": bedien, "beveiliging": beveiliging, "flow_starten": flow_starten, "sfeer": sfeer}
-KOPPELEN = "Homey is nog niet gekoppeld. Zeg: open op Bolle Menu, Plugins, Homey, en scan de QR-code met je telefoon."
+KOPPELEN = "Homey is nog niet gekoppeld. Zeg: open op Bolle Menu, Apps, Homey, en scan de QR-code met je telefoon."
+
+# Alarmen in huis die Bolle uit zichzelf meldt (recht meldingen:sturen), het ernstigste eerst: capability -> titel
+ALARMEN = [("alarm_fire", "Brandalarm thuis"), ("alarm_smoke", "Rookmelder thuis gaat af"),
+           ("alarm_co", "Koolmonoxide thuis"), ("alarm_heat", "Hittealarm thuis"), ("alarm_water", "Waterlek thuis")]
+
+def caps(d): return {k: (v or {}).get("value") for k, v in (d.get("capabilitiesObj") or {}).items()}
+
+def alarmen(devs):
+    """[(capability, titel, apparaat)] van de alarmen die nu afgaan, het ernstigste eerst."""
+    return [(cap, titel, d) for cap, titel in ALARMEN for d in sorted(devs, key=lambda d: d.get("id") or "") if caps(d).get(cap) is True]
 
 def blok(ctx, bid):
+    """Het scherm: de temperatuur in huis groot (of hoeveel lampen er aan zijn), daaronder eerst wat aandacht vraagt.
+    Gaat er een alarm af (rook, brand, koolmonoxide, hitte, water), dan ook een melding uit zichzelf."""
     try: devs = lees(ctx, 30)
-    except NietGekoppeld: return {"titel": "Huis", "waarde": "koppelen", "regels": ["Tik op Koppelen en scan de QR-code met je telefoon."]}
-    aan = [d for d in devs if d.get("class") == "light" and ((d.get("capabilitiesObj") or {}).get("onoff") or {}).get("value")]
-    temp = next((d["capabilitiesObj"]["measure_temperature"]["value"] for d in devs if d.get("class") == "thermostat"
-                 and (d.get("capabilitiesObj") or {}).get("measure_temperature", {}).get("value") is not None), None)
-    open_ = [d["name"] for d in devs if stand(d) and ("NIET op slot" in stand(d) or "OPEN" in stand(d))]
-    regels = ([f"Let op: {', '.join(open_)}"] if open_ else []) + [f"{len(aan)} lampen aan"] + ([f"Binnen {temp:.1f} graden".replace(".", ",")] if temp is not None else [])
-    waarde = f"{temp:.1f}°".replace(".", ",") if temp is not None else f"{len(aan)} lampen aan"
-    return {"titel": sessies.get(ctx.get("installatie"), (0, 0, "Huis"))[2], "waarde": waarde, "regels": regels}
+    except NietGekoppeld: return {"titel": "Huis", "waarde": "", "regels": ["Nog niet gekoppeld", "Koppel eerst: Menu > Apps"]}
+    aan = [d for d in devs if d.get("class") == "light" and caps(d).get("onoff")]
+    thermo = next((d for d in devs if d.get("class") == "thermostat" and caps(d).get("measure_temperature") is not None), None)
+    temp = caps(thermo)["measure_temperature"] if thermo else None
+    doel = caps(thermo).get("target_temperature") if thermo else None
+    al = alarmen(devs)
+    regels = [f"{d['name']}: alarm" for _, _, d in al][:2]
+    regels += [f"{d['name']}: niet op slot" for d in devs if caps(d).get("locked") is False]
+    regels += [f"{d['name']}: open" for d in devs if caps(d).get("garagedoor_closed") is False]
+    regels.append(f"{len(aan)} {'lamp' if len(aan) == 1 else 'lampen'} aan" if aan else "Alle lampen uit")
+    if doel is not None: regels.append(f"Verwarming op {doel:g}°".replace(".", ","))
+    if temp is not None: waarde = f"{temp:.1f}°".replace(".", ",")
+    elif aan: waarde = f"{len(aan)} {'lamp' if len(aan) == 1 else 'lampen'}"
+    else: waarde = ""                                  # niets om groot te tonen: Bolle toont dan een lijst
+    naam = sessies.get(ctx.get("installatie"), (0, 0, "Huis"))[2]
+    uit = {"titel": naam[:16], "waarde": waarde, "regels": regels[:6]}
+    if al:
+        cap, titel, d = al[0]
+        uit["melding"] = {"id": f"{cap}-{d.get('id') or d['name']}"[:64], "titel": titel, "icoon": "warn", "kleur": "gevaar", "geluid": "SFX_MSG"}
+    return uit
 
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -212,7 +236,7 @@ class H(BaseHTTPRequestHandler):
         ctx = rq.get("context") or {}
         if self.path.startswith("/blok/"):
             try: return self.send(200, blok(ctx, self.path[6:]))
-            except Exception as e: return self.send(200, {"titel": "Huis", "waarde": "", "regels": [f"Homey nu niet bereikbaar ({type(e).__name__})."]})
+            except Exception as e: return self.send(200, {"titel": "Huis", "waarde": "", "regels": ["Homey nu niet bereikbaar", f"({type(e).__name__})"]})
         if self.path != "/mcp": return self.send(404, {})
         rid, p = rq.get("id"), rq.get("params") or {}
         if rq.get("method") == "tools/list":

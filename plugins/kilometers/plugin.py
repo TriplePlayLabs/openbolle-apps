@@ -242,23 +242,30 @@ def fouttekst(e):
 
 # ---------------------------------------------------------------- tegel
 
+def km_punt(km): return f"{round(km):,}".replace(",", ".") + " km"   # 1.234 km
+
 def blok_kilometers(ctx):
+    """Het scherm: de zakelijke km van deze maand groot (ook op het beginscherm: "Kilometers 412 km"), daaronder een
+    lopende rit, privé en het aantal ritten. Nog geen ritten deze maand: geen waarde, dan toont Bolle een lijst."""
     try: d = lees(ctx)
-    except BrokerFout: return {"titel": "Kilometers", "waarde": "", "regels": ["Ritten nu niet te lezen."]}
+    except BrokerFout: return {"titel": "Kilometers", "waarde": "", "regels": ["Ritten nu niet te lezen", "Probeer het zo opnieuw"]}
     nu = ams()
+    mnd = MAANDEN[nu.month - 1]
     t = d["maanden"].get(maand_van(nu), [0, 0, 0, 0])
     jaar = [x for m, x in d["maanden"].items() if m.startswith(f"{nu.year:04d}-")]
-    regels = [f"Zakelijk in {MAANDEN[nu.month - 1]}: {round(t[0])} km",
-              f"Privé in {MAANDEN[nu.month - 1]}: {round(t[1])} km",
-              f"Ritten deze maand: {t[2] + t[3]}"]
-    if d.get("loopt"):
-        l = d["loopt"]
-        regels.insert(0, f"Rit loopt sinds {wanneer(l['t'])}, begin {l['b']}")
-    if jaar:
-        regels.append(f"Dit jaar: {round(sum(x[0] for x in jaar))} km zakelijk, {round(sum(x[1] for x in jaar))} km privé")
-    if not d["ritten"] and not d.get("loopt"):
-        regels.append("Zeg: noteer een zakelijke rit, kilometerstand ...")
-    return {"titel": "Kilometers", "waarde": f"{round(t[0])} km", "regels": regels}
+    jz, jp = sum(x[0] for x in jaar), sum(x[1] for x in jaar)
+    l = d.get("loopt")
+    regels = [f"{rit(l['s'])[0].upper()}{rit(l['s'])[1:]} sinds {wanneer(l['t'])}"] if l else []
+    n = t[2] + t[3]
+    if not n:
+        regels.append(f"Nog geen ritten in {mnd}")
+        if jz or jp: regels += [f"Dit jaar {km_punt(jz)} zakelijk", f"Dit jaar {km_punt(jp)} privé"]
+        if not d["ritten"] and not l: regels += ["Zeg: noteer een zakelijke rit,", "kilometerstand ..."]
+        return {"titel": "Kilometers", "waarde": "", "regels": regels[:5]}
+    regels += [f"Privé {km_punt(t[1])}", f"{n} {'rit' if n == 1 else 'ritten'} in {mnd}",
+               f"Dit jaar {km_punt(jz)} zakelijk", f"Dit jaar {km_punt(jp)} privé"]
+    titel = f"Zakelijk {mnd}" if len(f"Zakelijk {mnd}") <= 16 else f"Zakelijk {mnd[:3]}."
+    return {"titel": titel, "waarde": km_punt(t[0]), "regels": regels[:6]}
 
 BLOKKEN = {"kilometers": blok_kilometers}
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// openBolle-plugins: nieuw, dev, controleer, en voor accessoireplugins en winkels: sleutel, onderteken, winkel, installeer.
+// openBolle-apps (technisch: plugins): nieuw, dev, controleer, en voor accessoire-apps en winkels: sleutel, onderteken, winkel, installeer.
 // Gebruik: npx github:jolynstudios/openbolle-plugins <opdracht>
 const [major] = process.versions.node.split(".").map(Number);
 if (major < 22) {
@@ -7,26 +7,28 @@ if (major < 22) {
   process.exit(1);
 }
 
-const { AANROEP } = await import("../cli/gedeeld.mjs");
+const { AANROEP, MANIFEST } = await import("../cli/gedeeld.mjs");
 
-const HULP = `openBolle-plugins: een plugin maken, lokaal proberen en controleren.
+const HULP = `openBolle: een app voor Bolle maken, lokaal proberen en controleren. (Technisch heet een app een plugin.)
 
 Gebruik: ${AANROEP} <opdracht>
 
   nieuw <id> [--taal python|typescript] [--soort server|accessoire]
-      Maakt de map ./<id>/ vanuit het sjabloon. Een serverplugin (standaard) is code die op het platform draait;
-      een accessoireplugin is een ondertekend profiel dat op Bolle zelf draait, via Bluetooth.
+      Maakt de map ./<id>/ vanuit het sjabloon. Een app (standaard) is code die op het platform draait;
+      een accessoire-app is een ondertekend profiel dat op Bolle zelf draait, via Bluetooth.
 
-  dev [map] [--plek lat,lon] [--rijdt] [--poort 4660]
-      Start de plugin met een testbroker en opent "Bolle in de browser": tools aanroepen,
-      blokken zien als ronde tegel, plek, rijden en instellingen kiezen. Stoppen: Ctrl-C.
+  dev [map] [--plek lat,lon] [--rijdt] [--poort 4660] [--bolle [poort]] [--site https://…]
+      Start de app met een testbroker en opent "Bolle in de browser": tools aanroepen, het blok zien zoals
+      Bolle het tekent (scherm of lijst, regel op het beginscherm, melding), plek, rijden en instellingen
+      kiezen. --bolle: ook op je eigen Bolle via USB (debugstand). Stoppen: Ctrl-C.
 
   controleer [map ...] [--contract] [--lokaal]
-      Controleert plugin.yaml (schema en regels). Zonder map: de plugin hier, of alle mappen in plugins/.
-      --contract start de plugin ook (in Docker, of lokaal met --lokaal of als Docker er niet is)
-      en vergelijkt tools/list en de blokken met het manifest.
+      Controleert ${MANIFEST} (schema en regels). Zonder map: de app hier, of alle mappen in plugins/.
+      Let op (geen fout): namen in een melding die BolleOS niet kent, een melding zonder recht.
+      --contract start de app ook (in Docker, of lokaal met --lokaal of als Docker er niet is),
+      vergelijkt tools/list en de blokken met het manifest en kijkt naar wat elk blok teruggeeft.
 
-Accessoireplugins en je eigen winkel:
+Accessoire-apps en je eigen winkel:
 
   sleutel [publiek.pem] [--sleutel pad]
       Maakt één keer je sleutel (~/.openbolle/winkel-sleutel.pem) en schrijft de publieke sleutel. Toont de code
@@ -36,7 +38,7 @@ Accessoireplugins en je eigen winkel:
       Maakt van profiel.json het ondertekende profiel (dist/profiel.json en .sig). Na elke wijziging.
 
   winkel [map] [--controleer] [--dev]
-      Maakt winkel.json uit winkel.yaml: de plugins in de map zelf en die uit 'bronnen' (je andere repo's, op een
+      Maakt winkel.json uit winkel.yaml: de apps in de map zelf en die uit 'bronnen' (je andere repo's, op een
       vaste tag of commit). Zo heeft één maker één winkel. --controleer kijkt alleen of winkel.json bijgewerkt is.
 
   installeer [map] [--poort pad] [--zonder-handtekening]
@@ -45,8 +47,8 @@ Accessoireplugins en je eigen winkel:
 De sleutel staat ergens anders? Geef --sleutel pad of zet BOLLE_SLEUTEL.
 
 Voorbeeld:
-  ${AANROEP} nieuw mijn-plugin --taal typescript
-  cd mijn-plugin
+  ${AANROEP} nieuw mijn-app --taal typescript
+  cd mijn-app
   ${AANROEP} dev
 `;
 

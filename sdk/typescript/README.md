@@ -50,6 +50,17 @@ lampenUit: async () => ({
 The names of the icons, colours and sounds are in `schema/bolleos.json`. `dev` and the simulator tell you when a name
 does not exist.
 
+An alert can also come by itself, without a question (for example: the car's alarm). Put `melding` in your block for
+as long as it is going on, with an `id` that stays the same while it is about the same thing; you need both
+`blokken:tonen` and `meldingen:sturen`. The platform passes each alert to Bolle once:
+
+```ts
+accu: async () => ({
+  titel: "Accu", waarde: "78%", meter: 78, regels: ["312 km bereik"],
+  melding: { id: "laden-klaar-1732451200", titel: "Klaar met laden", icoon: "bolt", kleur: "ok", geluid: "SFX_MSG" },
+}),
+```
+
 ## Callback API
 
 `broker(ctx)` uses the `aanroep_token` from the context and the address in `BROKER_URL` (default

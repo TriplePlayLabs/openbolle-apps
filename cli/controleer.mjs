@@ -2,10 +2,10 @@
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { isIP } from "node:net";
-import { basename, join, resolve } from "node:path";
+import { basename, join, relative, resolve } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
 import { accessoireFouten } from "./accessoire.mjs";
-import { leesManifest, leesSchema, postJson, startPlugin, vrijePoort, wachtOpGezond } from "./gedeeld.mjs";
+import { MANIFEST, blokProblemen, heeftManifest, leesManifest, leesNamen, leesSchema, postJson, startPlugin, vrijePoort, wachtOpGezond } from "./gedeeld.mjs";
 
 const VERBODEN_WOORDEN = /(negeer|ignore|vergeet).{0,30}(instructie|instruction|regels|rules)|system prompt|systeemprompt/i;
 const TYPEN = { string: "tekst", integer: "geheel getal", number: "getal", object: "object", array: "lijst", boolean: "true of false" };
@@ -88,7 +88,7 @@ export function afbeeldingFouten(pad) {
 
 export function foutenVoor(map) {
   const pid = basename(resolve(map));
-  if (!existsSync(join(map, "plugin.yaml"))) return [`${pid}: plugin.yaml ontbreekt`];
+  if (!heeftManifest(map)) return [`${pid}: ${MANIFEST} ontbreekt`];
   let m;
   try { m = leesManifest(map); } catch (e) { return [`${pid}: ${e.message}`]; }
   if (m?.soort === "accessoire") return accessoireFouten(map, m);      // een profiel, geen code: eigen regels
@@ -102,7 +102,7 @@ export function foutenVoor(map) {
   const r = new Set(m.rechten);
   const tools = m.tools ?? [];
   for (const t of tools) {
-    if (`${pid}__${t.naam}`.length > 64) f.push(`${pid}: toolnaam ${t.naam} te lang (met plugin-id max 64)`);
+    if (`${pid}__${t.naam}`.length > 64) f.push(`${pid}: toolnaam ${t.naam} te lang (met app-id max 64)`);
     if (VERBODEN_WOORDEN.test(t.beschrijving)) f.push(`${pid}: beschrijving van ${t.naam} lijkt instructies aan het taalmodel te bevatten`);
   }
   if (tools.length && !r.has("spraak:tools")) f.push(`${pid}: tools zonder recht spraak:tools`);
@@ -128,10 +128,68 @@ export function foutenVoor(map) {
   return f;
 }
 
+// ---------------------------------------------------------------- let op (waarschuwingen, geen fouten)
+
+/** De broncode van een app (zonder node_modules, dist en de kopie van de SDK), hooguit 200 bestanden. */
+function bronBestanden(map) {
+  const uit = [];
+  const loop = (d) => {
+    let namen;
+    try { namen = readdirSync(d, { withFileTypes: true }); } catch { return; }
+    for (const e of namen) {
+      if (uit.length >= 200) return;
+      const p = join(d, e.name);
+      if (e.isDirectory()) { if (!["node_modules", "dist", ".git", "__pycache__"].includes(e.name)) loop(p); }
+      else if (/\.(py|ts|js|mjs)$/.test(e.name) && e.name !== "openbolle.ts" && !/\.d\.ts$/.test(e.name)) uit.push(p);
+    }
+  };
+  loop(map);
+  return uit;
+}
+
+/**
+ * Wat beter kan maar de controle niet laat falen. Zonder de app te starten: namen in een melding in de code (icoon,
+ * kleur, geluid) die BolleOS niet kent, en een melding in de code zonder het recht meldingen:sturen.
+ * Met --contract kijkt vergelijk() ook naar het echte blok (lengtes, regels, melding).
+ */
+export function waarschuwingenVoor(map) {
+  const pid = basename(resolve(map));
+  let m;
+  try { m = leesManifest(map); } catch { return []; }
+  if (!m || m.soort === "accessoire") return [];
+  const namen = leesNamen();
+  const r = new Set(m.rechten ?? []);
+  const w = [];
+  let melding = null;
+  const lijst = { icoon: namen.iconen, kleur: namen.kleuren, geluid: namen.geluiden };
+  for (const f of bronBestanden(map)) {
+    const regels = readFileSync(f, "utf8").split("\n");
+    regels.forEach((regel, i) => {
+      const t = regel.trim();
+      if (/^(#|\/\/|\*|\/\*)/.test(t)) return;                      /* commentaar */
+      for (const [, veld, naam] of t.matchAll(/["']?\b(icoon|kleur|geluid)\b["']?\s*:\s*["']([^"'\n]*)["']/g)) {
+        const plek = `${relative(map, f)}:${i + 1}`;
+        melding ??= plek;
+        if (veld === "kleur" && /^#[0-9A-Fa-f]{6}$/.test(naam)) continue;
+        if (!lijst[veld].includes(naam)) w.push(`${pid}: ${plek}: ${veld} '${naam}' kent BolleOS niet (zie schema/bolleos.json); de broker laat die melding vallen`);
+      }
+    });
+  }
+  if (melding && !r.has("meldingen:sturen")) w.push(`${pid}: ${melding}: de code lijkt een melding te sturen, maar het recht meldingen:sturen ontbreekt; de broker laat hem vallen`);
+  for (const b of m.blokken ?? []) {
+    if (b.soort === "melding" && !r.has("meldingen:sturen")) w.push(`${pid}: blok ${b.id} is een melding, maar het recht meldingen:sturen ontbreekt`);
+  }
+  return w;
+}
+
 // ---------------------------------------------------------------- contract
 
-/** Vergelijkt tools/list en de blokken met het manifest, met een plugin die al draait op `poort`. */
-async function vergelijk(pid, m, poort) {
+/**
+ * Vergelijkt tools/list en de blokken met het manifest, met een app die al draait op `poort`. Wat aan de inhoud van
+ * een blok beter kan (lengtes, regels, melding) komt in `letOp`; dat laat de controle niet falen.
+ */
+async function vergelijk(pid, m, poort, letOp = []) {
+  const rechten = new Set(m.rechten ?? []);
   const { json } = await postJson(`http://127.0.0.1:${poort}/mcp`, { jsonrpc: "2.0", id: 1, method: "tools/list" }, 5000);
   const namen = (json?.result?.tools ?? []).map((t) => t.name).sort();
   const verwacht = (m.tools ?? []).map((t) => t.naam).sort();
@@ -143,7 +201,7 @@ async function vergelijk(pid, m, poort) {
         { context: { installatie: "ins_test", instellingen: {}, aanroep_token: "x" } }, 5000);
       if (!j || typeof j !== "object" || Array.isArray(j) || (j.regels !== undefined && !Array.isArray(j.regels))) {
         f.push(`${pid}: blok ${b.id} geeft geen geldig blok`);
-      }
+      } else for (const x of blokProblemen(j, rechten)) letOp.push(`${pid}: blok ${b.id}: ${x}`);
     } catch (e) { f.push(`${pid}: blok ${b.id}: ${e.message}`); }
   }
   return f;
@@ -168,7 +226,7 @@ async function dockerBereikbaar() {
   return dockerKan;
 }
 
-async function contractDocker(map, pid, m) {
+async function contractDocker(map, pid, m, letOp) {
   const img = `openbolle-test/${pid}`;
   const bouw = await docker(["build", "-q", "-t", img, map]);
   if (bouw.code !== 0) return [`${pid}: docker build mislukte: ${bouw.fout.split("\n").slice(-3).join(" ")}`];
@@ -179,7 +237,7 @@ async function contractDocker(map, pid, m) {
   try {
     const poort = (await docker(["port", cid, "8080"], { timeoutMs: 15_000 })).uit.split("\n")[0].split(":").pop();
     if (!(await wachtOpGezond(poort, 15_000))) return [`${pid}: /gezond antwoordt niet`];
-    return await vergelijk(pid, m, poort);
+    return await vergelijk(pid, m, poort, letOp);
   } catch (e) {
     return [`${pid}: ${e.message}`];
   } finally {
@@ -187,14 +245,14 @@ async function contractDocker(map, pid, m) {
   }
 }
 
-async function contractLokaal(map, pid, m) {
+async function contractLokaal(map, pid, m, letOp) {
   const poort = await vrijePoort();
   let kind;
   try {
     kind = await startPlugin(map, m, { poort, uitvoer: "stil", log: () => {} });
     const leeft = () => kind.exitCode === null && kind.signalCode === null;
-    if (!(await wachtOpGezond(poort, 120_000, leeft))) return [`${pid}: /gezond antwoordt niet${leeft() ? "" : " (de plugin stopte meteen)"}`];
-    return await vergelijk(pid, m, poort);
+    if (!(await wachtOpGezond(poort, 120_000, leeft))) return [`${pid}: /gezond antwoordt niet${leeft() ? "" : " (de app stopte meteen)"}`];
+    return await vergelijk(pid, m, poort, letOp);
   } catch (e) {
     return [`${pid}: ${e.message}`];
   } finally {
@@ -205,7 +263,7 @@ async function contractLokaal(map, pid, m) {
 // ---------------------------------------------------------------- opdracht
 
 function standaardMappen() {
-  if (existsSync("plugin.yaml")) return ["."];
+  if (heeftManifest(".")) return ["."];
   if (existsSync("plugins") && statSync("plugins").isDirectory()) {
     return readdirSync("plugins").sort().map((d) => join("plugins", d)).filter((d) => statSync(d).isDirectory());
   }
@@ -220,26 +278,31 @@ export async function controleer(args) {
   const mappen = args.filter((a) => !a.startsWith("-"));
   const lijst = mappen.length ? mappen : standaardMappen();
   if (!lijst?.length) {
-    console.error("Geen plugin gevonden: hier staat geen plugin.yaml en geen map plugins/. Geef een map op, bijvoorbeeld: controleer mijn-plugin");
+    console.error(`Geen app gevonden: hier staat geen ${MANIFEST} en geen map plugins/. Geef een map op, bijvoorbeeld: controleer mijn-app`);
     return 2;
   }
   let metDocker = false;
   if (doeContract && !lokaal) {
     metDocker = await dockerBereikbaar();
-    if (!metDocker) console.log("Docker is niet bereikbaar: voor het contract start ik de plugin lokaal (zonder container). De controle bij een pull request gebruikt wel Docker.");
+    if (!metDocker) console.log("Docker is niet bereikbaar: voor het contract start ik de app lokaal (zonder container). De controle bij een pull request gebruikt wel Docker.");
   }
-  const alle = [];
+  const alle = [], letOp = [];
   for (const d of lijst) {
     const pid = basename(resolve(d));
     let f = foutenVoor(d);
     const m0 = f.length ? null : leesManifest(d);
+    if (!f.length) letOp.push(...waarschuwingenVoor(d));
     if (!f.length && doeContract && m0.soort !== "accessoire") {
       const m = m0;
-      f = metDocker ? await contractDocker(d, pid, m) : await contractLokaal(d, pid, m);
+      f = metDocker ? await contractDocker(d, pid, m, letOp) : await contractLokaal(d, pid, m, letOp);
     }
     console.log((f.length ? "FOUT  " : "goed  ") + pid);
     alle.push(...f);
   }
   for (const x of alle) console.log("  - " + x);
+  if (letOp.length) {
+    console.log(`Let op (geen fout: de controle slaagt wel)${doeContract ? "" : ". Met --contract kijk ik ook naar wat je blokken echt teruggeven"}:`);
+    for (const x of letOp) console.log("  - " + x);
+  }
   return alle.length ? 1 : 0;
 }

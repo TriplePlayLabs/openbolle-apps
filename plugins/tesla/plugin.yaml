@@ -4,7 +4,7 @@
 manifest: 1
 id: tesla
 naam: Tesla
-versie: 1.0.2
+versie: 1.1.0
 auteur:
   naam: openBolle
   email: plugins@openbolle.nl
@@ -14,9 +14,11 @@ licentie: MIT
 beschrijving:
   kort: Accu, bereik en laden van je Tesla
   lang: >
-    Zie hoe vol je Tesla is, hoe ver je nog komt, of hij laadt en of hij op slot staat. Vraag het aan Bolle of zet de
-    tegel op je beginscherm. Je gebruikt je eigen app bij Tesla (gratis tegoed van Tesla, zie de uitleg); openBolle
-    betaalt niets en ziet je wachtwoord nooit. Een slapende Tesla wordt alleen wakker gemaakt als je daarom vraagt.
+    Zie hoe vol je Tesla is, hoe ver je nog komt, of hij laadt en of hij op slot staat. Vraag het aan Bolle, open de
+    app op Bolle of zie de accu op je beginscherm. Bolle meldt het als je Tesla klaar is met laden, of niet op slot
+    staat terwijl er niemand bij is. Je gebruikt je eigen app bij Tesla (gratis tegoed van Tesla, zie de uitleg);
+    openBolle betaalt niets en ziet je wachtwoord nooit. Een slapende Tesla wordt alleen wakker gemaakt als je daarom
+    vraagt.
 categorie: auto
 pictogram: auto
 logo: logo.png
@@ -40,6 +42,7 @@ runtime:
 rechten:
   - spraak:tools
   - blokken:tonen
+  - meldingen:sturen        # uit zichzelf: klaar met laden, of niet op slot terwijl er niemand bij is
   - netwerk:uitgaand
   - opslag:klein
 
@@ -92,7 +95,7 @@ privacy:
   doel: De stand van je eigen Tesla tonen en op je vragen antwoorden (accu, bereik, laden, slot, temperatuur).
   gegevens:
     - Toegang tot je Tesla (token), versleuteld bij de broker van openBolle; je eigen Client ID en Secret, ook versleuteld
-    - De laatst bekende stand van je auto (accu, bereik, laden, slot, temperatuur, kilometerstand) en een teller van de aanvragen deze maand
+    - De laatst bekende stand van je auto (accu, bereik, laden, slot, of er iemand in de auto is, temperatuur, kilometerstand) en een teller van de aanvragen deze maand
     - Niet je locatie
   bewaartermijn: Tot je de plugin verwijdert; dan wordt alles gewist.
   derden:

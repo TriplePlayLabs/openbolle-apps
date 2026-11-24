@@ -1,4 +1,4 @@
-# Sjabloon: kopieer deze map naar plugins/<jouw-id>/ en pas alles aan. Zie README.md.
+# Sjabloon: een app. Kopieer deze map naar plugins/<jouw-id>/ en pas alles aan. Zie README.md.
 manifest: 1
 id: mijnplugin-ts              # gelijk aan de mapnaam, kleine letters, verandert nooit
 naam: Mijn plugin              # max 16 tekens (past op het ronde scherm)
@@ -30,10 +30,17 @@ runtime:
 rechten:
   - spraak:tools
   - blokken:tonen               # voor het blok hieronder; zonder blokken kan dit weg
+  - meldingen:sturen            # alleen voor de melding (bij een antwoord of uit het blok); anders weghalen
+instellingen:
+  - sleutel: proefmelding       # alleen voor het sjabloon: haal dit weg als je de melding niet meer wilt proberen
+    type: schakelaar
+    label: Proefmelding
+    uitleg: Laat het blok een melding uit zichzelf geven, om te zien hoe Bolle die toont.
+    standaard: false
 tools:
   - naam: hallo
     beschrijving: >
-      Zegt hallo terug. Alleen gebruiken als de gebruiker vraagt om de voorbeeldplugin te testen.
+      Zegt hallo terug. Alleen gebruiken als de gebruiker vraagt om de voorbeeldapp te testen.
     parameters:
       type: object
       properties:
@@ -47,6 +54,7 @@ blokken:
     pictogram: ster
     verversen_s: 300
     rijden: volledig
+    hoofdscherm: true           # dit blok toont Bolle (het hoofdblok; zonder hoofdscherm: het eerste blok)
 privacy:
   doel: Voorbeeld.
   gegevens:

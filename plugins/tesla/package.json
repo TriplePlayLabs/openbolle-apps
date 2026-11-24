@@ -11,7 +11,8 @@
     "bouw": "tsc",
     "start": "node dist/plugin.js",
     "dev": "tsc && node dist/plugin.js",
-    "kopie": "node controleer-kopie.mjs"
+    "kopie": "node controleer-kopie.mjs",
+    "test": "tsc && node --test test/tegel.test.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
