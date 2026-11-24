@@ -85,11 +85,17 @@ def vertel_over(ctx, a):
 TOOLS = {"in_de_buurt": in_de_buurt, "vertel_over": vertel_over}
 
 def blok(ctx, bid):
-    """Een lijst (geen waarde, geen meter): Bolle toont tot vijf regels, allemaal even groot. Vier plekken en de bron."""
+    """Het scherm op Bolle (BolleOS 1.2): kaarten, zoals het nieuws. Eén plek per kaart (vegen voor de volgende), met
+    de afstand, een korte omschrijving en de bron. De regels leest de assistent voor (en een oudere Bolle toont ze)."""
+    def een(titel, tekst=None):
+        return {"soort": "kaarten", "titel": "In de buurt", "kaarten": [{"titel": titel, **({"tekst": tekst} if tekst else {})}]}
     try: ps = buurt(ctx, 5, 4)
-    except LookupError: return {"titel": "In de buurt", "waarde": "", "regels": ["Geen GPS: plek onbekend"]}
-    if not ps: return {"titel": "In de buurt", "waarde": "", "regels": ["Niets bekends binnen 5 km", "Bron: Wikipedia"]}
-    return {"titel": "In de buurt", "waarde": "", "regels": [f"{p['title']} · {km(p['afstand'])}" for p in ps] + ["Bron: Wikipedia"]}
+    except LookupError: return {**een("Plek onbekend", "Bolle heeft nog geen GPS"), "waarde": "", "regels": ["Geen GPS: plek onbekend"]}
+    if not ps: return {**een("Niets bekends binnen 5 km", "Bron: Wikipedia"), "waarde": "", "regels": ["Niets bekends binnen 5 km", "Bron: Wikipedia"]}
+    kaarten = [{"titel": p["title"][:60], "tekst": (km(p["afstand"]) + (f" · {p['description']}" if p.get("description") else ""))[:70],
+                "bron": "Wikipedia"} for p in ps]
+    return {"soort": "kaarten", "titel": "In de buurt", "waarde": "", "kaarten": kaarten,
+            "regels": [f"{p['title']} · {km(p['afstand'])}" for p in ps] + ["Bron: Wikipedia"]}
 
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass                      # geen plekken of vragen in de log

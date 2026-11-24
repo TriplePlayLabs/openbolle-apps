@@ -19,17 +19,29 @@ shows it as the app's page.
 
 ## On Bolle
 
-The app's screen shows the battery large with a ring around the edge, and below it the range, charging and the lock:
+Since 1.2.0 the app has two screens in Tesla red (BolleOS 1.2): the battery large with a ring and the range under it,
+and two buttons. The voice assistant reads the lines (range, charging, lock, temperature, mileage, time of the status):
 
 ```json
-{"titel": "Tesla", "waarde": "52%", "meter": 52,
+{"blok": "accu", "kleur": "#E31937",
+ "titel": "Tesla", "waarde": "52%", "meter": 52,
  "regels": ["266 km bereik", "Laadt 11 kW, vol om 17:30", "Op slot", "Binnen 20 °C, buiten 8 °C",
-            "Kilometerstand 43.740 km", "Stand van 15:55"]}
+            "Kilometerstand 43.740 km", "Stand van 15:55"],
+ "schermen": [
+   {"soort": "waarde", "titel": "Tesla", "waarde": "52%", "meter": 52, "regel": "266 km bereik"},
+   {"soort": "knoppen", "titel": "Tesla", "knoppen": [{"tekst": "Ververs", "actie": "ververs", "pictogram": "klok"},
+                                                    {"tekst": "Wekken", "actie": "wekken", "pictogram": "auto"}]}]}
 ```
 
-The home screen shows *Tesla 52%*. Bolle shows three lines; the voice assistant reads all six. When the car is asleep
-the third line says so (*Slaapt, stand van 09:09*). Not connected yet: no value, and the lines say
-*Koppel eerst: Menu > Apps*.
+- **Ververs** asks Tesla for the status now (one request from your monthly allowance) and shows *Accu 52%, 266 km*.
+- **Wekken** wakes a sleeping car (a few cents of your Tesla credit) and shows *Tesla wordt wakker*.
+
+That is all the buttons do: the app only has read access at Tesla (`vehicle_device_data`), so no lock, climate or
+charging commands. Taps need the right `vragen:stellen` and never work while driving.
+
+The home screen shows *Tesla 52%*. When the car is asleep the line under the value says so (*Slaapt · 266 km*). Not
+connected yet: a card says *Nog niet gekoppeld*. An older Bolle (BolleOS 1.1) shows the value, the ring and three
+lines.
 
 **Alerts by themselves** (right `meldingen:sturen`): the block carries a `melding` while one of these is going on, and
 the platform passes it to Bolle once:

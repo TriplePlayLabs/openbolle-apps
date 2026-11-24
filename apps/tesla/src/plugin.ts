@@ -9,8 +9,8 @@
  *     * een teller per maand stopt bij MAAND_MAX aanvragen, ruim binnen het gratis tegoed.
  * - Tesla geeft afstanden in mijlen; Bolle toont kilometers.
  */
-import { broker, BrokerFout, maakPlugin, type Argumenten, type Blok, type Context } from "./openbolle.js";
-import { klaarSinds, tegel, wanneer, zin, type Stand } from "./tegel.js";
+import { broker, BrokerFout, kaarten, maakPlugin, schermen, type Actie, type Argumenten, type Blok, type Context } from "./openbolle.js";
+import { KLEUR, KNOPPEN, klaarSinds, tegel, wanneer, zin, type Stand } from "./tegel.js";
 
 const API = process.env.TESLA_API ?? "https://fleet-api.prd.eu.vn.cloud.tesla.com";   // TESLA_API alleen om lokaal te testen
 const MIJL = 1.609344;
@@ -190,8 +190,31 @@ async function accu(ctx: Context): Promise<Blok> {
   try {
     return tegel(await haal(ctx));
   } catch (e) {
-    return { titel: "Tesla", waarde: "", regels: foutRegels(e) };   // geen waarde: Bolle toont dan een lijst
+    const r = foutRegels(e);
+    return { ...schermen("Tesla", [kaarten("Tesla", [{ titel: r[0]!, ...(r[1] ? { tekst: r[1] } : {}) }]), KNOPPEN], { blok: "accu", kleur: KLEUR }),
+      waarde: "", regels: r };
   }
 }
 
-maakPlugin({ tools: { status }, blokken: { accu } });
+/**
+ * Een tik op Bolle (recht vragen:stellen; nooit tijdens het rijden, dat weigert de broker al). Alleen wat deze app
+ * echt kan met zijn leesrechten bij Tesla: nu kijken, of een slapende auto wekken. Antwoord: hooguit 40 tekens.
+ */
+async function actie(ctx: Context, a: Actie): Promise<string> {
+  try {
+    if (a.actie === "ververs") {
+      const s = await haal(ctx, { vers: true });
+      if (s.slaapt) return s.accu !== undefined ? `Slaapt, laatst ${s.accu}%` : "De auto slaapt";
+      return s.accu !== undefined ? `Accu ${s.accu}%` + (s.bereikKm !== undefined ? `, ${s.bereikKm} km` : "") : "Bijgewerkt";
+    }
+    if (a.actie === "wekken") {
+      const s = await haal(ctx, { wakker: true });
+      return s.wordtWakker ? "Tesla wordt wakker" : "Tesla is al wakker";
+    }
+    return "Dat kan deze app niet";
+  } catch (e) {
+    return foutRegels(e)[0]!;
+  }
+}
+
+maakPlugin({ tools: { status }, blokken: { accu }, actie });

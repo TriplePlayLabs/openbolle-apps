@@ -11,16 +11,35 @@ The user manual (Dutch) is in [handleiding.md](handleiding.md); the openBolle si
 
 ## On Bolle
 
-The app's screen shows the temperature at home large (from the thermostat), and first what needs attention:
+Since 1.2.0 the app has up to four screens (BolleOS 1.2):
+
+1. **A question** when a garage door is open: *Garage staat open. Dicht doen?* "Dicht" closes it.
+2. **A list** of your favourite devices in the Homey app (without favourites: your lights and sockets), up to six.
+   Lights and sockets get a switch; locks, the garage door and sensors show their state.
+3. **Buttons** for your favourite flows (two to four); without favourite flows, your moods if you have two to four.
+4. **The temperature** at home large (from the thermostat); without a thermostat the number of lights on
+   (*2 lampen*). This is also the value on the home screen.
 
 ```json
-{"titel": "Homey van Sam", "waarde": "20,5°",
- "regels": ["Achterdeur: niet op slot", "Garage: open", "2 lampen aan", "Verwarming op 21°"]}
+{"titel": "Homey van Sam", "waarde": "20,5°", "blok": "huis",
+ "regels": ["Achterdeur: niet op slot", "Garage: open", "2 lampen aan", "Verwarming op 21°"],
+ "schermen": [
+   {"soort": "vraag", "titel": "Garage", "vraag": {"tekst": "Garage staat open. Dicht doen?", "uitleg": "Garagedeur",
+                                                  "ja": "Dicht", "nee": "Laat", "actie": "g-3f2a9c"}},
+   {"soort": "lijst", "titel": "Thuis", "rijen": [{"tekst": "Plafond", "pictogram": "lamp", "aan": true, "actie": "s-81bd04"},
+                                                {"tekst": "Voordeur", "pictogram": "slot", "waarde": "op slot"}]},
+   {"soort": "knoppen", "titel": "Sferen", "knoppen": [{"tekst": "Avond", "pictogram": "lamp", "actie": "m-c7e1"},
+                                                      {"tekst": "Ochtend", "pictogram": "lamp", "actie": "m-a210"}]},
+   {"soort": "waarde", "titel": "Homey van Sam", "waarde": "20,5°", "regel": "Verwarming op 21°"}]}
 ```
 
-Without a thermostat the value is the number of lights on (*2 lampen*); with nothing to show large, the screen is a
-list. The title is your Homey's name, cut to 16 characters. Not connected yet: no value, and the lines say
-*Koppel eerst: Menu > Apps*.
+A tap does exactly what the tools do (`bedien`, `beveiliging`, `flow_starten`, `sfeer`) and needs the right
+`vragen:stellen`; it never works while driving. The voice assistant reads the lines, the most urgent first. The title
+is your Homey's name, cut to 16 characters. Not connected yet: a card says *Nog niet gekoppeld*. An older Bolle
+(BolleOS 1.1) shows the value and the lines.
+
+The favourites come from your Homey account (`users/user/me`). If Athom does not give them to the app, it uses your
+lights and sockets and your moods.
 
 **Alert by itself** (right `meldingen:sturen`, new in 1.1.0): while a device reports `alarm_fire`, `alarm_smoke`,
 `alarm_co`, `alarm_heat` or `alarm_water`, the block carries a `melding` (the most serious first, e.g.

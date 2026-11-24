@@ -8,7 +8,9 @@ Inloggen doet de broker (OAuth, QR-code op Bolle). Per aanroep:
 Internet loopt via de uitgang van het platform (HTTPS_PROXY), alleen naar de hosts in app.yaml.
 
 POST /mcp         tools/list | tools/call
-POST /blok/huis   het scherm op Bolle (met een melding uit zichzelf als er een alarm afgaat)
+POST /blok/huis   het scherm op Bolle (BolleOS 1.2): je favoriete apparaten als lijst met schakelaars, een vraag als
+                  de garagedeur open staat, je favoriete flows (of je sferen) als knoppen (en een melding uit zichzelf bij een alarm)
+POST /actie       een tik op Bolle (recht vragen:stellen): een schakelaar, de vraag, een flow of een sfeer
 GET  /gezond
 """
 import json, os, re, threading, time, unicodedata, urllib.error, urllib.parse, urllib.request
@@ -198,30 +200,151 @@ def alarmen(devs):
     """[(capability, titel, apparaat)] van de alarmen die nu afgaan, het ernstigste eerst."""
     return [(cap, titel, d) for cap, titel in ALARMEN for d in sorted(devs, key=lambda d: d.get("id") or "") if caps(d).get(cap) is True]
 
+# ---------------------------------------------------------------- het scherm op Bolle (blok v2) en de acties
+PICTO = {"light": "lamp", "socket": "stekker", "thermostat": "thermometer", "heater": "thermometer", "lock": "slot",
+         "garagedoor": "garage", "fan": "instellingen", "tv": "info", "speaker": "muziek", "sensor": "info"}
+
+def kort_id(d):
+    """Een kort stuk van het apparaat- of flow-id voor in een actie (a-z, 0-9: hooguit 32 tekens met het voorvoegsel)."""
+    return re.sub(r"[^a-z0-9]", "", str(d.get("id") or "").lower())[:12]
+
+def kort_tekst(t, n):
+    t = str(t or "")
+    return t if len(t) <= n else t[:n - 1] + "…"
+
+_gebruiker_cache = {}   # installatie -> (tijd, properties van de ingelogde gebruiker: favoriete apparaten en flows)
+_flow_cache = {}        # installatie -> (tijd, [(flow, soort)])
+
+def favorieten(ctx):
+    """De favoriete apparaten en flows van de gebruiker in de Homey-app (users/user/me). Geeft ([], []) als de Homey
+    ze niet geeft: dan kiezen we zelf (lampen en stekkers)."""
+    iid = ctx.get("installatie")
+    t = _gebruiker_cache.get(iid)
+    if not t or time.time() - t[0] > 600:
+        try: pr = (homey(ctx, "/users/user/me") or {}).get("properties") or {}
+        except Exception: pr = {}
+        t = _gebruiker_cache[iid] = (time.time(), pr)
+    pr = t[1]
+    lijst = lambda x: [str(i) for i in x if isinstance(i, str)] if isinstance(x, list) else []
+    return lijst(pr.get("favoriteDevices")), lijst(pr.get("favoriteFlows"))
+
+def flows_kort(ctx):
+    iid = ctx.get("installatie")
+    t = _flow_cache.get(iid)
+    if not t or time.time() - t[0] > 600: t = _flow_cache[iid] = (time.time(), flows(ctx))
+    return t[1]
+
+_mood_cache = {}        # installatie -> (tijd, [sfeer])
+
+def moods_kort(ctx):
+    iid = ctx.get("installatie")
+    t = _mood_cache.get(iid)
+    if not t or time.time() - t[0] > 600:
+        t = _mood_cache[iid] = (time.time(), sorted((homey(ctx, "/moods/mood") or {}).values(), key=lambda m: m.get("name") or ""))
+    return t[1]
+
+def rij(d):
+    """Een rij in de lijst: een schakelaar voor wat aan of uit kan (geen beveiliging), anders de stand om te lezen."""
+    c = caps(d)
+    r = {"tekst": kort_tekst(d["name"], 24), "pictogram": PICTO.get(d.get("class"), "ster")}
+    if "onoff" in c and d.get("class") not in BEVEILIGING:     # naast een schakelaar is plek voor 10 tekens
+        r.update(tekst=kort_tekst(d["name"], 10), aan=bool(c["onoff"]), actie=f"s-{kort_id(d)}")
+    elif c.get("measure_temperature") is not None: r["waarde"] = f"{c['measure_temperature']:.1f}°".replace(".", ",")
+    elif "locked" in c: r["waarde"] = "op slot" if c["locked"] else "open"
+    elif "garagedoor_closed" in c: r["waarde"] = "dicht" if c["garagedoor_closed"] else "open"
+    elif c.get("alarm_contact") is not None: r["waarde"] = "open" if c["alarm_contact"] else "dicht"
+    return r
+
 def blok(ctx, bid):
-    """Het scherm: de temperatuur in huis groot (of hoeveel lampen er aan zijn), daaronder eerst wat aandacht vraagt.
+    """Het scherm op Bolle. Tot vier schermen:
+      vraag    als een garagedeur open staat: "Garage staat open. Dicht doen?" (alleen als je stilstaat, zoals de tool)
+      lijst    je favoriete apparaten uit de Homey-app (zonder favorieten: lampen en stekkers), aan/uit met een schakelaar
+      knoppen  je favoriete flows (twee tot vier), anders je sferen (als het er twee tot vier zijn); een tik start hem
+      waarde   de temperatuur in huis (of hoeveel lampen er aan zijn); die staat ook op het beginscherm
+    De regels leest de assistent voor; een oudere Bolle (BolleOS 1.1) toont titel, waarde en regels.
     Gaat er een alarm af (rook, brand, koolmonoxide, hitte, water), dan ook een melding uit zichzelf."""
     try: devs = lees(ctx, 30)
-    except NietGekoppeld: return {"titel": "Huis", "waarde": "", "regels": ["Nog niet gekoppeld", "Koppel eerst: Menu > Apps"]}
+    except NietGekoppeld:
+        return {"titel": "Huis", "waarde": "", "regels": ["Nog niet gekoppeld", "Koppel eerst: Menu > Apps"],
+                "soort": "kaarten", "kaarten": [{"titel": "Nog niet gekoppeld", "tekst": "Koppel eerst: Menu > Apps > Homey"}]}
     aan = [d for d in devs if d.get("class") == "light" and caps(d).get("onoff")]
     thermo = next((d for d in devs if d.get("class") == "thermostat" and caps(d).get("measure_temperature") is not None), None)
     temp = caps(thermo)["measure_temperature"] if thermo else None
     doel = caps(thermo).get("target_temperature") if thermo else None
     al = alarmen(devs)
+    open_ = [d for d in devs if caps(d).get("garagedoor_closed") is False]
     regels = [f"{d['name']}: alarm" for _, _, d in al][:2]
     regels += [f"{d['name']}: niet op slot" for d in devs if caps(d).get("locked") is False]
-    regels += [f"{d['name']}: open" for d in devs if caps(d).get("garagedoor_closed") is False]
+    regels += [f"{d['name']}: open" for d in open_]
     regels.append(f"{len(aan)} {'lamp' if len(aan) == 1 else 'lampen'} aan" if aan else "Alle lampen uit")
     if doel is not None: regels.append(f"Verwarming op {doel:g}°".replace(".", ","))
     if temp is not None: waarde = f"{temp:.1f}°".replace(".", ",")
     elif aan: waarde = f"{len(aan)} {'lamp' if len(aan) == 1 else 'lampen'}"
-    else: waarde = ""                                  # niets om groot te tonen: Bolle toont dan een lijst
+    else: waarde = ""
     naam = sessies.get(ctx.get("installatie"), (0, 0, "Huis"))[2]
-    uit = {"titel": naam[:16], "waarde": waarde, "regels": regels[:6]}
+    uit = {"titel": naam[:16], "waarde": waarde, "regels": regels[:6], "blok": "huis"}
+
+    try: fav_d, fav_f = favorieten(ctx)
+    except Exception: fav_d, fav_f = [], []
+    per_id = {d.get("id"): d for d in devs}
+    gekozen = [per_id[i] for i in fav_d if i in per_id] or \
+              sorted((d for d in devs if d.get("class") in ("light", "socket") and "onoff" in caps(d)), key=lambda d: (d["_kamer"], d["name"]))
+    schermen = []
+    if open_:
+        g = open_[0]
+        schermen.append({"soort": "vraag", "titel": "Garage", "vraag": {"tekst": kort_tekst(f"{g['name']} staat open. Dicht doen?", 60),
+                         "uitleg": kort_tekst(g["_kamer"] or "Garagedeur", 60), "ja": "Dicht", "nee": "Laat", "actie": f"g-{kort_id(g)}"}})
+    if gekozen: schermen.append({"soort": "lijst", "titel": "Thuis", "rijen": [rij(d) for d in gekozen[:6]]})
+    if fav_f:
+        try: fl = {f["id"]: (f, soort) for f, soort in flows_kort(ctx)}
+        except Exception: fl = {}
+        kn = [{"tekst": kort_tekst(fl[i][0]["name"], 10), "pictogram": "ster", "actie": f"f-{kort_id(fl[i][0])}"} for i in fav_f if i in fl][:4]
+        if len(kn) >= 2: schermen.append({"soort": "knoppen", "titel": "Flows", "knoppen": kn})
+    if not any(x["soort"] == "knoppen" for x in schermen):         # geen favoriete flows: de sferen (twee tot vier)
+        try: ms = moods_kort(ctx)
+        except Exception: ms = []
+        if 2 <= len(ms) <= 4:
+            schermen.append({"soort": "knoppen", "titel": "Sferen", "knoppen":
+                             [{"tekst": kort_tekst(m["name"], 10), "pictogram": "lamp", "actie": f"m-{kort_id(m)}"} for m in ms]})
+    if waarde: schermen.append({"soort": "waarde", "titel": naam[:16], "waarde": waarde,
+                                "regel": regels[-1] if regels and len(regels[-1]) <= 24 else ""})
+    if schermen: uit["schermen"] = schermen[:4]
     if al:
         cap, titel, d = al[0]
         uit["melding"] = {"id": f"{cap}-{d.get('id') or d['name']}"[:64], "titel": titel, "icoon": "warn", "kleur": "gevaar", "geluid": "SFX_MSG"}
     return uit
+
+def actie(ctx, a):
+    """Een tik op Bolle (nooit tijdens het rijden: dat weigert de broker al). Alleen wat de tools ook doen:
+      s-<id> aan/uit  een lamp of stekker aan of uit (zoals bedien)
+      g-<id> ja/nee   de garagedeur dicht (zoals beveiliging; de vraag op het scherm is de bevestiging)
+      f-<id> tik      een flow starten (zoals flow_starten)
+      m-<id> tik      een sfeer aanzetten (zoals sfeer)
+    Geeft wat Bolle groot laat zien (hooguit 40 tekens)."""
+    soort, _, kid = (a.get("actie") or "").partition("-")
+    antw = a.get("antwoord")
+    if soort == "m":
+        m = next((m for m in (homey(ctx, "/moods/mood") or {}).values() if kort_id(m) == kid), None)
+        if not m: return "Die sfeer vind ik niet meer"
+        homey(ctx, f"/moods/mood/{m['id']}/set", "POST", {})
+        return kort_tekst(f"Sfeer {m['name']} aan", 40)
+    if soort == "f":
+        f = next(((f, s) for f, s in flows(ctx) if kort_id(f) == kid), None)
+        if not f: return "Die flow vind ik niet meer"
+        homey(ctx, f"/flow/{f[1]}/{f[0]['id']}/trigger", "POST", {})
+        return kort_tekst(f"{f[0]['name']} gestart", 40)
+    d = next((d for d in lees(ctx) if kort_id(d) == kid), None)
+    if not d: return "Dat apparaat vind ik niet meer"
+    if soort == "s" and antw in ("aan", "uit") and "onoff" in caps(d) and d.get("class") not in BEVEILIGING:
+        homey(ctx, f"/devices/device/{d['id']}/capability/onoff", "PUT", {"value": antw == "aan"})
+        _lees_cache.pop(ctx.get("installatie"), None)
+        return kort_tekst(f"{d['name']} {antw}", 40)
+    if soort == "g" and "garagedoor_closed" in caps(d):
+        if antw != "ja": return kort_tekst(f"{d['name']} blijft open", 40)
+        homey(ctx, f"/devices/device/{d['id']}/capability/garagedoor_closed", "PUT", {"value": True})
+        _lees_cache.pop(ctx.get("installatie"), None)
+        return kort_tekst(f"{d['name']} gaat dicht", 40)
+    return "Dat kan hier niet"
 
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -236,7 +359,13 @@ class H(BaseHTTPRequestHandler):
         ctx = rq.get("context") or {}
         if self.path.startswith("/blok/"):
             try: return self.send(200, blok(ctx, self.path[6:]))
-            except Exception as e: return self.send(200, {"titel": "Huis", "waarde": "", "regels": ["Homey nu niet bereikbaar", f"({type(e).__name__})"]})
+            except Exception as e: return self.send(200, {"titel": "Huis", "waarde": "", "regels": ["Homey nu niet bereikbaar", f"({type(e).__name__})"],
+                                                          "soort": "kaarten", "kaarten": [{"titel": "Homey nu niet bereikbaar", "tekst": type(e).__name__}]})
+        if self.path == "/actie":
+            try: tekst = actie(ctx, {k: str(rq.get(k) or "") for k in ("blok", "actie", "antwoord")})
+            except NietGekoppeld: tekst = "Homey is nog niet gekoppeld"
+            except Exception: tekst = "De Homey weigerde het"
+            return self.send(200, {"tekst": tekst})
         if self.path != "/mcp": return self.send(404, {})
         rid, p = rq.get("id"), rq.get("params") or {}
         if rq.get("method") == "tools/list":

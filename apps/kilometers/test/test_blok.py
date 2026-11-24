@@ -19,6 +19,7 @@ class Blok(unittest.TestCase):
         self.assertEqual(b["waarde"], "")
         self.assertNotIn("meter", b)
         self.assertEqual(b["regels"], [f"Nog geen ritten in {self.mnd}", "Zeg: noteer een zakelijke rit,", "kilometerstand ..."])
+        self.assertEqual(b["kaarten"], [{"titel": f"Nog geen ritten in {self.mnd}", "tekst": "Zeg: noteer een zakelijke rit, kilometerstand ..."}])
 
     def test_zakelijk_deze_maand_groot(self):
         b = self.blok({"ritten": [["2026-11-24", "z", 45230, 45318, 88, "Utrecht"]], "maanden": {self.maand: [1412, 88, 9, 3]}})
@@ -28,6 +29,9 @@ class Blok(unittest.TestCase):
         self.assertTrue(b["titel"].startswith("Zakelijk "))
         self.assertEqual(b["regels"][:2], ["Privé 88 km", f"12 ritten in {self.mnd}"])
         self.assertLessEqual(len(b["regels"]), 6)
+        s, = b["schermen"]                       # het scherm op Bolle: het getal groot, km eronder, het aantal ritten
+        self.assertEqual((s["soort"], s["waarde"], s["eenheid"], s["regel"]), ("waarde", "1.412", "km", "12 ritten"))
+        self.assertLessEqual(len(s["waarde"]), 8)
 
     def test_rit_loopt_bovenaan(self):
         b = self.blok({"loopt": {"t": int(time.time()), "s": "z", "b": 45230, "d": ""}, "maanden": {self.maand: [10, 0, 1, 0]}})

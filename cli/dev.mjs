@@ -6,7 +6,7 @@ import { Apparaat, startBroker } from "./broker.mjs";
 import { foutenVoor, waarschuwingenVoor } from "./controleer.mjs";
 import { antwoordVoorBolle, appVoorBolle, blokVoorBolle, hoofdblok } from "./bolle-usb.mjs";
 import { openBolle, png, zoekPoort } from "./usb-node.mjs";
-import { AANROEP, MANIFEST, PAKKET, blokProblemen, controleerMelding, leesManifest, manifestNaam, postJson, startApp, vrijePoort, wachtOpGezond } from "./gedeeld.mjs";
+import { AANROEP, MANIFEST, PAKKET, actieProblemen, blokProblemen, controleerMelding, leesManifest, manifestNaam, postJson, startApp, vrijePoort, wachtOpGezond } from "./gedeeld.mjs";
 
 const WEB_POORT = 4660;
 
@@ -172,7 +172,7 @@ export async function dev(args) {
     if (tekst.length > max) notities.push(`Het taalmodel krijgt alleen de eerste ${max} tekens (max_tekens); dit antwoord heeft er ${tekst.length}.`);
     let melding;
     if (json?.result?.melding !== undefined && !json.result.isError) {
-      const k = controleerMelding(json.result.melding, rechten);
+      const k = controleerMelding(json.result.melding, rechten, undefined, { bericht: false });
       if (k.melding) { melding = k.melding; notities.push(`Met melding "${melding.titel}" (icoon ${melding.icoon}${melding.kleur ? `, kleur ${melding.kleur}` : ""}${melding.geluid ? `, geluid ${melding.geluid}` : ", stil"}): Bolle toont hem zodra het antwoord is uitgesproken.`); }
       else notities.push(`De melding vervalt: ${k.reden}.`);
     }
@@ -237,6 +237,45 @@ export async function dev(args) {
   }
 
   /**
+   * Een antwoord van Bolle op een vraag, rij of knop: zoals POST /v1/apps/<id>/actie bij de broker (actie_van_bolle).
+   * body: blok, actie, antwoord (ja|nee|tik|aan|uit) en de staat van de pagina (plek, rijdt, instellingen).
+   * Geeft [http-code, {status, tekst (wat Bolle toont), antwoord (ruw), naar_bolle, melding, melding_naar_bolle, notities}].
+   */
+  async function doeActie(body) {
+    const { ctx, notities, rijdt } = maakContext(body);
+    const a = { blok: String(body.blok ?? ""), actie: String(body.actie ?? ""), antwoord: String(body.antwoord ?? "") };
+    if (rijdt) return [409, { status: 409, fout: "Kan alleen als je stilstaat", tekst: "Kan alleen als je stilstaat",
+      notities: ["De auto rijdt: de broker weigert elk antwoord (409) en Bolle toont \"Kan alleen als je stilstaat\". Op Bolle zelf kun je dan ook niet tikken."] }];
+    if (!rechten.has("vragen:stellen")) return [403, { status: 403, fout: "Dat lukte niet", tekst: "Dat lukte niet",
+      notities: [`De app heeft het recht vragen:stellen niet: de broker weigert het antwoord (403) en Bolle toont "Dat lukte niet". Zet vragen:stellen bij rechten in ${MANIFEST}.`] }];
+    if (!["ja", "nee", "tik", "aan", "uit"].includes(a.antwoord)) return [400, { status: 400, fout: "antwoord: ja, nee, tik, aan of uit", tekst: "Dat lukte niet", notities: [] }];
+    if (!/^[a-z0-9-]{1,32}$/.test(a.actie)) a.actie = "";
+    if (!/^[A-Za-z0-9_-]{1,32}$/.test(a.blok)) a.blok = "";
+    const start = Date.now();
+    let status, json;
+    try {
+      ({ status, json } = await postJson(`http://127.0.0.1:${appPoort}/actie`, { context: ctx, ...a }, Math.max(10_000, (m.runtime?.tijdslimiet_ms ?? 4000) * 3)));
+    } catch (e) { status = 0; json = null; notities.push(`De app antwoordde niet goed op POST /actie: ${e.message}`); }
+    const ms = Date.now() - start;
+    if (status !== 200 || !json || typeof json !== "object" || Array.isArray(json)) {
+      if (status === 404) notities.push("De app heeft geen POST /actie (in de SDK: actie in maakPlugin; in Python: de route /actie).");
+      return [502, { status: 502, fout: "Dat lukte niet", tekst: "Dat lukte niet", antwoord: json, context: ctx, notities, ms }];
+    }
+    for (const n of actieProblemen(json, rechten)) notities.push(n);
+    const limiet = m.runtime?.tijdslimiet_ms ?? 4000;
+    if (ms > limiet) notities.push(`Duurde ${ms} ms; op het platform is de tijdslimiet ${limiet} ms (daarna toont Bolle "Dat lukte niet").`);
+    const { antwoord, melding } = apparaat.actieAntwoord(json);
+    if (melding.reden && !melding.nieuw && melding.melding) notities.push(`Melding "${melding.melding.titel}" is al gestuurd: Bolle krijgt hem niet nog eens.`);
+    else if (melding.reden) notities.push(`De melding vervalt: ${melding.reden}.`);
+    if (bolle && body.op_bolle !== false) {
+      try { if (melding.nieuw) await bolle.usb.stuurJson("melding", melding.melding); } catch (e) { notities.push(`Niet op je Bolle: ${e.message}`); }
+    }
+    if (hoofd) haalBlok(hoofd.id, { meld: false, op_bolle: body.op_bolle }).catch(() => {});   /* Bolle haalt daarna het blok opnieuw */
+    return [200, { status: 200, tekst: antwoord.tekst || "Doorgegeven", naar_bolle: antwoord, antwoord: json,
+      melding: melding.melding ?? undefined, melding_naar_bolle: melding.nieuw, context: ctx, notities, ms }];
+  }
+
+  /**
    * GET /v1/apps en /v1/apps/<id>/blok zoals Bolle ze van de broker krijgt (lat, lon en rijdt in de query). De oude
    * paden /v1/plugins... werken ook, net als op het platform. De sleutel in de lijst blijft "plugins", zoals bij de broker.
    */
@@ -278,6 +317,10 @@ export async function dev(args) {
       bolle = b;
       /* "BLOK <app-id>": het scherm van de app is open (zonder meldingen); "LIJST": de lijst, elke 2 minuten (met melding) */
       b.usb.on("vraag", (v) => { if (hoofd) haalBlok(hoofd.id, { meld: !v.startsWith("BLOK ") }).catch(() => {}); });
+      /* "DEV ACTIE <actie> <antwoord> <blok>": op Bolle getikt (vraag, rij of knop); Bolle zelf toont "Doorgegeven" */
+      b.usb.on("actie", ({ actie, antwoord, blok }) => {
+        doeActie({ actie, antwoord, blok }).then(([, j]) => console.log(`[bolle] actie ${actie || "-"} ${antwoord}: ${j.tekst}`)).catch(() => {});
+      });
       b.usb.on("fout", (e) => { if (bolle === b) { bolleFout = e.message; console.log(`[bolle] ${e.message}`); } });
       const st = await zetOpBolle();
       console.log(`Je Bolle (${poort}, BolleOS ${st.versie}): ${m.naam} staat bovenaan in Menu -> Apps.`);
@@ -334,6 +377,16 @@ export async function dev(args) {
         return stuur(...(await haalBlok(decodeURIComponent(pad.slice("/api/blok/".length)), await leesBody(req))));
       }
       if (req.method === "POST" && pad === "/api/melding/vergeet") { apparaat.vergeet(); return stuur(200, { ok: true }); }
+      if (req.method === "POST" && pad === "/api/actie") { const [, j] = await doeActie(await leesBody(req)); return stuur(200, j); }
+      /* zoals Bolle het de broker vraagt (de simulator op de site): rijdt, lat en lon in de query, echte statuscodes */
+      const actieM = /^\/api\/v1\/(?:apps|plugins)\/([^/]+)\/actie$/.exec(pad);
+      if (req.method === "POST" && actieM) {
+        if (decodeURIComponent(actieM[1]) !== m.id) return stuur(404, { fout: "niet geïnstalleerd" });
+        const q = new URLSearchParams((req.url ?? "").split("?")[1] ?? "");
+        const staat = { ...laatsteStaat, ...(q.has("lat") && q.has("lon") ? { plek: `${q.get("lat")},${q.get("lon")}` } : {}), ...(q.has("rijdt") ? { rijdt: q.get("rijdt") === "1" } : {}) };
+        const [code, j] = await doeActie({ ...(await leesBody(req)), ...staat });
+        return stuur(code, code === 200 ? j.naar_bolle : { fout: j.fout });
+      }
       if (req.method === "GET" && /^\/api\/v1\/(apps|plugins)(\/[^/]+\/blok)?$/.test(pad)) {
         return stuur(...(await apparaatApi(pad, (req.url ?? "").split("?")[1] ?? "")));
       }
@@ -350,6 +403,7 @@ Bolle in de browser: http://127.0.0.1:${webPoort}/
   app      http://127.0.0.1:${appPoort}  (${m.id})${o.bolle ? `\n  bolle    ${bolle ? bolle.poort : "-"}  ${bolleFout || "op je eigen Bolle (debugstand)"}` : ""}
   broker   http://127.0.0.1:${brokerPoort}  (testbroker: opslag in het geheugen, voorbeelddata)
   lijst    http://127.0.0.1:${webPoort}/api/v1/apps  (zoals Bolle hem van de broker krijgt)
+  actie    POST http://127.0.0.1:${webPoort}/api/v1/apps/${m.id}/actie?rijdt=0  {"blok", "actie", "antwoord"}
 Pas je je code aan, start dan opnieuw. Stoppen: Ctrl-C.
 `);
   return new Promise(() => {}); // blijft draaien tot Ctrl-C

@@ -14,7 +14,7 @@
  *     * de auto wordt nooit gewekt (geen /vehiclewakeup): je ziet wat de auto het laatst aan Audi doorgaf.
  */
 import { createHash } from "node:crypto";
-import { broker, BrokerFout, maakPlugin, type Argumenten, type Blok, type Context, type ToolResultaat } from "./openbolle.js";
+import { broker, BrokerFout, kaarten, maakPlugin, waarde, type Argumenten, type Blok, type Context, type ToolResultaat } from "./openbolle.js";
 import * as audi from "./audi.js";
 import { AlleenFouten, klaarSinds, laadbaar, laadTekst, leesAutos, leesPlek, leesStand, meter, tegelMelding, tegelRegels,
   tegelWaarde, vulling, wanneer, zin, type Stand } from "./stand.js";
@@ -299,15 +299,26 @@ function foutRegels(e: unknown): string[] {
   return ["Audi nu niet bereikbaar"];
 }
 
+/**
+ * Het scherm op Bolle (BolleOS 1.2): een waarde-scherm, zoals de snelheid. Groot het percentage (accu of tank) met de
+ * ring, eronder het bereik; de assistent leest de regels (slot, open, laden, kilometerstand). Een oudere Bolle leest
+ * alleen titel, waarde, meter en regels: die staan er ook in. Lukt het niet, dan één kaart met wat er mis is.
+ */
 async function tegel(ctx: Context): Promise<Blok> {
   try {
     const s = await haal(ctx, VERS_TEGEL_S);
     const regels = tegelRegels(s);
     if (s.oudWantFout || s.zuinig) regels[regels.length - 1] += s.oudWantFout ? " (Audi nu niet bereikbaar)" : " (zuinig: bewaarde stand)";
     const m = meter(s), mld = tegelMelding(s);
-    return { titel: "Audi", waarde: tegelWaarde(s), ...(m !== undefined ? { meter: m } : {}), regels, ...(mld ? { melding: mld } : {}) };
+    const onder = regels.find((r) => r.length <= 24) ?? "";
+    if (!tegelWaarde(s) && m === undefined) {                 // niets om groot te tonen: de regels als kaarten
+      return { ...kaarten("Audi", regels.map((t) => ({ titel: t }))), blok: "audi", waarde: "", regels, ...(mld ? { melding: mld } : {}) };
+    }
+    return { ...waarde("Audi", tegelWaarde(s), { blok: "audi", regel: onder, regels, ...(m !== undefined ? { meter: m } : {}) }),
+      ...(mld ? { melding: mld } : {}) };
   } catch (e) {
-    return { titel: "Audi", waarde: "", regels: foutRegels(e) };   // geen waarde: Bolle toont dan een lijst
+    const r = foutRegels(e);
+    return { ...kaarten("Audi", [{ titel: r[0]!, ...(r[1] ? { tekst: r.slice(1).join(" ") } : {}) }], { blok: "audi" }), waarde: "", regels: r };
   }
 }
 

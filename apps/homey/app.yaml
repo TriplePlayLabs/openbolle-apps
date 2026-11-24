@@ -3,7 +3,7 @@
 manifest: 1
 id: homey
 naam: Homey
-versie: 1.1.0
+versie: 1.2.0
 auteur:
   naam: openBolle
   email: plugins@openbolle.nl
@@ -15,7 +15,8 @@ beschrijving:
   lang: >
     Bedien je Homey Pro met je stem: lampen, stekkers en de thermostaat, flows starten en sferen kiezen.
     Een slot, het alarm of de garagedeur alleen na bevestiging en nooit tijdens het rijden. Gaat thuis een rookmelder,
-    koolmonoxide- of watermelder af, dan meldt Bolle het.
+    koolmonoxide- of watermelder af, dan meldt Bolle het. Op het scherm van Bolle (als je stilstaat): je favoriete apparaten aan of uit, je favoriete
+    flows of je sferen starten en een open garagedeur dicht doen.
     Koppelen: installeer de app, kies op Bolle Menu > Apps > Homey > Koppelen en scan de QR-code met je telefoon.
 categorie: slimme-woning
 pictogram: huis
@@ -40,6 +41,7 @@ runtime:
 rechten:
   - spraak:tools
   - blokken:tonen
+  - vragen:stellen          # op het scherm van Bolle: schakelaars, je flows, de garagedeur dicht (nooit tijdens het rijden)
   - meldingen:sturen        # uit zichzelf: een rookmelder, brand-, koolmonoxide-, hitte- of watermelder gaat af
   - netwerk:uitgaand
 
@@ -126,7 +128,7 @@ blokken:
 privacy:
   doel: Je Homey Pro bedienen en de stand van je apparaten tonen.
   gegevens:
-    - Toegang tot je Homey (namen, kamers, stand van apparaten, flows, sferen), via inloggen bij Athom
+    - Toegang tot je Homey (namen, kamers, stand van apparaten, flows, sferen, je favorieten), via inloggen bij Athom
     - Het token staat versleuteld bij openBolle en wordt gewist als je de app verwijdert
   bewaartermijn: Tot je de app verwijdert of de toegang intrekt in je Homey-account.
   derden:

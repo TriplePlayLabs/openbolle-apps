@@ -46,8 +46,9 @@ Bolle ──voice──▶ voice server ──▶ broker ──▶ your app (own
                                      └─callback API─┘  (data, storage; only with the right)
 ```
 
-- Your app is a small HTTP server on port 8080 (`POST /mcp`, `GET /gezond`, and with a block `POST /blok/<id>`), in any
-  language. A block returns `{"titel": "...", "waarde": "short", "meter": 78, "regels": ["...", "..."]}`; see
+- Your app is a small HTTP server on port 8080 (`POST /mcp`, `GET /gezond`, with a block `POST /blok/<id>`, and with
+  the right `vragen:stellen` `POST /actie`), in any language. A block returns one of five kinds of screen, for example
+  `{"soort": "waarde", "titel": "Tesla", "waarde": "78%", "meter": 78, "regel": "312 km bereik"}`; see
   [What Bolle shows](#what-bolle-shows).
 - It runs **stateless** in its own container: read-only disk, no root, fixed memory and time limits, under
   [gVisor](https://gvisor.dev). It cannot reach the internet, other apps or the platform, only the broker.
@@ -57,22 +58,62 @@ Bolle ──voice──▶ voice server ──▶ broker ──▶ your app (own
 
 ## What Bolle shows
 
-An app never draws anything itself. It returns a block, and Bolle draws it in its own style (BolleOS 1.1.7):
+An app never draws anything itself. It returns a block, and Bolle draws it in its own style. Since BolleOS 1.2 a block
+is one of five kinds of screen (`soort`), each a copy of a screen Bolle already has:
+
+| `soort` | Looks like | Fields (limits in characters) |
+|---|---|---|
+| `waarde` | the speed | `waarde` big (8 for a number, else 10), `eenheid` (10) under it, `regel` (24), `meter` and `meter2` (0 to 100) as an outer and inner ring, one `knop` |
+| `kaarten` | the news | `kaarten`: up to 8, one per page (swipe): `titel` (60), `tekst` (70), `bron` (24), one `knop` each |
+| `vraag` | "Nog er?" | `vraag`: `tekst` and `uitleg` (60), `ja` and `nee` (10), `actie` |
+| `lijst` | the menu | `rijen`: up to 6, `tekst` (24, or 10 next to a switch), `waarde` (10), `pictogram`, `aan` (a switch) and `actie` |
+| `knoppen` | Ottie's care screen | `knoppen`: 2 to 4 wedges around the centre, `tekst` (10), `pictogram`, `actie` |
 
 ```json
-{"titel": "Accu", "waarde": "78%", "meter": 78, "regels": ["312 km bereik", "Laadt met 11 kW", "Op slot"],
- "melding": {"id": "laden-klaar-1732451200", "titel": "Klaar met laden", "icoon": "bolt", "kleur": "ok", "geluid": "SFX_MSG"}}
+{"blok": "accu", "kleur": "#E31937",
+ "titel": "Tesla", "waarde": "78%", "meter": 78, "regels": ["312 km bereik", "Laadt met 11 kW", "Op slot"],
+ "schermen": [
+   {"soort": "waarde", "titel": "Tesla", "waarde": "78%", "meter": 78, "regel": "312 km bereik"},
+   {"soort": "knoppen", "titel": "Tesla", "knoppen": [{"tekst": "Ververs", "actie": "ververs", "pictogram": "klok"},
+                                                    {"tekst": "Wekken", "actie": "wekken", "pictogram": "auto"}]}],
+ "melding": {"vorm": "alarm", "id": "laden-klaar-1732451200", "titel": "Tesla klaar met laden", "icoon": "bolt", "kleur": "ok", "geluid": "SFX_MSG"}}
 ```
 
-- **The app's own screen**: the logo at the top, `titel` small (up to 16 characters), `waarde` big in the middle (about
-  10 characters), `meter` (0 to 100, optional) as a 270° ring along the edge, and up to 3 `regels`, one line each. The
-  voice assistant reads up to 6 lines.
-- **A list**: without `waarde` and `meter`, the screen is a list of up to 5 lines.
-- **The home screen**: the `waarde` takes turns with the temperature under the clock as "*name* *waarde*".
-- **An alert by itself**: `melding` in the block (rights `blokken:tonen` and `meldingen:sturen`). Bolle fetches the
-  blocks every 2 minutes, also while driving; the platform passes each alert (per `id`, otherwise per `titel`) on once.
-- **Menu → Apps** on Bolle is for managing only: Open, Connect, Remove.
-- Only the main block reaches Bolle: the one with `hoofdscherm: true`, otherwise the first.
+- **One screen or several**: put the fields of one kind at the top level, or up to 4 screens in `schermen` (swipe
+  between them). `blok`, `kleur`, `regels` and `melding` belong to the block, not to a screen.
+- **Your colour**: `kleur` (`#RRGGBB`) colours the ring, the yes half, the buttons, the switches, the dots and the
+  confirmation. Without it Bolle uses its own orange.
+- **Without `soort`** Bolle guesses: a `vraag`, then `knoppen`, `rijen`, `kaarten`, then a `waarde` or `meter`;
+  otherwise the `regels` become cards. A screen without content (no cards, no value) is skipped.
+- **Pictograms** are names from `$defs.pictogram` in [schema/app.schema.json](schema/app.schema.json) (`lamp`,
+  `slot`, `bliksem`, ...). An `actie` is `a-z`, `0-9` and `-`, up to 32 characters.
+- **The voice assistant** reads up to 6 `regels`; they are not on the screen.
+- **The home screen**: the `waarde` takes turns with the temperature under the clock as "*name* *waarde*". With
+  `schermen` and no top-level `waarde`, the platform takes it from the first `waarde` screen.
+- **Older Bolles** (BolleOS 1.1) only read `titel`, `waarde`, `meter` and `regels` (up to 3 lines under the value, or a
+  list of 5 without a value). Keep those at the top level as well if you want them to show something.
+- **Menu → Apps** on Bolle is for managing only: Open, Connect, Remove. Only the main block reaches Bolle: the one
+  with `hoofdscherm: true`, otherwise the first.
+
+### Taps: `POST /actie`
+
+A button, a switch or an answer to a question reaches your app (right `vragen:stellen`) as
+`POST /actie` with `{"blok": "accu", "actie": "wekken", "antwoord": "ja" | "nee" | "tik" | "aan" | "uit", "context": {...}}`.
+Answer with `{"tekst": "Tesla wordt wakker"}` (up to 40 characters, Bolle shows it big for a moment) and optionally a
+`melding`. Never while driving: the platform refuses that itself (Bolle shows "Kan alleen als je stilstaat"). Only offer
+what your app can really do.
+
+### Alerts
+
+`melding` in the block (rights `blokken:tonen` and `meldingen:sturen`) is an alert by itself: Bolle fetches the blocks
+every 2 minutes, also while driving, and the platform passes each alert (per `id`, otherwise per `titel`) on once.
+There are two forms:
+
+- `"vorm": "alarm"` (the default), like a speed camera: `titel` (27 bytes), `icoon` (a BolleOS icon or a pictogram
+  name), `geluid`, and `kleur` only one of `info`, `ok`, `gevaar`, `ernstig`, `agenda`, `telefoon`. Any other colour
+  and the platform drops the alert. A tool's alert is always an alarm.
+- `"vorm": "bericht"`, like a WhatsApp message: a bar at the bottom with your app's name and `titel` (23 bytes), a
+  `tekst` (70), an own `kleur` (`#RRGGBB`); afterwards it is in Berichten.
 
 The templates show all of this; see [sjabloon/mijnapp](sjabloon/mijnapp/README.md).
 
@@ -89,12 +130,14 @@ npx github:jolynstudios/openbolle-apps controleer   # schema and rules
 ```
 
 - `nieuw <id>` creates the folder `./<id>/` from the template (`sjabloon/mijnapp` or `sjabloon/mijnapp-ts`) and
-  sets `id` and `naam` in the manifest. The template's block has a short value, a meter, lines, and (with the setting
-  `proefmelding` on) an alert by itself.
+  sets `id` and `naam` in the manifest. The template's block is a `waarde` screen with a ring and a button that
+  answers on `POST /actie`, and (with the setting `proefmelding` on) an alert by itself.
 - `dev [folder]` starts your app with a test broker (storage in memory, sample data from `tools/voorbeelddata.json`)
   and a page, *Bolle in the browser*: call your tools with JSON arguments and see the answer and `isError`. For the
-  block it shows what Bolle shows: the round screen (or the list), the line on the home screen, the row in Menu → Apps,
-  what the assistant reads, and the alert, with whether the platform sends it now or already did. The test broker
+  block it shows what Bolle shows: every screen of every kind (swipe with the dots), the line on the home screen, the
+  row in Menu → Apps, what the assistant reads, and the alert or message, with whether the platform sends it now or
+  already did. Tap a button, a switch or an answer and `dev` calls your `POST /actie` as the platform would (refused
+  while driving or without `vragen:stellen`) and shows the answer. The test broker
   does what the real one does: it shortens the block, applies `rijden` while driving, sends an alert from the main
   block once per `id`, and checks the rights. `GET /api/v1/apps` on the dev server returns the list item as Bolle
   gets it (the old `/api/v1/plugins` works too). Choose the location, whether the car is driving, and the settings;
@@ -118,8 +161,9 @@ npx github:jolynstudios/openbolle-apps controleer   # schema and rules
   about icon, colour or sound names in an alert that BolleOS does not know, and about an alert without the right
   `meldingen:sturen`. With `--contract` it also starts the app (in Docker, or locally without Docker or with
   `--lokaal`), compares `tools/list` and the blocks with the manifest, and warns about what each block returns: a
-  `waarde` or `titel` that is too long, more than 3 lines with a value (5 in a list), a meter outside 0 to 100, or an
-  alert the broker would drop.
+  field over its limit (see the table above), an unknown `soort` or pictogram, a bad `actie`, too many cards, rows,
+  buttons or screens, a meter outside 0 to 100, buttons or switches without the right `vragen:stellen`, or an alert
+  the broker would drop.
 
 Your app listens on port 8080, or on the port in `POORT` (which `dev` uses). The templates already do.
 
@@ -146,7 +190,8 @@ python3 tools/controleer.py --contract apps/<your-id>   # with Docker
 |---|---|
 | `spraak:tools` | offer voice tools to the assistant |
 | `blokken:tonen` | a block: the app's own screen (or a list) and the line on the home screen |
-| `meldingen:sturen` | show an alert with one of BolleOS's sounds: a tool returns `melding` with its answer, or the block carries one by itself (`titel`, `icoon`, `kleur`, `geluid`, and in a block `id`; the names are in `schema/bolleos.json`) |
+| `meldingen:sturen` | show an alert with one of BolleOS's sounds: a tool returns `melding` with its answer, or the block carries one by itself (an alarm or a message, see [Alerts](#alerts); the names are in `schema/bolleos.json`) |
+| `vragen:stellen` | ask you something on Bolle's screen and pass your answer on to the app: buttons, switches and yes/no questions reach `POST /actie` (never while driving) |
 | `opslag:klein` | remember a few KB per installation (`runtime.opslag_kb`) |
 | `rit:status` | know *whether* the car is driving (no speed, no location) |
 | `locatie:afgerond` | location to about 1 km, only during a question |
@@ -164,10 +209,10 @@ while driving.
 | App | What it does | Rights |
 |---|---|---|
 | [audi](apps/audi) | Range, fuel or battery, lock, doors and windows, charging and parking spot of your Audi, via myAudi (unofficial, read-only, TypeScript) | voice, tile, alerts, storage, internet (Audi) |
-| [homey](apps/homey) | Control your home from the car: lights, sockets, thermostat, flows (sign-in through OAuth) | voice, tile, internet (Athom) |
+| [homey](apps/homey) | Control your home from the car: lights, sockets, thermostat, flows; your favourite devices as switches on the screen (sign-in through OAuth) | voice, tile, alerts, questions, internet (Athom) |
 | [kilometers](apps/kilometers) | Log business and private trips by voice, with totals per month and year: the Python example of storage | voice, tile, storage |
 | [reisgids](apps/reisgids) | What is there to see here, with a short story (Wikipedia): the example of a free service on the internet | voice, tile, location (1 km), internet (Wikipedia) |
-| [tesla](apps/tesla) | Battery, range and charging of your Tesla, with your own app at Tesla (TypeScript) | voice, tile, storage, internet (Tesla) |
+| [tesla](apps/tesla) | Battery, range and charging of your Tesla, with your own app at Tesla (TypeScript) | voice, tile, alerts, storage, questions, internet (Tesla) |
 
 ## Accessory apps
 

@@ -39,13 +39,17 @@ Hosts: `group.identity.vwgroup.io` (sign-in, token refresh), `emea.bff.cariad.di
 
 ## On Bolle
 
+Since 1.2.0 the screen is a `waarde` screen (BolleOS 1.2), like the speed: the percentage large with a ring, the range
+under it. The voice assistant reads the lines:
+
 ```json
-{"titel": "Audi", "waarde": "69%", "meter": 69,
+{"soort": "waarde", "blok": "audi", "titel": "Audi", "waarde": "69%", "meter": 69, "regel": "300 km bereik",
  "regels": ["300 km bereik", "Op slot, alles dicht", "Laadt 11 kW, vol om 10:44", "Kilometerstand 43.740 km",
             "Stand van 09:09"]}
 ```
 
-The home screen shows *Audi 69%*. Bolle shows three lines, the voice assistant reads all six. A plug-in hybrid shows
+The home screen shows *Audi 69%*. An older Bolle (BolleOS 1.1) shows three lines under the value. The app has no
+buttons: it only reads. A plug-in hybrid shows
 the tank as the value and *Accu 92% (48 km elektrisch)* as the second line; with no percentage the range is the value
 (*412 km*). Not set up yet: no value, and the lines say what to fill in.
 

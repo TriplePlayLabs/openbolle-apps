@@ -245,27 +245,40 @@ def fouttekst(e):
 def km_punt(km): return f"{round(km):,}".replace(",", ".") + " km"   # 1.234 km
 
 def blok_kilometers(ctx):
-    """Het scherm: de zakelijke km van deze maand groot (ook op het beginscherm: "Kilometers 412 km"), daaronder een
-    lopende rit, privé en het aantal ritten. Nog geen ritten deze maand: geen waarde, dan toont Bolle een lijst."""
+    """Het scherm op Bolle (BolleOS 1.2): een waarde-scherm, zoals de snelheid. Groot de zakelijke km van deze maand
+    met "km" eronder en het aantal ritten. Op het beginscherm "Kilometers 1.412 km" (de waarde van het blok zelf).
+    Nog geen ritten deze maand: een kaart met wat je kunt zeggen. De regels leest de assistent voor (lopende rit,
+    privé, ritten, dit jaar); een oudere Bolle toont ze ook."""
+    def kaart(titel, tekst=None):
+        return {"soort": "kaarten", "kaarten": [{"titel": titel, **({"tekst": tekst} if tekst else {})}]}
     try: d = lees(ctx)
-    except BrokerFout: return {"titel": "Kilometers", "waarde": "", "regels": ["Ritten nu niet te lezen", "Probeer het zo opnieuw"]}
+    except BrokerFout:
+        return {"titel": "Kilometers", "waarde": "", "regels": ["Ritten nu niet te lezen", "Probeer het zo opnieuw"],
+                **kaart("Ritten nu niet te lezen", "Probeer het zo opnieuw")}
     nu = ams()
     mnd = MAANDEN[nu.month - 1]
     t = d["maanden"].get(maand_van(nu), [0, 0, 0, 0])
     jaar = [x for m, x in d["maanden"].items() if m.startswith(f"{nu.year:04d}-")]
     jz, jp = sum(x[0] for x in jaar), sum(x[1] for x in jaar)
     l = d.get("loopt")
-    regels = [f"{rit(l['s'])[0].upper()}{rit(l['s'])[1:]} sinds {wanneer(l['t'])}"] if l else []
+    loopt = f"{rit(l['s'])[0].upper()}{rit(l['s'])[1:]} sinds {wanneer(l['t'])}" if l else None
+    regels = [loopt] if loopt else []
     n = t[2] + t[3]
     if not n:
         regels.append(f"Nog geen ritten in {mnd}")
         if jz or jp: regels += [f"Dit jaar {km_punt(jz)} zakelijk", f"Dit jaar {km_punt(jp)} privé"]
         if not d["ritten"] and not l: regels += ["Zeg: noteer een zakelijke rit,", "kilometerstand ..."]
-        return {"titel": "Kilometers", "waarde": "", "regels": regels[:5]}
+        k = kaart(loopt or f"Nog geen ritten in {mnd}",
+                  f"Dit jaar {km_punt(jz)} zakelijk, {km_punt(jp)} privé" if jz or jp
+                  else None if l else "Zeg: noteer een zakelijke rit, kilometerstand ...")
+        return {"titel": "Kilometers", "waarde": "", "regels": regels[:5], **k}
     regels += [f"Privé {km_punt(t[1])}", f"{n} {'rit' if n == 1 else 'ritten'} in {mnd}",
                f"Dit jaar {km_punt(jz)} zakelijk", f"Dit jaar {km_punt(jp)} privé"]
     titel = f"Zakelijk {mnd}" if len(f"Zakelijk {mnd}") <= 16 else f"Zakelijk {mnd[:3]}."
-    return {"titel": titel, "waarde": km_punt(t[0]), "regels": regels[:6]}
+    # het scherm: het getal zonder "km" (dat staat er klein onder); het blok zelf houdt "1.412 km" voor het beginscherm
+    scherm = {"soort": "waarde", "titel": titel, "waarde": km_punt(t[0])[:-3], "eenheid": "km",
+              "regel": f"{n} {'rit' if n == 1 else 'ritten'}"}
+    return {"titel": titel, "waarde": km_punt(t[0]), "regels": regels[:6], "blok": "kilometers", "schermen": [scherm]}
 
 BLOKKEN = {"kilometers": blok_kilometers}
 

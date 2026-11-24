@@ -8,8 +8,10 @@ Vraag bijvoorbeeld: *"Doe de lampen in de woonkamer aan"*, *"Zet de verwarming o
 
 ## Wat je ziet
 
-- **De app op Bolle:** de temperatuur in huis groot in het midden (zonder thermostaat: hoeveel lampen er aan zijn).
-  Daaronder eerst wat aandacht vraagt, zoals een slot dat open is of de garagedeur, en dan de lampen en de verwarming.
+- **De app op Bolle:** veeg door hooguit vier schermen. Staat de garagedeur open, dan vraagt Bolle eerst of hij dicht
+  moet. Dan je favoriete apparaten uit de Homey-app (zonder favorieten: je lampen en stekkers), met een schakelaar om
+  ze aan of uit te zetten. Dan je favoriete flows als knoppen (of je sferen). En de temperatuur in huis groot in het
+  midden (zonder thermostaat: hoeveel lampen er aan zijn). Schakelen en knoppen werken alleen als je stilstaat.
 - **Op het beginscherm:** om de beurt met de temperatuur onder de klok, bijvoorbeeld *Homey 20,5°*.
 - **Alarm thuis:** gaat er een rookmelder, brandmelder, koolmonoxidemelder, hittemelder of watermelder af, dan meldt
   Bolle dat uit zichzelf. Dat kan een paar minuten duren; het is geen vervanging van een echt alarmsysteem.

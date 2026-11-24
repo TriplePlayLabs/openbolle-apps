@@ -38,6 +38,10 @@ export class BolleUsb {
     r = r.replace(/\r$/, "");
     if (r.startsWith("SHOT:")) return this.#shotRegel(r);
     if (r.startsWith("DEV VRAAG ")) { this.log("bolle", r); this.op.vraag?.(r.slice(10)); return; }
+    if (r.startsWith("DEV ACTIE ")) {                 // op Bolle getikt: "DEV ACTIE <actie|-> <antwoord> <blok|->"
+      const [actie, antwoord, blok] = r.slice(10).split(" ").map((x) => (x === "-" ? "" : x));
+      this.log("bolle", r); this.op.actie?.({ actie, antwoord, blok }); return;
+    }
     if (r === "DEV UIT") { this.plugin = null; this.log("bolle", r); this.op.uit?.(); return; }
     const m = /^DEV debug=(\d) plugin=(\S+)/.exec(r);
     if (m) { this.debug = m[1] === "1"; this.plugin = m[2] === "-" ? null : m[2]; }
@@ -128,9 +132,18 @@ export function appVoorBolle(m) {
 
 /** Een blok zoals dev het teruggeeft ({titel, waarde, regels, meter}) in de maten van Bolle. */
 export function blokVoorBolle(b) {
-  const uit = { titel: kort(b.titel, 27), waarde: kort(b.waarde, 27), regels: (b.regels ?? []).slice(0, 6).map((r) => kort(r, 123)) };
-  if (Number.isFinite(b.meter)) uit.meter = Math.max(0, Math.min(100, Math.round(b.meter)));
-  while (new TextEncoder().encode(JSON.stringify(uit)).length > MAX_JSON && uit.regels.length) uit.regels.pop();
+  /* b is al ingekort zoals de broker dat doet (Apparaat.blok); hier alleen nog de grenzen van één bericht naar Bolle */
+  const uit = JSON.parse(JSON.stringify(b ?? {}));
+  uit.titel = kort(uit.titel, 27); uit.waarde = kort(uit.waarde, 27);
+  uit.regels = (uit.regels ?? []).slice(0, 6).map((r) => kort(r, 123));
+  if (Number.isFinite(uit.meter)) uit.meter = Math.max(0, Math.min(100, Math.round(uit.meter)));
+  delete uit.melding;
+  const groot = () => new TextEncoder().encode(JSON.stringify(uit)).length > MAX_JSON;
+  /* te groot voor één bericht: eerst wat de assistent leest, dan kaarten van achteren, dan schermen van achteren */
+  while (groot() && uit.regels.length) uit.regels.pop();
+  const kaartLijsten = () => [uit, ...(uit.schermen ?? [])].filter((s) => (s.kaarten?.length ?? 0) > 1);
+  while (groot() && kaartLijsten().length) kaartLijsten().at(-1).kaarten.pop();
+  while (groot() && (uit.schermen?.length ?? 0) > 1) uit.schermen.pop();
   return uit;
 }
 

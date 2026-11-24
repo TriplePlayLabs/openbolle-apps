@@ -2,10 +2,23 @@
  * De stand van een Tesla als tekst en als scherm op Bolle. Alleen rekenen en tekst, geen netwerk: zo is dit te testen
  * (zie test/). plugin.ts haalt de stand op bij Tesla.
  *
- * Het scherm van Bolle: de accu groot in het midden met een ring, en daaronder hooguit drie regels (de assistent leest
- * er zes). De waarde staat ook op het beginscherm als "Tesla 52%", dus alleen de accu, geen statuswoord.
+ * Het scherm van Bolle (BolleOS 1.2) heeft twee schermen, in de kleur van Tesla:
+ *   1. waarde : de accu groot met een ring, het bereik eronder (zoals de snelheid);
+ *   2. knoppen: Ververs (nu bij Tesla kijken) en Wekken (een slapende auto wakker maken). Meer kan deze app niet: hij
+ *      heeft alleen leesrechten bij Tesla (vehicle_device_data), dus geen slot, klimaat of laden.
+ * De assistent leest de regels (tot zes). De waarde staat ook op het beginscherm als "Tesla 52%", dus alleen de accu.
+ * Een oudere Bolle (BolleOS 1.1) leest alleen titel, waarde, meter en regels; die staan er ook in.
  */
-import type { Blok, BlokMelding } from "./openbolle.js";
+import { alarm, kaarten, knoppen, waarde, type Blok, type BlokMelding, type Scherm } from "./openbolle.js";
+
+/** De eigen kleur van de app: de ring, de knoppen en de bevestiging. */
+export const KLEUR = "#E31937";
+
+/** Wat deze app echt kan na een tik op Bolle (zie actie in plugin.ts). */
+export const KNOPPEN: Scherm = knoppen("Tesla", [
+  { tekst: "Ververs", actie: "ververs", pictogram: "klok" },
+  { tekst: "Wekken", actie: "wekken", pictogram: "auto" },
+]);
 
 export interface Stand {
   tijd: number;                      // ms sinds 1970: wanneer de gegevens bij de auto zijn opgehaald
@@ -104,21 +117,21 @@ export function klaarSinds(vorige: Stand | null | undefined, nieuw: Stand, nu = 
  */
 export function melding(s: Stand, nu = Date.now()): BlokMelding | undefined {
   if (s.opSlot === false && s.aanwezig === false && s.tijd && nu - s.tijd < OUD_VOOR_MELDING) {
-    return { id: "niet-op-slot", titel: "Tesla niet op slot", icoon: "car", kleur: "gevaar", geluid: "SFX_MSG" };
+    return alarm("Tesla niet op slot", "car", { kleur: "gevaar", geluid: "SFX_MSG", id: "niet-op-slot" });
   }
   if (s.laden === "Complete" && s.klaarSinds && nu - s.klaarSinds < KLAAR_MELDING) {
-    return { id: `laden-klaar-${Math.floor(s.klaarSinds / 1000)}`, titel: "Tesla klaar met laden", icoon: "bolt", kleur: "ok", geluid: "SFX_MSG" };
+    return alarm("Tesla klaar met laden", "bolt", { kleur: "ok", geluid: "SFX_MSG", id: `laden-klaar-${Math.floor(s.klaarSinds / 1000)}` });
   }
   return undefined;
 }
 
-/** Het scherm: de accu groot met de ring, dan bereik, laden en slot; de assistent leest ook temperatuur en stand. */
+/** Het scherm: de accu groot met de ring en het bereik, en de knoppen; de assistent leest ook laden, slot, temperatuur. */
 export function tegel(s: Stand, nu = Date.now()): Blok {
   if (s.accu === undefined) {
-    return {
-      titel: "Tesla", waarde: "",
-      regels: s.slaapt ? ["De auto slaapt", "Nog geen stand bekend", "Vraag Bolle om hem te wekken"] : ["Nog geen stand bekend"],
-    };
+    const regels = s.slaapt ? ["De auto slaapt", "Nog geen stand bekend", "Vraag Bolle om hem te wekken"] : ["Nog geen stand bekend"];
+    const kaart = s.slaapt ? { titel: "De auto slaapt", tekst: "Nog geen stand bekend. Wekken kost een paar cent tegoed." }
+      : { titel: "Nog geen stand bekend", tekst: "Tik op Ververs om bij Tesla te kijken" };
+    return { titel: "Tesla", waarde: "", regels, blok: "accu", kleur: KLEUR, schermen: [kaarten("Tesla", [kaart]), KNOPPEN] };
   }
   const bereik = s.bereikKm !== undefined ? `${s.bereikKm} km bereik` : undefined;
   const laden = laadRegel(s, nu);
@@ -126,10 +139,16 @@ export function tegel(s: Stand, nu = Date.now()): Blok {
   const temp = s.binnen === undefined ? undefined
     : `Binnen ${Math.round(s.binnen)} °C` + (s.buiten !== undefined ? `, buiten ${Math.round(s.buiten)} °C` : "");
   const km = s.km !== undefined ? `Kilometerstand ${s.km.toLocaleString("nl-NL")} km` : undefined;
-  // Slaapt hij, dan is dit de laatst bekende stand: dat hoort in beeld (de derde regel), het laden mag dan lager.
+  // Slaapt hij, dan is dit de laatst bekende stand: dat hoort vooraan (de assistent leest het), het laden mag dan lager.
   const regels = (s.slaapt
     ? [bereik, slot, `Slaapt, stand van ${wanneer(s.tijd, nu)}`, laden, temp, km]
     : [bereik, laden, slot, temp, km, `Stand van ${wanneer(s.tijd, nu)}`]).filter((x): x is string => !!x);
   const m = melding(s, nu);
-  return { titel: "Tesla", waarde: `${s.accu}%`, meter: s.accu, regels: regels.slice(0, 6), ...(m ? { melding: m } : {}) };
+  const w = `${s.accu}%`;
+  const accu = waarde("Tesla", w, { meter: s.accu, regel: s.slaapt ? "Slaapt" + (bereik ? ` · ${s.bereikKm} km` : "") : bereik ?? laden ?? "" });
+  return {
+    titel: "Tesla", waarde: w, meter: s.accu, regels: regels.slice(0, 6),   // ook voor een oudere Bolle en het beginscherm
+    blok: "accu", kleur: KLEUR, schermen: [accu, KNOPPEN],
+    ...(m ? { melding: m } : {}),
+  };
 }

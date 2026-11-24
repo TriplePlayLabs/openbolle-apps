@@ -31,6 +31,7 @@ rechten:
   - spraak:tools
   - blokken:tonen               # voor het blok hieronder; zonder blokken kan dit weg
   - meldingen:sturen            # alleen voor de melding (bij een antwoord of uit het blok); anders weghalen
+  - vragen:stellen              # voor de knop op het scherm (POST /actie); zonder knoppen, vragen of rijen met een actie kan dit weg
 instellingen:
   - sleutel: proefmelding       # alleen voor het sjabloon: haal dit weg als je de melding niet meer wilt proberen
     type: schakelaar

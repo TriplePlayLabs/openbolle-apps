@@ -8,12 +8,91 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { hoofdblok } from "./bolle-usb.mjs";
-import { PAKKET, controleerMelding, leesNamen } from "./gedeeld.mjs";
+import { ACTIE, PAKKET, SOORTEN, controleerMelding, kortTekst as kort, leesNamen, leesSchema } from "./gedeeld.mjs";
 
 export { hoofdblok };
 
 const tekens = (s, n) => Array.from(String(s)).slice(0, n).join("");          /* Python: str(x)[:n] */
 const pyRound = (x) => { const r = Math.round(x); return Math.abs(x % 1) === 0.5 && r % 2 ? r - 1 : r; };   /* round() van Python */
+
+/* ---- blok v2, zoals blok_v2() en scherm_v2() in broker.py: alleen de velden van BolleOS, ingekort ---- */
+const HEX = /^#[0-9A-Fa-f]{6}$/, BLOK_ID = /^[A-Za-z0-9_-]{1,32}$/;
+let picto;
+const pictoVan = (x) => ((picto ??= new Set(leesSchema().$defs?.pictogram?.enum ?? [])).has(x) ? x : null);
+const meterVan = (x) => (typeof x === "number" && Number.isFinite(x) && x >= 0 && x <= 100 ? pyRound(x) : null);
+const actieVan = (x) => (typeof x === "string" && ACTIE.test(x) ? x : null);
+const lijstVan = (x) => (Array.isArray(x) ? x : []);
+const isObj = (x) => Boolean(x) && typeof x === "object" && !Array.isArray(x);
+
+function knopVan(x, n, nb) {
+  if (!isObj(x)) return null;
+  const t = kort(x.tekst, n, nb), a = actieVan(x.actie);
+  if (!t || !a) return null;
+  return { tekst: t, actie: a, ...(pictoVan(x.pictogram) ? { pictogram: x.pictogram } : {}) };
+}
+
+function schermV2(j) {
+  const uit = {};
+  if (SOORTEN.includes(j.soort)) uit.soort = j.soort;
+  for (const [k, n, nb] of [["eenheid", 10, 11], ["regel", 24, 51]]) if (kort(j[k], n, nb)) uit[k] = kort(j[k], n, nb);
+  if (meterVan(j.meter2) !== null) uit.meter2 = meterVan(j.meter2);
+  const kaarten = [];
+  for (const x of lijstVan(j.kaarten)) {
+    if (kaarten.length >= 8) break;
+    if (!isObj(x) || !kort(x.titel, 60, 63)) continue;
+    const k = { titel: kort(x.titel, 60, 63) };
+    for (const [f, n, nb] of [["tekst", 70, 75], ["bron", 24, 27]]) if (kort(x[f], n, nb)) k[f] = kort(x[f], n, nb);
+    if (knopVan(x.knop, 14, 15)) k.knop = knopVan(x.knop, 14, 15);
+    kaarten.push(k);
+  }
+  if (kaarten.length) uit.kaarten = kaarten;
+  const v = j.vraag;
+  if (isObj(v) && kort(v.tekst, 60, 71)) {
+    const vr = { tekst: kort(v.tekst, 60, 71) };
+    for (const [f, n, nb] of [["uitleg", 60, 63], ["ja", 10, 15], ["nee", 10, 15]]) if (kort(v[f], n, nb)) vr[f] = kort(v[f], n, nb);
+    if (actieVan(v.actie)) vr.actie = v.actie;
+    uit.vraag = vr;
+  }
+  const rijen = [];
+  for (const x of lijstVan(j.rijen)) {
+    if (rijen.length >= 6) break;
+    if (!isObj(x) || !kort(x.tekst, 24, 27)) continue;
+    const r = { tekst: kort(x.tekst, 24, 27) };
+    if (kort(x.waarde, 10, 11)) r.waarde = kort(x.waarde, 10, 11);
+    if (pictoVan(x.pictogram)) r.pictogram = x.pictogram;
+    if (typeof x.aan === "boolean") r.aan = x.aan;
+    if (actieVan(x.actie)) r.actie = x.actie;
+    rijen.push(r);
+  }
+  if (rijen.length) uit.rijen = rijen;
+  if (knopVan(j.knop, 14, 15)) uit.knop = knopVan(j.knop, 14, 15);
+  const knoppen = lijstVan(j.knoppen).map((x) => knopVan(x, 10, 15)).filter(Boolean).slice(0, 4);
+  if (knoppen.length >= 2) uit.knoppen = knoppen;
+  return uit;
+}
+
+/** blok_v2(): de velden van blok v2 naast de oude; v1 (titel, waarde, meter) krijgt die van het eerste waarde-scherm. */
+export function blokV2(j, v1) {
+  const uit = schermV2(j);
+  if (typeof j.blok === "string" && BLOK_ID.test(j.blok)) uit.blok = j.blok;
+  if (typeof j.kleur === "string" && HEX.test(j.kleur)) uit.kleur = j.kleur.toUpperCase();
+  const schermen = [];
+  for (const x of lijstVan(j.schermen)) {
+    if (schermen.length >= 4) break;
+    if (!isObj(x)) continue;
+    const s = schermV2(x);
+    if (kort(x.titel, 24, 27)) s.titel = kort(x.titel, 24, 27);
+    if (kort(x.waarde, 24, 27)) s.waarde = kort(x.waarde, 24, 27);
+    if (meterVan(x.meter) !== null) s.meter = meterVan(x.meter);
+    schermen.push(s);
+  }
+  if (schermen.length) {
+    uit.schermen = schermen;
+    const w = schermen.find((s) => s.soort === "waarde" && (s.waarde || "meter" in s)) ?? schermen.find((s) => s.waarde);
+    if (w && !v1.waarde && !("meter" in v1)) { v1.waarde = w.waarde ?? ""; if ("meter" in w) v1.meter = w.meter; }
+  }
+  return uit;
+}
 
 /**
  * De kant van het apparaat, zoals de echte broker hem doet (bolle/platform/plugins/broker.py: blok_van, blok_melding,
@@ -29,7 +108,29 @@ export class Apparaat {
   }
 
   /** Vergeet welke melding al gestuurd is (alsof de app opnieuw geïnstalleerd is). */
-  vergeet() { this.gezien = null; }
+  vergeet() { this.gezien = null; this.actieGezien = []; }
+
+  /**
+   * actie_van_bolle() en actie_melding(): het antwoord van de app op POST /actie zoals Bolle het krijgt. `j` is het ruwe
+   * antwoord. Geeft { antwoord: {tekst (≤ 40), naam, melding?}, melding: {melding, nieuw, reden} }. Een melding gaat
+   * per id (anders titel) één keer, ook niet als hij al uit het blok kwam.
+   */
+  actieAntwoord(j) {
+    const antwoord = { tekst: kort(j?.tekst, 40, 95), naam: this.m.naam };
+    const x = j && typeof j === "object" ? j.melding : undefined;
+    if (x === undefined || x === null) return { antwoord, melding: { melding: null, nieuw: false } };
+    const k = controleerMelding(x, this.rechten, this.namen);
+    if (!k.melding) return { antwoord, melding: { melding: null, nieuw: false, reden: k.reden } };
+    const sleutel = x.id !== undefined && x.id !== null ? tekens(x.id, 64) : k.melding.titel;
+    this.actieGezien ??= [];
+    if (!sleutel || this.actieGezien.includes(sleutel) || this.gezien === sleutel) {
+      return { antwoord, melding: { melding: k.melding, nieuw: false, reden: "al gestuurd" } };
+    }
+    this.actieGezien = [...this.actieGezien, sleutel].slice(-20);
+    this.gezien = sleutel;
+    antwoord.melding = k.melding;
+    return { antwoord, melding: { melding: k.melding, nieuw: true } };
+  }
 
   /**
    * blok_melding(): de melding uit een vers blok gaat één keer naar Bolle. Sleutel: "id" (hooguit 64 tekens), anders de
@@ -65,8 +166,9 @@ export class Apparaat {
       waarde: tekens(j.waarde || "", 24),
       regels: (Array.isArray(j.regels) ? j.regels : []).map((x) => tekens(x, 120)).slice(0, 6),
     };
-    const mt = j.meter;
-    if (typeof mt === "number" && Number.isFinite(mt) && mt >= 0 && mt <= 100) uit.meter = pyRound(mt);
+    const mt = meterVan(j.meter);
+    if (mt !== null) uit.meter = mt;
+    Object.assign(uit, blokV2(j, uit));
     if (rijdt === true && b.rijden === "eenregel") uit.regels = uit.regels.slice(0, 1);
     let melding = { melding: null, nieuw: false };
     if (meld && vers && b === hoofdblok(this.m)) melding = this.meldingUitBlok(j);

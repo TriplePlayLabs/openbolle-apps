@@ -38,16 +38,30 @@ test("slaapt: de laatst bekende stand, en dat hij slaapt staat in beeld", () => 
   assert.ok(b.regels.length <= 6);
 });
 
-test("nog geen stand: geen waarde (Bolle toont een lijst)", () => {
+test("nog geen stand: geen waarde, een kaart en de knoppen", () => {
   const b = tegel({ tijd: 0, naam: "je Tesla", slaapt: true }, NU);
   assert.equal(b.waarde, "");
   assert.equal(b.meter, undefined);
   assert.deepEqual(b.regels, ["De auto slaapt", "Nog geen stand bekend", "Vraag Bolle om hem te wekken"]);
+  assert.deepEqual(b.schermen.map((s) => s.soort), ["kaarten", "knoppen"]);
+  assert.equal(b.schermen[0].kaarten[0].titel, "De auto slaapt");
+});
+
+test("twee schermen in de kleur van Tesla: de accu en de knoppen die de app echt kan", () => {
+  const b = tegel(wakker, NU);
+  assert.equal(b.kleur, "#E31937");
+  assert.equal(b.blok, "accu");
+  const [accu, kn] = b.schermen;
+  assert.deepEqual([accu.soort, accu.waarde, accu.meter, accu.regel], ["waarde", "52%", 52, "266 km bereik"]);
+  assert.deepEqual(kn.knoppen.map((k) => k.actie), ["ververs", "wekken"]);
+  for (const k of kn.knoppen) assert.ok(k.tekst.length <= 10 && /^[a-z0-9-]{1,32}$/.test(k.actie));
+  assert.ok(accu.regel.length <= 24);
+  assert.equal(tegel({ ...wakker, slaapt: true }, NU).schermen[0].regel, "Slaapt · 266 km");
 });
 
 test("melding: niet op slot terwijl er niemand bij is", () => {
   const s = { ...wakker, opSlot: false, aanwezig: false };
-  assert.deepEqual(tegel(s, NU).melding, { id: "niet-op-slot", titel: "Tesla niet op slot", icoon: "car", kleur: "gevaar", geluid: "SFX_MSG" });
+  assert.deepEqual(tegel(s, NU).melding, { vorm: "alarm", id: "niet-op-slot", titel: "Tesla niet op slot", icoon: "car", kleur: "gevaar", geluid: "SFX_MSG" });
   assert.equal(melding({ ...s, aanwezig: true }, NU), undefined);           // iemand zit erin of staat erbij
   assert.equal(melding({ ...s, aanwezig: undefined }, NU), undefined);      // oude stand zonder dat veld
   assert.equal(melding({ ...s, tijd: NU - 7 * 60 * MIN }, NU), undefined);  // te oud om nog iets te zeggen
@@ -71,7 +85,7 @@ test("meldingen gebruiken alleen namen van BolleOS en een korte titel", async ()
   const { readFileSync } = await import("node:fs");
   const namen = JSON.parse(readFileSync(new URL("../../../schema/bolleos.json", import.meta.url), "utf8"));
   for (const m of [melding({ ...wakker, opSlot: false }, NU), melding({ ...wakker, laden: "Complete", klaarSinds: NU }, NU)]) {
-    assert.ok(namen.iconen.includes(m.icoon) && namen.kleuren.includes(m.kleur) && namen.geluiden.includes(m.geluid));
+    assert.ok(namen.iconen.includes(m.icoon) && ["info", "ok", "gevaar", "ernstig", "agenda", "telefoon"].includes(m.kleur) && namen.geluiden.includes(m.geluid));
     assert.ok(Buffer.byteLength(m.titel) <= 27);
   }
 });

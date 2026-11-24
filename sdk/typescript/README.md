@@ -5,7 +5,8 @@ A small helper for apps in TypeScript: one file, `src/openbolle.ts`, with no dep
 
 - `POST /mcp`: `tools/list` and `tools/call` (JSON-RPC). If a tool throws, the language model gets
   `Dat lukt nu niet (TypeError).` with `isError: true`; never the message or the stack.
-- `POST /blok/<id>`: the content of a tile or list. If that fails, it says `Nu niet op te halen (...)`.
+- `POST /blok/<id>`: the screen of your app (blok v2, BolleOS 1.2). If that fails, it says `Nu niet op te halen (...)`.
+- `POST /actie`: a tap on Bolle (right `vragen:stellen`), handled by `actie` in `maakPlugin`. Without a handler: 404.
 - `GET /gezond`: `{"ok": true}`.
 - Requests larger than 64 KB are refused (413). Nothing is logged.
 
@@ -14,7 +15,7 @@ There is no npm package (yet). The template `sjabloon/mijnapp-ts` has a copy of 
 ## Usage
 
 ```ts
-import { maakPlugin, broker } from "./openbolle.js";
+import { maakPlugin, broker, kaarten } from "./openbolle.js";
 
 maakPlugin({
   tools: {
@@ -27,7 +28,44 @@ maakPlugin({
     },
   },
   blokken: {
-    files: async (ctx) => ({ titel: "Files", waarde: "2 files", regels: ["A2: 4 km", "A12: 2 km"] }),
+    files: async (ctx) => kaarten("Files", [{ titel: "A2: 4 km", tekst: "Tussen Utrecht en Amsterdam", bron: "NDW" }]),
+  },
+});
+```
+
+## Screens
+
+A block is one of five kinds of screen. The helpers build them, with types that carry the limits (see the table in
+the [root README](../../README.md#what-bolle-shows)):
+
+```ts
+import { waarde, kaarten, vraag, lijst, knoppen, schermen } from "./openbolle.js";
+
+waarde("Tesla", "78%", { meter: 78, meter2: 80, regel: "312 km bereik", knop: { tekst: "Ververs", actie: "ververs" } });
+kaarten("In de buurt", [{ titel: "Domtoren", tekst: "0,4 km · kerktoren", bron: "Wikipedia" }]);
+vraag("Garage", { tekst: "Garage staat open. Dicht doen?", ja: "Dicht", nee: "Laat", actie: "garage-dicht" });
+lijst("Thuis", [{ tekst: "Plafond", pictogram: "lamp", aan: true, actie: "lamp-1" }, { tekst: "Binnen", waarde: "20,5°" }]);
+knoppen("Auto", [{ tekst: "Ververs", actie: "ververs", pictogram: "klok" }, { tekst: "Wekken", actie: "wekken", pictogram: "auto" }]);
+
+// up to 4 screens; blok, kleur, regels and melding belong to the block
+schermen("Tesla", [waarde("Tesla", "78%", { meter: 78 }), knoppen("Tesla", [...])], { blok: "accu", kleur: "#E31937" });
+```
+
+Keep `titel`, `waarde`, `meter` and `regels` at the top level too if an older Bolle (BolleOS 1.1) should show
+something: it ignores the rest.
+
+## Taps
+
+With the right `vragen:stellen` a button, a switch or an answer to a question reaches `actie`. Return what Bolle shows
+big for a moment (up to 40 characters), or `{ tekst, melding }`. It never comes while driving: the platform refuses
+that itself.
+
+```ts
+maakPlugin({
+  tools: { ... }, blokken: { ... },
+  actie: async (ctx, a) => {            // a = { blok, actie, antwoord: "ja" | "nee" | "tik" | "aan" | "uit" }
+    if (a.actie === "lamp-1") { await zet(ctx, a.antwoord === "aan"); return `Plafond ${a.antwoord}`; }
+    return "Dat kan deze app niet";
   },
 });
 ```
@@ -43,7 +81,7 @@ answer has been spoken, and plays the sound you choose:
 ```ts
 lampenUit: async () => ({
   tekst: "De lampen in de woonkamer zijn uit.",
-  melding: { titel: "Lampen uit", icoon: "home", kleur: "ok", geluid: "UI_CONNECTED" },
+  melding: alarm("Lampen uit", "home", { kleur: "ok", geluid: "UI_CONNECTED" }),
 }),
 ```
 
@@ -56,10 +94,16 @@ as long as it is going on, with an `id` that stays the same while it is about th
 
 ```ts
 accu: async () => ({
-  titel: "Accu", waarde: "78%", meter: 78, regels: ["312 km bereik"],
-  melding: { id: "laden-klaar-1732451200", titel: "Klaar met laden", icoon: "bolt", kleur: "ok", geluid: "SFX_MSG" },
+  ...waarde("Accu", "78%", { meter: 78, regel: "312 km bereik" }),
+  melding: alarm("Klaar met laden", "bolt", { kleur: "ok", geluid: "SFX_MSG", id: "laden-klaar-1732451200" }),
 }),
 ```
+
+There are two forms. `alarm(titel, icoon, { kleur, geluid, id })` looks like a speed camera: `titel` up to 27 bytes,
+and `kleur` only `info`, `ok`, `gevaar`, `ernstig`, `agenda` or `telefoon` (any other colour and the platform drops
+the alert). `bericht(titel, tekst, { kleur, id })` looks like a WhatsApp message: a bar with your app's name, `titel`
+up to 23 bytes, `tekst` up to 70, your own `#RRGGBB` colour; afterwards it is in Berichten. Only a block can send a
+`bericht`; a tool's alert is always an alarm.
 
 ## Callback API
 

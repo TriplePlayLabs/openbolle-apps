@@ -11,8 +11,15 @@ Ask, for example: *"Wat is er hier te zien?"*, *"Vertel iets over deze plaats"*,
 | `in_de_buurt` | the most notable places with a Wikipedia article near you, with distance and description |
 | `vertel_over` | Wikipedia's summary of a place or subject; without a subject, of the most notable place nearby |
 
-**On Bolle** the app's screen *In de buurt* is a list (no value, no meter): the four most notable places with their
-distance, and the source. It has no value for the home screen. Tests without network:
+**On Bolle** (BolleOS 1.2) the app's screen *In de buurt* is cards, like the news: the four most notable places, one
+per card (swipe for the next), with the distance, a short description and the source:
+
+```json
+{"soort": "kaarten", "titel": "In de buurt",
+ "kaarten": [{"titel": "Dom van Utrecht", "tekst": "dichtbij · kerk", "bron": "Wikipedia"}, ...]}
+```
+
+It has no value for the home screen. An older Bolle (BolleOS 1.1) shows the places as a list. Tests without network:
 `python3 -m unittest discover -s test`.
 
 ```json
@@ -42,4 +49,4 @@ logged; answers stay in memory for an hour.
 ## Source
 
 Texts: [Wikipedia](https://nl.wikipedia.org), under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
-Bolle names the source, and the screen says "Bron: Wikipedia".
+Bolle names the source, and every card says "Wikipedia".

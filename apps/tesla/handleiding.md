@@ -46,7 +46,7 @@ Deel je Client Secret met niemand, ook niet in een chat of e-mail. Je vult hem a
 
 ## Wat je ziet
 
-- **De app op Bolle:** de accu groot in het midden, bijvoorbeeld *78%*, met een ring langs de rand. Daaronder het bereik, het laden en of hij op slot staat. Zet *Apps* in een vak van je beginscherm, of zeg *"Hey Bolle, open apps"*.
+- **De app op Bolle:** de accu groot in het midden, bijvoorbeeld *78%*, met een rode ring langs de rand en het bereik eronder. Veeg naar het tweede scherm voor twee knoppen: **Ververs** kijkt nu bij Tesla, **Wekken** maakt een slapende auto wakker (dat kost een paar cent). De knoppen werken alleen als je stilstaat. Zet *Apps* in een vak van je beginscherm, of zeg *"Hey Bolle, open apps"*.
 - **Op het beginscherm:** om de beurt met de temperatuur onder de klok, bijvoorbeeld *Tesla 78%*.
 - **Meldingen:** Bolle meldt het als je Tesla **klaar is met laden**, of **niet op slot** staat terwijl er niemand in of bij de auto is. Omdat Bolle hooguit eens per 20 minuten bij Tesla kijkt, kan een melding wat later komen.
 - **Vragen:** *"Hoe vol is mijn Tesla?"*, *"Laadt de auto nog?"*, *"Staat de Tesla op slot?"*

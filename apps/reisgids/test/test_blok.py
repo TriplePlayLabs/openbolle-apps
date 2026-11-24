@@ -16,15 +16,21 @@ class Blok(unittest.TestCase):
         plugin.api = lambda **q: antwoord
         return plugin.blok(ctx, "buurt")
 
-    def test_een_lijst_zonder_waarde(self):
+    def test_kaarten_zoals_het_nieuws(self):
         b = self.blok(PLEKKEN)
+        self.assertEqual(b["soort"], "kaarten")
         self.assertEqual(b["waarde"], "")
         self.assertNotIn("meter", b)
+        self.assertEqual(b["kaarten"][1], {"titel": "Dom van Utrecht", "tekst": "dichtbij · kerk", "bron": "Wikipedia"})
+        self.assertEqual([k["titel"] for k in b["kaarten"]], ["Utrecht (stad)", "Dom van Utrecht", "Kasteel de Haar"])
+        for k in b["kaarten"]: self.assertTrue(len(k["titel"]) <= 60 and len(k.get("tekst", "")) <= 70 and len(k["bron"]) <= 24)
         self.assertEqual(b["regels"], ["Utrecht (stad) · dichtbij", "Dom van Utrecht · dichtbij", "Kasteel de Haar · 10 km", "Bron: Wikipedia"])
         self.assertLessEqual(len(b["regels"]), 5)
 
     def test_niets_en_geen_gps(self):
-        self.assertEqual(self.blok({"query": {"pages": []}}), {"titel": "In de buurt", "waarde": "", "regels": ["Niets bekends binnen 5 km", "Bron: Wikipedia"]})
+        b = self.blok({"query": {"pages": []}})
+        self.assertEqual(b["regels"], ["Niets bekends binnen 5 km", "Bron: Wikipedia"])
+        self.assertEqual(b["kaarten"], [{"titel": "Niets bekends binnen 5 km", "tekst": "Bron: Wikipedia"}])
         self.assertEqual(self.blok(PLEKKEN, {})["regels"], ["Geen GPS: plek onbekend"])
 
 if __name__ == "__main__":

@@ -588,7 +588,8 @@
         "locatie:precies",
         "rit:status",
         "data:laadpalen",
-        "data:verkeer"
+        "data:verkeer",
+        "vragen:stellen"
       ]
     },
     "pictogram": {

@@ -20,17 +20,19 @@ If a start reading is lower than the previous end reading the trip is logged wit
 older trip). Commuting counts as business use for a company car, so the voice assistant is told to log it as
 `zakelijk`. Times and months use Dutch time (Europe/Amsterdam); a trip counts in the month it started.
 
-**On Bolle**, the app's screen shows this month's business km large, also on the home screen (*Kilometers 412 km*),
-with a running trip first, then private km, the number of trips and this year's totals:
+**On Bolle** (BolleOS 1.2), the app's screen is a `waarde` screen like the speed: this month's business km large, with
+*km* under it and the number of trips. The home screen shows *Kilometers 412 km*. The voice assistant reads the lines
+(a running trip first, then private km, the number of trips and this year's totals):
 
 ```json
-{"titel": "Zakelijk nov.", "waarde": "412 km",
+{"titel": "Zakelijk nov.", "waarde": "412 km", "blok": "kilometers",
  "regels": ["Zakelijke rit sinds 08:12", "Privé 88 km", "12 ritten in november", "Dit jaar 4.120 km zakelijk",
-            "Dit jaar 310 km privé"]}
+            "Dit jaar 310 km privé"],
+ "schermen": [{"soort": "waarde", "titel": "Zakelijk nov.", "waarde": "412", "eenheid": "km", "regel": "12 ritten"}]}
 ```
 
-No trips this month yet: no value, so Bolle shows a list (*Nog geen ritten in november*, this year's totals, or how to
-start). No alerts. Tests without network: `python3 -m unittest discover -s test`.
+No trips this month yet: a card (*Nog geen ritten in november*, with this year's totals or how to start). An older
+Bolle (BolleOS 1.1) shows the value and three lines. No alerts, no buttons. Tests without network: `python3 -m unittest discover -s test`.
 
 ## Storage
 
