@@ -198,12 +198,19 @@ export async function dev(args) {
     const blok = { titel: String(json.titel || b.titel), waarde: String(json.waarde ?? ""), regels: Array.isArray(json.regels) ? json.regels.map(String) : [] };
     if (!Array.isArray(json.regels ?? [])) notities.push("regels moet een lijst zijn.");
     if (String(blok.titel).length > 16) notities.push("titel is langer dan 16 tekens.");
-    if (String(blok.waarde).length > 12) notities.push("waarde is langer dan ca. 12 tekens; op de tegel past dat niet goed.");
-    if (blok.regels.length > 6) notities.push("meer dan 6 regels; Bolle toont er hooguit 6.");
+    if (String(blok.waarde).length > 10) notities.push("waarde is langer dan ca. 10 tekens; groot in het midden van het scherm past dat niet goed.");
+    if (blok.regels.length > 3) notities.push("meer dan 3 regels; Bolle toont er 3 op het scherm (de assistent leest er 6).");
     if (blok.regels.some((r) => String(r).length > 120)) notities.push("een regel is langer dan 120 tekens.");
     if (json.meter !== undefined) blok.meter = Number(json.meter);
+    /* melding uit zichzelf: zolang het speelt "melding" in het blok; de broker stuurt hem één keer naar Bolle */
+    let melding;
+    if (json.melding !== undefined) {
+      const k = controleerMelding(json.melding, rechten);
+      if (k.melding) { melding = k.melding; notities.push(`Met melding "${melding.titel}": Bolle toont hem één keer, ook tijdens het rijden. Een nieuwe komt pas als de titel (of "id") verandert, of als de melding er eerst even uit was.`); }
+      else notities.push(`De melding vervalt: ${k.reden}.`);
+    }
     if (bolle && body.op_bolle !== false && id === (m.blokken ?? [])[0]?.id) {
-      try { await bolle.usb.stuurJson("blok", blokVoorBolle(blok)); notities.push("Ook op je Bolle gezet."); }
+      try { await bolle.usb.stuurJson("blok", blokVoorBolle(blok)); if (melding) await bolle.usb.stuurJson("melding", melding); notities.push("Ook op je Bolle gezet."); }
       catch (e) { notities.push(`Niet op je Bolle: ${e.message}`); }
     }
     return [200, { blok, antwoord: json, context: ctx, notities, ms }];
