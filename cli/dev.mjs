@@ -199,7 +199,8 @@ export async function dev(args) {
     if (!Array.isArray(json.regels ?? [])) notities.push("regels moet een lijst zijn.");
     if (String(blok.titel).length > 16) notities.push("titel is langer dan 16 tekens.");
     if (String(blok.waarde).length > 10) notities.push("waarde is langer dan ca. 10 tekens; groot in het midden van het scherm past dat niet goed.");
-    if (blok.regels.length > 3) notities.push("meer dan 3 regels; Bolle toont er 3 op het scherm (de assistent leest er 6).");
+    const lijst = !blok.waarde && json.meter === undefined, max = lijst ? 5 : 3;
+    if (blok.regels.length > max) notities.push(`meer dan ${max} regels; Bolle toont er ${max} op het scherm${lijst ? " (een lijst zonder waarde)" : ""}; de assistent leest er 6.`);
     if (blok.regels.some((r) => String(r).length > 120)) notities.push("een regel is langer dan 120 tekens.");
     if (json.meter !== undefined) blok.meter = Number(json.meter);
     /* melding uit zichzelf: zolang het speelt "melding" in het blok; de broker stuurt hem één keer naar Bolle */

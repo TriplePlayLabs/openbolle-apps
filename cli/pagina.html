@@ -218,7 +218,7 @@ function blokKaart(b) {
       else {
         scherm.className = "scherm";
         scherm.replaceChildren(el("div", { class: "titel" }, j.blok.titel), el("div", { class: "waarde", style: `font-size:${j.blok.waarde.length > 14 ? 30 : j.blok.waarde.length > 8 ? 40 : 64}px` }, j.blok.waarde),
-          el("ul", { class: "regels" }, ...j.blok.regels.slice(0, 3).map((r) => el("li", {}, r))));   // Bolle toont er 3
+          el("ul", { class: "regels" }, ...j.blok.regels.slice(0, !j.blok.waarde && typeof j.blok.meter !== "number" ? 5 : 3).map((r) => el("li", {}, r))));   // Bolle: 3, een lijst 5
         if (typeof j.blok.meter === "number") scherm.prepend(ring(j.blok.meter));
       }
       for (const n of j.notities ?? []) extra.append(el("p", { class: "notitie" }, n));
