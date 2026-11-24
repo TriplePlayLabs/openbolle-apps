@@ -210,34 +210,6 @@
    "bron": "https://github.com/jolynstudios/openbolle-plugins/tree/main/plugins/tesla"
   },
   {
-   "id": "verkeer",
-   "naam": "Verkeer",
-   "versie": "1.0.1",
-   "soort": "server",
-   "kort": "Files, ongevallen en flitspalen",
-   "lang": "Actuele files met lengte en vertraging, ongevallen, stilstaande auto's en afsluitingen op de Nederlandse wegen, en vaste flitspalen en trajectcontroles bij je in de buurt. Bronnen: Nationaal Dataportaal Wegverkeer (NDW, open data) en OpenStreetMap-bijdragers (ODbL). Mobiele controles zijn geen open data; die meldt de flitsapp op Bolle zelf.",
-   "categorie": "onderweg",
-   "auteur": "openBolle",
-   "logo": "plugins/verkeer/logo.png",
-   "afbeeldingen": [
-    {
-     "bestand": "plugins/verkeer/afbeeldingen/scherm.png",
-     "uitleg": "Files, ongevallen en flitspalen op je route, met de vertraging erbij."
-    },
-    {
-     "bestand": "plugins/verkeer/afbeeldingen/toestemming.png",
-     "uitleg": "Verkeer vraagt je plek, afgerond op ongeveer een kilometer."
-    }
-   ],
-   "voorbeelden": [
-    "Op welke wegen staan files?",
-    "Staat er file op de A2?",
-    "Is er iets aan de hand in de buurt?",
-    "Zijn er flitspalen in de buurt?"
-   ],
-   "bron": "https://github.com/jolynstudios/openbolle-plugins/tree/main/plugins/verkeer"
-  },
-  {
    "id": "weer",
    "naam": "Weer onderweg",
    "versie": "1.0.0",
