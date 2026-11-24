@@ -31,7 +31,7 @@ questions does it belong to. Also put a few sentences people can say in `voorbee
 permission screen on Bolle, and with the plugin.
 
 To use platform data (charging points, traffic), ask for the right (`data:laadpalen`, `data:verkeer`) and fetch it
-through the broker's callback API. Traffic queries are built into Bolle; see [Weer](plugins/weer) for an example of assistant tools.
+through the broker's callback API. Traffic, weather, fuel and charging queries are built into Bolle; see [APK](plugins/apk) for an example of assistant tools.
 
 ## How a plugin runs
 
@@ -132,11 +132,8 @@ while driving.
 | [audi](plugins/audi) | Range, fuel or battery, lock, doors and windows, charging and parking spot of your Audi, via myAudi (unofficial, read-only, TypeScript) | voice, tile, alerts, storage, internet (Audi) |
 | [homey](plugins/homey) | Control your home from the car: lights, sockets, thermostat, flows (sign-in through OAuth) | voice, tile, internet (Athom) |
 | [kilometers](plugins/kilometers) | Log business and private trips by voice, with totals per month and year: the Python example of storage | voice, tile, storage |
-| [laadpalen](plugins/laadpalen) | Free charging points nearby (NDW) | voice, tile, location (100 m), driving status, charging data |
 | [reisgids](plugins/reisgids) | What is there to see here, with a short story (Wikipedia): the example of a free service on the internet | voice, tile, location (1 km), internet (Wikipedia) |
-| [tanken](plugins/tanken) | Nearest fuel stations with open/closed (OpenStreetMap) and the average Dutch pump price (CBS); no per-station prices | voice, tile, location (1 km), internet (OpenStreetMap, CBS) |
 | [tesla](plugins/tesla) | Battery, range and charging of your Tesla, with your own app at Tesla (TypeScript) | voice, tile, storage, internet (Tesla) |
-| [weer](plugins/weer) | Weather warnings for the road (slippery roads, gusts, fog, thunderstorms, heavy rain) and the weather at your destination (Open-Meteo) | voice, tile, alerts, location (1 km), internet (Open-Meteo) |
 
 ## Accessory plugins
 

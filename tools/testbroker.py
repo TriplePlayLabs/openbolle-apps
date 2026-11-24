@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Lokaal een plugin proberen zonder het platform: speelt de broker na.
 
-    python3 plugins/laadpalen/plugin.py &            # of: docker run -p 8080:8080 ...
-    python3 tools/testbroker.py plugins/laadpalen laadpalen_dichtbij '{"snelladen": true}' --plek 51.561,5.091
+    python3 plugins/apk/plugin.py &                  # or: docker run -p 8080:8080 ...
+    python3 tools/testbroker.py plugins/apk apk_status '{"kenteken": "12-ABC-3"}'
 
 De testbroker zet de omhulling (context) zoals de echte broker dat doet, en beantwoordt de terugroep-API zelf:
 opslag in het geheugen, en /plugin/v1/data/* met voorbeelddata uit tools/voorbeelddata.json.

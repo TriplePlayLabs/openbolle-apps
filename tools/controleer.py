@@ -2,8 +2,8 @@
 """Controleert alle plugins (of de opgegeven mappen): schema, regels uit PLATFORM.md 7, en of de code past bij het manifest.
 
     python3 tools/controleer.py                 # alle plugins
-    python3 tools/controleer.py plugins/laadpalen
-    python3 tools/controleer.py --contract plugins/laadpalen   # start de plugin ook en vergelijkt tools/list
+    python3 tools/controleer.py plugins/apk
+    python3 tools/controleer.py --contract plugins/apk   # start de plugin ook en vergelijkt tools/list
 
 Nodig: pip install pyyaml jsonschema
 """

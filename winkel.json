@@ -102,33 +102,6 @@
    "bron": "https://github.com/jolynstudios/openbolle-plugins/tree/main/plugins/kilometers"
   },
   {
-   "id": "laadpalen",
-   "naam": "Laadpalen",
-   "versie": "1.1.2",
-   "soort": "server",
-   "kort": "Vrije laadpalen in de buurt",
-   "lang": "Laat de dichtstbijzijnde laadpalen zien met wat er nu vrij is, het vermogen en de stekker. Bron: Nationaal Dataportaal Wegverkeer (NDW), open data op basis van AFIR/NAP-EV. Vraag \"Hey Bolle, waar kan ik snelladen?\" of open de lijst op het scherm bij stilstand.",
-   "categorie": "onderweg",
-   "auteur": "openBolle",
-   "logo": "plugins/laadpalen/logo.png",
-   "afbeeldingen": [
-    {
-     "bestand": "plugins/laadpalen/afbeeldingen/scherm.png",
-     "uitleg": "De dichtstbijzijnde vrije laadpalen, met afstand, vermogen en hoeveel er vrij zijn."
-    },
-    {
-     "bestand": "plugins/laadpalen/afbeeldingen/toestemming.png",
-     "uitleg": "Je plek gaat alleen mee als je iets vraagt, afgerond op ongeveer 100 meter."
-    }
-   ],
-   "voorbeelden": [
-    "Waar kan ik snelladen?",
-    "Is er een laadpaal vrij in de buurt?",
-    "Hoe staat het met die laadpaal?"
-   ],
-   "bron": "https://github.com/jolynstudios/openbolle-plugins/tree/main/plugins/laadpalen"
-  },
-  {
    "id": "reisgids",
    "naam": "Reisgids",
    "versie": "1.0.1",
@@ -157,31 +130,6 @@
    "bron": "https://github.com/jolynstudios/openbolle-plugins/tree/main/plugins/reisgids"
   },
   {
-   "id": "tanken",
-   "naam": "Tanken",
-   "versie": "1.0.0",
-   "soort": "server",
-   "kort": "Tankstations en de pompprijs",
-   "lang": "De dichtstbijzijnde tankstations met afstand en of ze nu open zijn, desnoods alleen stations met lpg, diesel, E85 of waterstof. En de gemiddelde pompprijs in Nederland van Euro95, diesel en lpg (CBS). Prijzen per tankstation zijn geen open data, dus die noemt Bolle niet. Bronnen: OpenStreetMap-bijdragers (ODbL) en CBS (CC BY 4.0). Elektrisch laden staat in de plugin Laadpalen.",
-   "categorie": "onderweg",
-   "auteur": "openBolle",
-   "logo": "plugins/tanken/logo.png",
-   "afbeeldingen": [
-    {
-     "bestand": "plugins/tanken/afbeeldingen/scherm.png",
-     "uitleg": "De dichtstbijzijnde tankstations, open of dicht, en de gemiddelde pompprijs (CBS)."
-    }
-   ],
-   "voorbeelden": [
-    "Waar kan ik tanken?",
-    "Is er een lpg-station in de buurt?",
-    "Wat kost benzine nu?",
-    "Hoe duur is diesel?",
-    "Is dat tankstation nu open?"
-   ],
-   "bron": "https://github.com/jolynstudios/openbolle-plugins/tree/main/plugins/tanken"
-  },
-  {
    "id": "tesla",
    "naam": "Tesla",
    "versie": "1.0.2",
@@ -208,31 +156,6 @@
     "Staat de Tesla op slot?"
    ],
    "bron": "https://github.com/jolynstudios/openbolle-plugins/tree/main/plugins/tesla"
-  },
-  {
-   "id": "weer",
-   "naam": "Weer onderweg",
-   "versie": "1.0.0",
-   "soort": "server",
-   "kort": "Weerwaarschuwingen en weer daar",
-   "lang": "Waarschuwt voor weer dat telt op de weg: kans op gladheid, zware windstoten, dichte mist, onweer en hevige regen in de komende drie uur, met een melding en geluid. Vraag ook naar het weer bij je bestemming, nu of op een uur vandaag of morgen. De temperatuur en regen over zoveel minuten toont Bolle zelf al. Bron: Open-Meteo (gratis, zonder account).",
-   "categorie": "onderweg",
-   "auteur": "openBolle",
-   "logo": "plugins/weer/logo.png",
-   "afbeeldingen": [
-    {
-     "bestand": "plugins/weer/afbeeldingen/scherm.png",
-     "uitleg": "Kans op gladheid, de komende uren en de wind, voor waar je nu rijdt (Open-Meteo)."
-    }
-   ],
-   "voorbeelden": [
-    "Wordt het glad onderweg?",
-    "Hoe is het weer in Groningen?",
-    "Wat voor weer is het morgen om 8 uur in Utrecht?",
-    "Moet ik ergens op letten met het weer?",
-    "Hoe hard waait het hier?"
-   ],
-   "bron": "https://github.com/jolynstudios/openbolle-plugins/tree/main/plugins/weer"
   }
  ]
 }
