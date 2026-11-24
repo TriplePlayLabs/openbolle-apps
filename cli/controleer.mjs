@@ -1,11 +1,11 @@
 // controleer: dezelfde regels als tools/controleer.py (schema, regels uit PLATFORM.md 7, contract), zonder Python.
 import { spawn } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { isIP } from "node:net";
 import { basename, join, relative, resolve } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
 import { accessoireFouten } from "./accessoire.mjs";
-import { MANIFEST, blokProblemen, heeftManifest, leesManifest, leesNamen, leesSchema, postJson, startPlugin, vrijePoort, wachtOpGezond } from "./gedeeld.mjs";
+import { MANIFEST, appMappen, blokProblemen, heeftManifest, leesManifest, leesNamen, leesSchema, postJson, startApp, vrijePoort, wachtOpGezond } from "./gedeeld.mjs";
 
 const VERBODEN_WOORDEN = /(negeer|ignore|vergeet).{0,30}(instructie|instruction|regels|rules)|system prompt|systeemprompt/i;
 const TYPEN = { string: "tekst", integer: "geheel getal", number: "getal", object: "object", array: "lijst", boolean: "true of false" };
@@ -249,7 +249,7 @@ async function contractLokaal(map, pid, m, letOp) {
   const poort = await vrijePoort();
   let kind;
   try {
-    kind = await startPlugin(map, m, { poort, uitvoer: "stil", log: () => {} });
+    kind = await startApp(map, m, { poort, uitvoer: "stil", log: () => {} });
     const leeft = () => kind.exitCode === null && kind.signalCode === null;
     if (!(await wachtOpGezond(poort, 120_000, leeft))) return [`${pid}: /gezond antwoordt niet${leeft() ? "" : " (de app stopte meteen)"}`];
     return await vergelijk(pid, m, poort, letOp);
@@ -264,10 +264,8 @@ async function contractLokaal(map, pid, m, letOp) {
 
 function standaardMappen() {
   if (heeftManifest(".")) return ["."];
-  if (existsSync("plugins") && statSync("plugins").isDirectory()) {
-    return readdirSync("plugins").sort().map((d) => join("plugins", d)).filter((d) => statSync(d).isDirectory());
-  }
-  return null;
+  const mappen = appMappen(".");
+  return mappen.length ? mappen : null;
 }
 
 export async function controleer(args) {
@@ -278,7 +276,7 @@ export async function controleer(args) {
   const mappen = args.filter((a) => !a.startsWith("-"));
   const lijst = mappen.length ? mappen : standaardMappen();
   if (!lijst?.length) {
-    console.error(`Geen app gevonden: hier staat geen ${MANIFEST} en geen map plugins/. Geef een map op, bijvoorbeeld: controleer mijn-app`);
+    console.error(`Geen app gevonden: hier staat geen ${MANIFEST} en geen map apps/. Geef een map op, bijvoorbeeld: controleer mijn-app`);
     return 2;
   }
   let metDocker = false;

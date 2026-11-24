@@ -1,7 +1,7 @@
 {
-  "name": "openbolle-plugins",
+  "name": "openbolle-apps",
   "version": "1.0.0",
-  "description": "openBolle-plugins maken, lokaal draaien, controleren, ondertekenen en in je eigen winkel zetten: npx github:jolynstudios/openbolle-plugins nieuw|dev|controleer|sleutel|onderteken|winkel|installeer",
+  "description": "openBolle-apps maken, lokaal draaien, controleren, ondertekenen en in je eigen winkel zetten: npx github:jolynstudios/openbolle-apps nieuw|dev|controleer|sleutel|onderteken|winkel|installeer",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -11,11 +11,11 @@
   "files": [
     "bin/",
     "cli/",
-    "schema/plugin.schema.json",
+    "schema/app.schema.json",
     "schema/bolleos.json",
     "tools/voorbeelddata.json",
-    "sjabloon/mijnplugin/",
-    "sjabloon/mijnplugin-ts/",
+    "sjabloon/mijnapp/",
+    "sjabloon/mijnapp-ts/",
     "sjabloon/mijnaccessoire/"
   ],
   "engines": {
@@ -23,7 +23,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/jolynstudios/openbolle-plugins.git"
+    "url": "git+https://github.com/jolynstudios/openbolle-apps.git"
   },
   "dependencies": {
     "ajv": "^8.20.0",

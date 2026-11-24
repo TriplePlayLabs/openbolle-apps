@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Lokaal een plugin proberen zonder het platform: speelt de broker na.
+"""Lokaal een app proberen zonder het platform: speelt de broker na.
 
-    python3 plugins/reisgids/plugin.py &                  # or: docker run -p 8080:8080 ...
-    python3 tools/testbroker.py plugins/reisgids vertel_over '{"onderwerp": "Dom van Utrecht"}'
+    python3 apps/reisgids/plugin.py &                  # of: docker run -p 8080:8080 ...
+    python3 tools/testbroker.py apps/reisgids vertel_over '{"onderwerp": "Dom van Utrecht"}'
 
 De testbroker zet de omhulling (context) zoals de echte broker dat doet, en beantwoordt de terugroep-API zelf:
 opslag in het geheugen, en /plugin/v1/data/* met voorbeelddata uit tools/voorbeelddata.json.
@@ -41,9 +41,10 @@ if __name__ == "__main__":
     a = argparse.ArgumentParser()
     a.add_argument("map"); a.add_argument("tool"); a.add_argument("args", nargs="?", default="{}")
     a.add_argument("--plek", help="lat,lon"); a.add_argument("--rijdt", action="store_true")
-    a.add_argument("--plugin", default="http://127.0.0.1:8080"); a.add_argument("--poort", type=int, default=8000)
+    a.add_argument("--app", "--plugin", dest="app", default="http://127.0.0.1:8080"); a.add_argument("--poort", type=int, default=8000)
     o = a.parse_args()
-    m = yaml.safe_load(open(os.path.join(o.map, "plugin.yaml")))
+    pad = next((os.path.join(o.map, n) for n in ("app.yaml", "plugin.yaml") if os.path.isfile(os.path.join(o.map, n))), os.path.join(o.map, "app.yaml"))
+    m = yaml.safe_load(open(pad))
     srv = ThreadingHTTPServer(("127.0.0.1", o.poort), Terug); threading.Thread(target=srv.serve_forever, daemon=True).start()
     inst = {i["sleutel"]: i["standaard"] for i in m.get("instellingen") or [] if "standaard" in i}
     ctx = {"installatie": "ins_test", "taal": "nl", "instellingen": inst, "aanroep_token": TOKEN, "verzoek_id": "test"}
@@ -52,5 +53,5 @@ if __name__ == "__main__":
         ctx["locatie"] = {"lat": round(lat, n), "lon": round(lon, n)}
     if "rit:status" in m["rechten"]: ctx["rijdt"] = o.rijdt
     rq = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": o.tool, "arguments": json.loads(o.args)}, "context": ctx}
-    r = urllib.request.Request(o.plugin + "/mcp", data=json.dumps(rq).encode(), headers={"Content-Type": "application/json"})
+    r = urllib.request.Request(o.app + "/mcp", data=json.dumps(rq).encode(), headers={"Content-Type": "application/json"})
     print(json.dumps(json.load(urllib.request.urlopen(r, timeout=10)), indent=2, ensure_ascii=False))

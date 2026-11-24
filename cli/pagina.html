@@ -311,7 +311,7 @@ function blokKaart(b) {
         zij.append(...elders(j, () => ververs()));
       }
       for (const n of j.notities ?? []) extra.append(el("p", { class: "notitie" }, n));
-      if (j.lijst) extra.append(details("item in /v1/plugins (wat Bolle van de broker krijgt)", j.lijst));
+      if (j.lijst) extra.append(details("item in /v1/apps (wat Bolle van de broker krijgt)", j.lijst));
       if (j.antwoord) extra.append(details("ruw antwoord van de app", j.antwoord));
     } catch (e) {
       scherm.className = "scherm leeg";
@@ -360,7 +360,7 @@ async function verbindBrowser() {
   })();
   try {
     const st = await bolle.usb.stand();
-    if (st.debug) { await bolle.usb.stuurJson("plugin", bolle.lib.pluginVoorBolle(manifest)); verversers.get(hoofdId)?.({ meld: false }); }
+    if (st.debug) { await bolle.usb.stuurJson("plugin", bolle.lib.appVoorBolle(manifest)); verversers.get(hoofdId)?.({ meld: false }); }
     $("bolle-verbind").hidden = true;
     await bolleNaVerbinden(st);
   } catch (e) { bolleStand(e.message, "fout"); }

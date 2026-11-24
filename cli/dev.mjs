@@ -4,9 +4,9 @@ import { createServer } from "node:http";
 import { basename, join, resolve } from "node:path";
 import { Apparaat, startBroker } from "./broker.mjs";
 import { foutenVoor, waarschuwingenVoor } from "./controleer.mjs";
-import { antwoordVoorBolle, blokVoorBolle, hoofdblok, pluginVoorBolle } from "./bolle-usb.mjs";
+import { antwoordVoorBolle, appVoorBolle, blokVoorBolle, hoofdblok } from "./bolle-usb.mjs";
 import { openBolle, png, zoekPoort } from "./usb-node.mjs";
-import { AANROEP, MANIFEST, PAKKET, blokProblemen, controleerMelding, leesManifest, manifestNaam, postJson, startPlugin, vrijePoort, wachtOpGezond } from "./gedeeld.mjs";
+import { AANROEP, MANIFEST, PAKKET, blokProblemen, controleerMelding, leesManifest, manifestNaam, postJson, startApp, vrijePoort, wachtOpGezond } from "./gedeeld.mjs";
 
 const WEB_POORT = 4660;
 
@@ -74,7 +74,7 @@ export async function dev(args) {
 
   const brokerPoort = await vrijePoort();
   const broker = await startBroker({ poort: brokerPoort, rechten: m.rechten, log: (r) => console.log(`[broker] ${r}`) });
-  const pluginPoort = await vrijePoort();
+  const appPoort = await vrijePoort();
 
   let stoppen = false;
   let kind;
@@ -91,9 +91,9 @@ export async function dev(args) {
   process.on("SIGINT", () => stop(0));
   process.on("SIGTERM", () => stop(0));
 
-  console.log(`App ${m.id} starten (${m.runtime?.taal}) op poort ${pluginPoort} ...`);
+  console.log(`App ${m.id} starten (${m.runtime?.taal}) op poort ${appPoort} ...`);
   try {
-    kind = await startPlugin(map, m, { poort: pluginPoort, brokerUrl: `http://127.0.0.1:${brokerPoort}` });
+    kind = await startApp(map, m, { poort: appPoort, brokerUrl: `http://127.0.0.1:${brokerPoort}` });
   } catch (e) {
     console.error(`De app start niet: ${e.message}`);
     await stop(1);
@@ -105,15 +105,15 @@ export async function dev(args) {
     stop(1);
   });
   const leeft = () => kind.exitCode === null && kind.signalCode === null;
-  if (!(await wachtOpGezond(pluginPoort, 180_000, leeft))) {
+  if (!(await wachtOpGezond(appPoort, 180_000, leeft))) {
     if (!stoppen) {
-      console.error(`De app antwoordt niet op GET /gezond (poort ${pluginPoort}). Luistert hij op de poort uit de omgeving (POORT)?`);
+      console.error(`De app antwoordt niet op GET /gezond (poort ${appPoort}). Luistert hij op de poort uit de omgeving (POORT)?`);
       await stop(1);
     }
     return 1;
   }
   try {
-    const { json } = await postJson(`http://127.0.0.1:${pluginPoort}/mcp`, { jsonrpc: "2.0", id: 1, method: "tools/list" }, 5000);
+    const { json } = await postJson(`http://127.0.0.1:${appPoort}/mcp`, { jsonrpc: "2.0", id: 1, method: "tools/list" }, 5000);
     const namen = (json?.result?.tools ?? []).map((t) => t.name).sort();
     const verwacht = [...tools.keys()].sort();
     if (JSON.stringify(namen) !== JSON.stringify(verwacht)) {
@@ -162,7 +162,7 @@ export async function dev(args) {
     if (t.bevestigen) notities.push("bevestigen: true. Op Bolle vraagt de assistent eerst \"Zal ik ...?\"; hier voer ik hem meteen uit.");
     const start = Date.now();
     const rq = { jsonrpc: "2.0", id: teller, method: "tools/call", params: { name: naam, arguments: args }, context: ctx };
-    const { json } = await postJson(`http://127.0.0.1:${pluginPoort}/mcp`, rq, Math.max(10_000, (m.runtime?.tijdslimiet_ms ?? 4000) * 3));
+    const { json } = await postJson(`http://127.0.0.1:${appPoort}/mcp`, rq, Math.max(10_000, (m.runtime?.tijdslimiet_ms ?? 4000) * 3));
     const ms = Date.now() - start;
     if (json?.error) return [200, { tekst: `JSON-RPC-fout ${json.error.code}: ${json.error.message}`, isError: true, antwoord: json, context: ctx, notities, ms }];
     const tekst = (json?.result?.content ?? []).filter((c) => c?.type === "text").map((c) => c.text).join("\n");
@@ -188,9 +188,9 @@ export async function dev(args) {
 
   /**
    * Een blok ophalen zoals de broker het doet (blok_van). body: de staat van de pagina (plek, rijdt, instellingen), en
-   * `meld`: zoals bij de lijst /v1/plugins die Bolle elke 2 minuten ophaalt (standaard; een melding uit het hoofdblok gaat
-   * dan één keer naar Bolle). Bolle zelf vraagt een blok met meld: false (GET /v1/plugins/<id>/blok, geen meldingen).
-   * Antwoord: blok (zoals Bolle het krijgt), lijst (het item van /v1/plugins), thuis (de regel op het beginscherm),
+   * `meld`: zoals bij de lijst /v1/apps (/v1/plugins) die Bolle elke 2 minuten ophaalt (standaard; een melding uit het hoofdblok gaat
+   * dan één keer naar Bolle). Bolle zelf vraagt een blok met meld: false (GET /v1/apps/<id>/blok, geen meldingen).
+   * Antwoord: blok (zoals Bolle het krijgt), lijst (het item van /v1/apps), thuis (de regel op het beginscherm),
    * melding (als het blok er een heeft) en melding_naar_bolle (gaat hij nu naar Bolle, of was hij al gestuurd).
    */
   async function haalBlok(id, body) {
@@ -199,7 +199,7 @@ export async function dev(args) {
     const { ctx, notities, rijdt } = maakContext(body);
     const meld = body.meld !== false;
     const start = Date.now();
-    const { status, json } = await postJson(`http://127.0.0.1:${pluginPoort}/blok/${encodeURIComponent(id)}`, { context: ctx },
+    const { status, json } = await postJson(`http://127.0.0.1:${appPoort}/blok/${encodeURIComponent(id)}`, { context: ctx },
       Math.max(10_000, (m.runtime?.tijdslimiet_ms ?? 4000) * 3));
     const ms = Date.now() - start;
     const goed = status === 200 && json && typeof json === "object" && !Array.isArray(json);
@@ -236,18 +236,22 @@ export async function dev(args) {
       antwoord: json, context: ctx, notities, ms }];
   }
 
-  /** GET /v1/plugins en /v1/plugins/<id>/blok zoals Bolle ze van de broker krijgt (lat, lon en rijdt in de query). */
+  /**
+   * GET /v1/apps en /v1/apps/<id>/blok zoals Bolle ze van de broker krijgt (lat, lon en rijdt in de query). De oude
+   * paden /v1/plugins... werken ook, net als op het platform. De sleutel in de lijst blijft "plugins", zoals bij de broker.
+   */
   async function apparaatApi(pad, query) {
+    pad = pad.replace(/^\/api\/v1\/plugins(?=\/|$)/, "/api/v1/apps");
     const q = new URLSearchParams(query);
     /* zonder lat/lon of rijdt in de query: wat de pagina het laatst meegaf (net als Bolle, die ze alleen soms meestuurt) */
     const staat = { ...laatsteStaat, ...(q.has("lat") && q.has("lon") ? { plek: `${q.get("lat")},${q.get("lon")}` } : {}),
       ...(q.has("rijdt") ? { rijdt: q.get("rijdt") === "1" } : {}) };
-    if (pad === "/api/v1/plugins") {
+    if (pad === "/api/v1/apps") {
       if (!hoofd) return [200, { plugins: [apparaat.lijstItem(null)] }];
       const [, j] = await haalBlok(hoofd.id, { ...staat, meld: true, op_bolle: false });
       return [200, { plugins: [j.lijst ?? apparaat.lijstItem(null)] }];
     }
-    const id = decodeURIComponent(pad.slice("/api/v1/plugins/".length, -"/blok".length));
+    const id = decodeURIComponent(pad.slice("/api/v1/apps/".length, -"/blok".length));
     if (id !== m.id) return [404, { fout: "niet geïnstalleerd" }];
     if (!hoofd) return [200, { titel: m.naam, waarde: "", regels: [] }];
     const [, j] = await haalBlok(hoofd.id, { ...staat, meld: false, op_bolle: false });
@@ -260,7 +264,7 @@ export async function dev(args) {
   async function zetOpBolle() {
     const st = await bolle.usb.stand();
     if (!st.debug) throw new Error("de debugstand van Bolle staat uit: Menu -> Systeem -> Debug (of de knop op de pagina)");
-    await bolle.usb.stuurJson("plugin", pluginVoorBolle(m));
+    await bolle.usb.stuurJson("plugin", appVoorBolle(m));
     if (hoofd) await haalBlok(hoofd.id, { meld: false });
     return st;
   }
@@ -330,7 +334,7 @@ export async function dev(args) {
         return stuur(...(await haalBlok(decodeURIComponent(pad.slice("/api/blok/".length)), await leesBody(req))));
       }
       if (req.method === "POST" && pad === "/api/melding/vergeet") { apparaat.vergeet(); return stuur(200, { ok: true }); }
-      if (req.method === "GET" && (pad === "/api/v1/plugins" || /^\/api\/v1\/plugins\/[^/]+\/blok$/.test(pad))) {
+      if (req.method === "GET" && /^\/api\/v1\/(apps|plugins)(\/[^/]+\/blok)?$/.test(pad)) {
         return stuur(...(await apparaatApi(pad, (req.url ?? "").split("?")[1] ?? "")));
       }
       stuur(404, { fout: "niet gevonden" });
@@ -343,9 +347,9 @@ export async function dev(args) {
   await new Promise((ok) => web.listen(webPoort, "127.0.0.1", ok));
   console.log(`
 Bolle in de browser: http://127.0.0.1:${webPoort}/
-  app      http://127.0.0.1:${pluginPoort}  (${m.id})${o.bolle ? `\n  bolle    ${bolle ? bolle.poort : "-"}  ${bolleFout || "op je eigen Bolle (debugstand)"}` : ""}
+  app      http://127.0.0.1:${appPoort}  (${m.id})${o.bolle ? `\n  bolle    ${bolle ? bolle.poort : "-"}  ${bolleFout || "op je eigen Bolle (debugstand)"}` : ""}
   broker   http://127.0.0.1:${brokerPoort}  (testbroker: opslag in het geheugen, voorbeelddata)
-  lijst    http://127.0.0.1:${webPoort}/api/v1/plugins  (zoals Bolle hem van de broker krijgt)
+  lijst    http://127.0.0.1:${webPoort}/api/v1/apps  (zoals Bolle hem van de broker krijgt)
 Pas je je code aan, start dan opnieuw. Stoppen: Ctrl-C.
 `);
   return new Promise(() => {}); // blijft draaien tot Ctrl-C

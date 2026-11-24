@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 jobs:
-  plugins:
+  apps:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,19 +24,19 @@ jobs:
       - name: contract (bouwen, starten, tools/list)
         run: python3 tools/controleer.py --contract
       - name: sjablonen blijven geldig
-        run: python3 tools/controleer.py sjabloon/mijnplugin sjabloon/mijnplugin-ts
+        run: python3 tools/controleer.py sjabloon/mijnapp sjabloon/mijnapp-ts
       - name: kopie van openbolle.ts in het TypeScript-sjabloon is gelijk aan de bron
-        run: cmp sdk/typescript/src/openbolle.ts sjabloon/mijnplugin-ts/src/openbolle.ts
+        run: cmp sdk/typescript/src/openbolle.ts sjabloon/mijnapp-ts/src/openbolle.ts
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Node-controle (npx github:jolynstudios/openbolle-plugins controleer)
+      - name: Node-controle (npx github:jolynstudios/openbolle-apps controleer)
         run: |
           npm ci --no-audit --no-fund
           node bin/openbolle.mjs controleer
-          node bin/openbolle.mjs controleer sjabloon/mijnplugin sjabloon/mijnplugin-ts
+          node bin/openbolle.mjs controleer sjabloon/mijnapp sjabloon/mijnapp-ts
           node bin/openbolle.mjs winkel --controleer
-      - name: accessoireplugin (nieuw, sleutel, onderteken, controleer, winkel)
+      - name: accessoire-app (nieuw, sleutel, onderteken, controleer, winkel)
         run: |
           B="$PWD/bin/openbolle.mjs"; T="$(mktemp -d)"; cd "$T"
           node "$B" nieuw proef-app --soort accessoire && cd proef-app
@@ -45,11 +45,11 @@ jobs:
           node "$B" onderteken --sleutel "$T/geheim.pem"
           node "$B" controleer
           node "$B" winkel && node "$B" winkel --controleer
-      - name: tests van de plugins (zonder netwerk)
+      - name: tests van de apps (zonder netwerk)
         run: |
-          for p in homey kilometers reisgids; do (cd plugins/$p && python3 -m unittest discover -s test); done
-          for p in audi tesla; do (cd plugins/$p && npm ci --no-audit --no-fund && npm test && npm run kopie); done
+          for p in homey kilometers reisgids; do (cd apps/$p && python3 -m unittest discover -s test); done
+          for p in audi tesla; do (cd apps/$p && npm ci --no-audit --no-fund && npm test && npm run kopie); done
       - name: TypeScript (sdk en sjabloon)
         run: |
           (cd sdk/typescript && npm ci && npx tsc --noEmit)
-          (cd sjabloon/mijnplugin-ts && npm ci && npx tsc --noEmit)
+          (cd sjabloon/mijnapp-ts && npm ci && npx tsc --noEmit)

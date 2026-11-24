@@ -1,6 +1,6 @@
-// Gedeeld door nieuw, dev en controleer: paden, manifest lezen, vrije poort, plugin starten.
+// Gedeeld door nieuw, dev en controleer: paden, manifest lezen, vrije poort, app starten.
 import { spawn } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { createServer } from "node:net";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,9 +8,9 @@ import YAML from "yaml";
 
 /** Hoofdmap van dit pakket (waar schema/, sjabloon/ en tools/ staan). */
 export const PAKKET = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-export const AANROEP = "npx github:jolynstudios/openbolle-plugins";
+export const AANROEP = "npx github:jolynstudios/openbolle-apps";
 
-/** De namen die BolleOS kent (iconen, kleuren, geluiden), voor een melding van een plugin. */
+/** De namen die BolleOS kent (iconen, kleuren, geluiden), voor een melding van een app. */
 export function leesNamen() {
   return JSON.parse(readFileSync(join(PAKKET, "schema", "bolleos.json"), "utf8"));
 }
@@ -83,15 +83,18 @@ export function blokProblemen(j, rechten, namen = leesNamen()) {
 }
 
 export function leesSchema() {
-  return JSON.parse(readFileSync(join(PAKKET, "schema", "plugin.schema.json"), "utf8"));
+  return JSON.parse(readFileSync(join(PAKKET, "schema", "app.schema.json"), "utf8"));
 }
 
 /**
- * De naam van het manifest van een app, en de namen die we ook lezen (de eerste die bestaat telt). Hernoemen naar
- * app.yaml: MANIFEST = "app.yaml" en MANIFEST_NAMEN = ["app.yaml", "plugin.yaml"]; de rest van cli/ volgt vanzelf.
+ * De naam van het manifest van een app, en de namen die we ook lezen (de eerste die bestaat telt). plugin.yaml is de
+ * oude naam: die lezen we nog, zodat bestaande apps en winkels blijven werken.
  */
-export const MANIFEST = "plugin.yaml";
-export const MANIFEST_NAMEN = [MANIFEST];
+export const MANIFEST = "app.yaml";
+export const MANIFEST_NAMEN = ["app.yaml", "plugin.yaml"];
+
+/** De mappen met apps in een repo of winkel: apps/<id>/ en (de oude naam) plugins/<id>/. */
+export const APP_MAPPEN = ["apps", "plugins"];
 
 /** De bestandsnaam van het manifest in `map` (de eerste uit MANIFEST_NAMEN die bestaat), of MANIFEST als er geen is. */
 export function manifestNaam(map) {
@@ -101,7 +104,21 @@ export function manifestNaam(map) {
 /** Staat er een manifest in `map`? */
 export const heeftManifest = (map) => MANIFEST_NAMEN.some((n) => existsSync(join(map, n)));
 
-/** Leest het manifest (plugin.yaml) in een map. Gooit een Error met een Nederlandse melding. */
+/** Alle mappen in apps/ en plugins/ onder `root` (gesorteerd per map), met of zonder manifest. */
+export function appMappen(root) {
+  const uit = [];
+  for (const a of APP_MAPPEN) {
+    const d = join(root, a);
+    if (!existsSync(d) || !statSync(d).isDirectory()) continue;
+    for (const n of readdirSync(d).sort()) if (statSync(join(d, n)).isDirectory()) uit.push(join(d, n));
+  }
+  return uit;
+}
+
+/** Heeft `root` een map apps/ of plugins/? */
+export const heeftAppMap = (root) => APP_MAPPEN.some((a) => existsSync(join(root, a)));
+
+/** Leest het manifest (app.yaml, of het oude plugin.yaml) in een map. Gooit een Error met een Nederlandse melding. */
 export function leesManifest(map) {
   const naam = manifestNaam(map), pad = join(map, naam);
   if (!existsSync(pad)) throw new Error(`geen ${MANIFEST} in ${map}`);
@@ -138,7 +155,7 @@ export async function wachtOpGezond(poort, timeoutMs, nogBezig = () => true) {
   return false;
 }
 
-/** POST JSON naar de plugin en geef de JSON terug. */
+/** POST JSON naar de app en geef de JSON terug. */
 export async function postJson(url, obj, timeoutMs = 10_000) {
   const r = await fetch(url, {
     method: "POST",
@@ -169,10 +186,10 @@ function draai(cmd, args, opties) {
 }
 
 /**
- * Start de plugin in `map` lokaal (zonder Docker) op `poort`. Geeft het kindproces terug (eigen procesgroep, zodat
+ * Start de app in `map` lokaal (zonder Docker) op `poort`. Geeft het kindproces terug (eigen procesgroep, zodat
  * stop() ook npm en tsc/node eronder stopt). `uitvoer`: "erven" (naar de terminal) of "stil".
  */
-export async function startPlugin(map, manifest, { poort, brokerUrl, uitvoer = "erven", log = console.log } = {}) {
+export async function startApp(map, manifest, { poort, brokerUrl, uitvoer = "erven", log = console.log } = {}) {
   const taal = manifest?.runtime?.taal;
   const env = { ...process.env, POORT: String(poort), PYTHONUNBUFFERED: "1", PYTHONDONTWRITEBYTECODE: "1" };
   if (brokerUrl) env.BROKER_URL = brokerUrl;

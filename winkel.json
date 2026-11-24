@@ -1,7 +1,7 @@
 {
  "winkel": 1,
  "naam": "openBolle",
- "beschrijving": "Plugins van openBolle en de community, nagekeken en gebouwd door openBolle. Ze draaien op het platform van openBolle.",
+ "beschrijving": "Apps van openBolle en de community, nagekeken en gebouwd door openBolle. Ze draaien op het platform van openBolle.",
  "website": "https://bolle.redlinewars.online",
  "plugins": [
   {
@@ -13,15 +13,15 @@
    "lang": "Zie hoe ver je Audi nog komt, hoe vol de tank of accu is, of hij op slot staat, of er een raam open is, of hij laadt en waar hij geparkeerd staat. Vraag het aan Bolle, open de app op Bolle of zie de tank of accu op je beginscherm; Bolle meldt het als je Audi klaar is met laden. Werkt met je myAudi-account (Europa), via de onofficiële weg van de myAudi-app: Audi kan die zonder waarschuwing veranderen. Alleen lezen; op slot doen of de klimaatregeling aanzetten kan nog niet. De auto wordt nooit gewekt.",
    "categorie": "auto",
    "auteur": "openBolle",
-   "logo": "plugins/audi/logo.png",
-   "documentatie": "plugins/audi/handleiding.md",
+   "logo": "apps/audi/logo.png",
+   "documentatie": "apps/audi/handleiding.md",
    "voorbeelden": [
     "Hoe ver kom ik nog met de Audi?",
     "Staat de auto op slot?",
     "Laadt de Audi nog?",
     "Waar staat mijn auto?"
    ],
-   "bron": "https://github.com/jolynstudios/openbolle-plugins/tree/main/plugins/audi"
+   "bron": "https://github.com/jolynstudios/openbolle-apps/tree/main/apps/audi"
   },
   {
    "id": "homey",
@@ -32,25 +32,25 @@
    "lang": "Bedien je Homey Pro met je stem: lampen, stekkers en de thermostaat, flows starten en sferen kiezen. Een slot, het alarm of de garagedeur alleen na bevestiging en nooit tijdens het rijden. Gaat thuis een rookmelder, koolmonoxide- of watermelder af, dan meldt Bolle het. Koppelen: installeer de app, kies op Bolle Menu > Apps > Homey > Koppelen en scan de QR-code met je telefoon.",
    "categorie": "slimme-woning",
    "auteur": "openBolle",
-   "logo": "plugins/homey/logo.png",
+   "logo": "apps/homey/logo.png",
    "afbeeldingen": [
     {
-     "bestand": "plugins/homey/afbeeldingen/scherm.png",
+     "bestand": "apps/homey/afbeeldingen/scherm.png",
      "uitleg": "Koppel je Homey Pro met de QR-code; daarna bedien je je huis met je stem."
     },
     {
-     "bestand": "plugins/homey/afbeeldingen/toestemming.png",
+     "bestand": "apps/homey/afbeeldingen/toestemming.png",
      "uitleg": "Homey vraagt alleen wat hij nodig heeft: de assistent, tegels en een verbinding met Homey."
     }
    ],
-   "documentatie": "plugins/homey/handleiding.md",
+   "documentatie": "apps/homey/handleiding.md",
    "voorbeelden": [
     "Doe de lampen in de woonkamer aan",
     "Zet de verwarming op 20 graden",
     "Start de flow Bijna thuis",
     "Is de voordeur op slot?"
    ],
-   "bron": "https://github.com/jolynstudios/openbolle-plugins/tree/main/plugins/homey"
+   "bron": "https://github.com/jolynstudios/openbolle-apps/tree/main/apps/homey"
   },
   {
    "id": "kilometers",
@@ -58,13 +58,13 @@
    "versie": "1.0.1",
    "soort": "server",
    "kort": "Zakelijke en privéritten bijhouden",
-   "lang": "Houd je zakelijke en privékilometers bij met je stem, handig voor een lease- of bedrijfsauto. Zeg bij vertrek \"noteer een zakelijke rit naar Utrecht, kilometerstand 45230\" en bij aankomst de eindstand, of noteer een hele rit in één keer. Bolle telt per maand en per jaar op, zakelijk en privé apart. De plugin bewaart de laatste 100 ritten en de totalen per maand; het is een hulpmiddel, geen volledige rittenadministratie voor de Belastingdienst.",
+   "lang": "Houd je zakelijke en privékilometers bij met je stem, handig voor een lease- of bedrijfsauto. Zeg bij vertrek \"noteer een zakelijke rit naar Utrecht, kilometerstand 45230\" en bij aankomst de eindstand, of noteer een hele rit in één keer. Bolle telt per maand en per jaar op, zakelijk en privé apart. De app bewaart de laatste 100 ritten en de totalen per maand; het is een hulpmiddel, geen volledige rittenadministratie voor de Belastingdienst.",
    "categorie": "auto",
    "auteur": "openBolle",
-   "logo": "plugins/kilometers/logo.png",
+   "logo": "apps/kilometers/logo.png",
    "afbeeldingen": [
     {
-     "bestand": "plugins/kilometers/afbeeldingen/scherm.png",
+     "bestand": "apps/kilometers/afbeeldingen/scherm.png",
      "uitleg": "Je zakelijke en privékilometers van deze maand en dit jaar, met je stem bijgehouden."
     }
    ],
@@ -75,7 +75,7 @@
     "Hoeveel zakelijke kilometers deze maand?",
     "Wis de laatste rit"
    ],
-   "bron": "https://github.com/jolynstudios/openbolle-plugins/tree/main/plugins/kilometers"
+   "bron": "https://github.com/jolynstudios/openbolle-apps/tree/main/apps/kilometers"
   },
   {
    "id": "reisgids",
@@ -86,14 +86,14 @@
    "lang": "Bezienswaardigheden, gebouwen en plaatsen langs de weg, met een kort verhaal erbij. Vraag wat er in de buurt is, of laat Bolle iets vertellen over een kerk, kasteel of dorp waar je langsrijdt. Bron: Wikipedia (gratis, zonder account).",
    "categorie": "onderweg",
    "auteur": "openBolle",
-   "logo": "plugins/reisgids/logo.png",
+   "logo": "apps/reisgids/logo.png",
    "afbeeldingen": [
     {
-     "bestand": "plugins/reisgids/afbeeldingen/scherm.png",
+     "bestand": "apps/reisgids/afbeeldingen/scherm.png",
      "uitleg": "Wat is er hier te zien? Bezienswaardigheden in de buurt, dichtstbij eerst."
     },
     {
-     "bestand": "plugins/reisgids/afbeeldingen/toestemming.png",
+     "bestand": "apps/reisgids/afbeeldingen/toestemming.png",
      "uitleg": "Reisgids vraagt je plek, afgerond op ongeveer een kilometer."
     }
    ],
@@ -103,7 +103,7 @@
     "Wat is dat voor kasteel?",
     "Vertel iets over de Dom van Utrecht."
    ],
-   "bron": "https://github.com/jolynstudios/openbolle-plugins/tree/main/plugins/reisgids"
+   "bron": "https://github.com/jolynstudios/openbolle-apps/tree/main/apps/reisgids"
   },
   {
    "id": "tesla",
@@ -114,24 +114,24 @@
    "lang": "Zie hoe vol je Tesla is, hoe ver je nog komt, of hij laadt en of hij op slot staat. Vraag het aan Bolle, open de app op Bolle of zie de accu op je beginscherm. Bolle meldt het als je Tesla klaar is met laden, of niet op slot staat terwijl er niemand bij is. Je gebruikt je eigen app bij Tesla (gratis tegoed van Tesla, zie de uitleg); openBolle betaalt niets en ziet je wachtwoord nooit. Een slapende Tesla wordt alleen wakker gemaakt als je daarom vraagt.",
    "categorie": "auto",
    "auteur": "openBolle",
-   "logo": "plugins/tesla/logo.png",
+   "logo": "apps/tesla/logo.png",
    "afbeeldingen": [
     {
-     "bestand": "plugins/tesla/afbeeldingen/scherm.png",
+     "bestand": "apps/tesla/afbeeldingen/scherm.png",
      "uitleg": "Koppel je Tesla met de QR-code en zie accu, bereik en laden op Bolle."
     },
     {
-     "bestand": "plugins/tesla/afbeeldingen/toestemming.png",
+     "bestand": "apps/tesla/afbeeldingen/toestemming.png",
      "uitleg": "Tesla vraagt de assistent, tegels en een verbinding met je auto."
     }
    ],
-   "documentatie": "plugins/tesla/handleiding.md",
+   "documentatie": "apps/tesla/handleiding.md",
    "voorbeelden": [
     "Hoe vol is mijn Tesla?",
     "Laadt de auto nog?",
     "Staat de Tesla op slot?"
    ],
-   "bron": "https://github.com/jolynstudios/openbolle-plugins/tree/main/plugins/tesla"
+   "bron": "https://github.com/jolynstudios/openbolle-apps/tree/main/apps/tesla"
   }
  ]
 }

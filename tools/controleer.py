@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Controleert alle plugins (of de opgegeven mappen): schema, regels uit PLATFORM.md 7, en of de code past bij het manifest.
+"""Controleert alle apps (of de opgegeven mappen): schema, regels uit PLATFORM.md 7, en of de code past bij het manifest.
 
-    python3 tools/controleer.py                 # alle plugins
-    python3 tools/controleer.py plugins/reisgids
-    python3 tools/controleer.py --contract plugins/reisgids   # start de plugin ook en vergelijkt tools/list
+    python3 tools/controleer.py                 # alle apps (apps/*/, en het oude plugins/*/)
+    python3 tools/controleer.py apps/reisgids
+    python3 tools/controleer.py --contract apps/reisgids   # start de app ook en vergelijkt tools/list
+
+Het manifest heet app.yaml; het oude plugin.yaml lezen we nog.
 
 Nodig: pip install pyyaml jsonschema
 """
@@ -11,7 +13,13 @@ import ipaddress, json, os, re, subprocess, sys, time, urllib.request
 import yaml, jsonschema
 
 HIER = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SCHEMA = json.load(open(os.path.join(HIER, "schema", "plugin.schema.json")))
+SCHEMA = json.load(open(os.path.join(HIER, "schema", "app.schema.json")))
+MANIFESTEN = ("app.yaml", "plugin.yaml")      # app.yaml is de nieuwe naam; plugin.yaml lezen we nog
+
+def manifest_pad(map_):
+    """Het manifest in map_: app.yaml, anders plugin.yaml (de oude naam); app.yaml als er geen is."""
+    return next((os.path.join(map_, n) for n in MANIFESTEN if os.path.isfile(os.path.join(map_, n))), os.path.join(map_, MANIFESTEN[0]))
+
 VERBODEN_WOORDEN = re.compile(r"(negeer|ignore|vergeet).{0,30}(instructie|instruction|regels|rules)|system prompt|systeemprompt", re.I)
 
 def logo_fouten(pad):
@@ -47,10 +55,10 @@ def presentatie_fouten(pid, map_, pr):
 def fouten_voor(map_):
     f = []
     pid = os.path.basename(os.path.normpath(map_))
-    pad = os.path.join(map_, "plugin.yaml")
-    if not os.path.isfile(pad): return [f"{pid}: plugin.yaml ontbreekt"]
+    pad = manifest_pad(map_)
+    if not os.path.isfile(pad): return [f"{pid}: app.yaml ontbreekt"]
     try: m = yaml.safe_load(open(pad))
-    except Exception as e: return [f"{pid}: plugin.yaml is geen geldige YAML: {e}"]
+    except Exception as e: return [f"{pid}: {os.path.basename(pad)} is geen geldige YAML: {e}"]
     for e in sorted(jsonschema.Draft202012Validator(SCHEMA).iter_errors(m), key=lambda e: list(e.path)):
         f.append(f"{pid}: {'/'.join(map(str, e.path)) or '(manifest)'}: {e.message}")
     if f: return f
@@ -60,7 +68,7 @@ def fouten_voor(map_):
     if m.get("presentatie"): f += presentatie_fouten(pid, map_, m["presentatie"])
     r = set(m["rechten"])
     for t in m.get("tools") or []:
-        if len(f"{pid}__{t['naam']}") > 64: f.append(f"{pid}: toolnaam {t['naam']} te lang (met plugin-id max 64)")
+        if len(f"{pid}__{t['naam']}") > 64: f.append(f"{pid}: toolnaam {t['naam']} te lang (met app-id max 64)")
         if VERBODEN_WOORDEN.search(t["beschrijving"]): f.append(f"{pid}: beschrijving van {t['naam']} lijkt instructies aan het taalmodel te bevatten")
     if (m.get("tools")) and "spraak:tools" not in r: f.append(f"{pid}: tools zonder recht spraak:tools")
     if (m.get("blokken")) and "blokken:tonen" not in r: f.append(f"{pid}: blokken zonder recht blokken:tonen")
@@ -81,9 +89,9 @@ def fouten_voor(map_):
     return f
 
 def contract(map_):
-    """Bouwt de plugin, start hem en vergelijkt tools/list met het manifest."""
+    """Bouwt de app, start hem en vergelijkt tools/list met het manifest."""
     pid = os.path.basename(os.path.normpath(map_))
-    m = yaml.safe_load(open(os.path.join(map_, "plugin.yaml")))
+    m = yaml.safe_load(open(manifest_pad(map_)))
     img = f"openbolle-test/{pid}"
     subprocess.run(["docker", "build", "-q", "-t", img, map_], check=True, stdout=subprocess.DEVNULL)
     cid = subprocess.run(["docker", "run", "-d", "--rm", "-p", "127.0.0.1::8080", "--read-only", "--tmpfs", "/tmp",
@@ -114,8 +122,8 @@ if __name__ == "__main__":
     args = sys.argv[1:]
     doe_contract = "--contract" in args
     args = [a for a in args if a != "--contract"]
-    mappen = args or sorted(os.path.join(HIER, "plugins", d) for d in os.listdir(os.path.join(HIER, "plugins"))
-                            if os.path.isdir(os.path.join(HIER, "plugins", d)))
+    mappen = args or [os.path.join(HIER, a, d) for a in ("apps", "plugins") if os.path.isdir(os.path.join(HIER, a))
+                      for d in sorted(os.listdir(os.path.join(HIER, a))) if os.path.isdir(os.path.join(HIER, a, d))]
     alle = []
     for d in mappen:
         f = fouten_voor(d)

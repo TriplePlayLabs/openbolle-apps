@@ -6,8 +6,8 @@ import { maakAccessoire } from "./accessoire.mjs";
 import { AANROEP, MANIFEST, PAKKET, leesSchema, manifestNaam } from "./gedeeld.mjs";
 
 const TALEN = {
-  python: { map: "mijnplugin", naam: "Python", code: "plugin.py", gitignore: "__pycache__/\n*.pyc\n" },
-  typescript: { map: "mijnplugin-ts", naam: "TypeScript", code: "src/plugin.ts", gitignore: "node_modules/\ndist/\n" },
+  python: { map: "mijnapp", naam: "Python", code: "plugin.py", gitignore: "__pycache__/\n*.pyc\n" },
+  typescript: { map: "mijnapp-ts", naam: "TypeScript", code: "src/plugin.ts", gitignore: "node_modules/\ndist/\n" },
 };
 
 function leesbareNaam(id) {
@@ -64,7 +64,7 @@ Zo ga je verder:
   ${AANROEP} winkel        maak winkel.json: dat adres voegen mensen toe op Bolle
 
 Pas profiel.json aan (de app, de woorden en de meldingen) en probeer het in de simulator:
-https://bolle.redlinewars.online/simulator, tab Accessoireplugin (accessoire-app).`);
+https://bolle.redlinewars.online/simulator, tab Accessoire-apps.`);
     return 0;
   }
   if (taal === undefined) taal = process.stdin.isTTY && process.stdout.isTTY ? await vraagTaal() : "python";
@@ -116,6 +116,6 @@ Pas ${MANIFEST} aan (auteur, beschrijving, tools, rechten) en schrijf je code in
 De namen van de tools in de code moeten precies gelijk zijn aan de tools in ${MANIFEST}.
 Het blok laat zien wat Bolle tekent: een korte waarde, een meter als ring, regels, en een melding uit zichzelf
 (zet in dev bij Instellingen {"proefmelding": true}). Meer in README.md.
-Indienen: zet de map in plugins/${id}/ van een fork van ${AANROEP.replace(/^npx github:/, "github.com/")} en open een pull request.`);
+Indienen: zet de map in apps/${id}/ van een fork van ${AANROEP.replace(/^npx github:/, "github.com/")} en open een pull request.`);
   return 0;
 }

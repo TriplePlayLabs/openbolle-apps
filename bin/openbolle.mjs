@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// openBolle-apps (technisch: plugins): nieuw, dev, controleer, en voor accessoire-apps en winkels: sleutel, onderteken, winkel, installeer.
-// Gebruik: npx github:jolynstudios/openbolle-plugins <opdracht>
+// openBolle-apps: nieuw, dev, controleer, en voor accessoire-apps en winkels: sleutel, onderteken, winkel, installeer.
+// Gebruik: npx github:jolynstudios/openbolle-apps <opdracht>
 const [major] = process.versions.node.split(".").map(Number);
 if (major < 22) {
   console.error(`Hiervoor is Node 22 of nieuwer nodig (je hebt ${process.versions.node}).`);
@@ -9,7 +9,7 @@ if (major < 22) {
 
 const { AANROEP, MANIFEST } = await import("../cli/gedeeld.mjs");
 
-const HULP = `openBolle: een app voor Bolle maken, lokaal proberen en controleren. (Technisch heet een app een plugin.)
+const HULP = `openBolle: een app voor Bolle maken, lokaal proberen en controleren.
 
 Gebruik: ${AANROEP} <opdracht>
 
@@ -23,7 +23,7 @@ Gebruik: ${AANROEP} <opdracht>
       kiezen. --bolle: ook op je eigen Bolle via USB (debugstand). Stoppen: Ctrl-C.
 
   controleer [map ...] [--contract] [--lokaal]
-      Controleert ${MANIFEST} (schema en regels). Zonder map: de app hier, of alle mappen in plugins/.
+      Controleert ${MANIFEST} (schema en regels). Zonder map: de app hier, of alle mappen in apps/.
       Let op (geen fout): namen in een melding die BolleOS niet kent, een melding zonder recht.
       --contract start de app ook (in Docker, of lokaal met --lokaal of als Docker er niet is),
       vergelijkt tools/list en de blokken met het manifest en kijkt naar wat elk blok teruggeeft.

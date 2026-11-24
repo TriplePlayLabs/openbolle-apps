@@ -1,7 +1,7 @@
 /**
- * Hulpje voor een openBolle-plugin in TypeScript (pluginprotocol 1.0). Geen afhankelijkheden: alleen node:http en fetch (Node 22).
+ * Hulpje voor een openBolle-app in TypeScript (protocol 1.0 van het platform). Geen afhankelijkheden: alleen node:http en fetch (Node 22).
  *
- * Een plugin is een HTTP-server op poort 8080:
+ * Een app is een HTTP-server op poort 8080:
  *   POST /mcp        tools/list | tools/call (JSON-RPC). De broker zet "context" in het verzoek.
  *   POST /blok/<id>  inhoud van een blok: {"titel", "waarde" (kort, voor de tegel), "regels": [...]}
  *   GET  /gezond     200 als alles goed is
@@ -10,7 +10,7 @@
  *   import { maakPlugin } from "./openbolle.js";
  *   maakPlugin({ tools: { hallo: (ctx, args) => `Hallo ${args.naam ?? "daar"}!` } });
  *
- * De bron staat in sdk/typescript/src/openbolle.ts van openbolle-plugins. Het sjabloon (sjabloon/mijnplugin-ts) heeft
+ * De bron staat in sdk/typescript/src/openbolle.ts van openbolle-apps. Het sjabloon (sjabloon/mijnapp-ts) heeft
  * een kopie, zodat het werkt zonder npm-pakket. Pas de bron aan en kopieer hem daarna; `npm run kopie` in het sjabloon
  * controleert of de kopie nog gelijk is.
  */
@@ -18,7 +18,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 
 // ---------------------------------------------------------------- typen
 
-/** Instellingen die de gebruiker koos (sleutels uit `instellingen` in plugin.yaml). */
+/** Instellingen die de gebruiker koos (sleutels uit `instellingen` in app.yaml). */
 export type Instellingen = Record<string, unknown>;
 
 /** Plek van Bolle, al afgerond door de broker (locatie:afgerond ca. 1 km, locatie:precies ca. 100 m). */
@@ -27,7 +27,7 @@ export interface Locatie {
   lon: number;
 }
 
-/** Wat de broker per aanroep meestuurt. Alleen wat je plugin mag weten; nooit het apparaat of de gebruiker. */
+/** Wat de broker per aanroep meestuurt. Alleen wat je app mag weten; nooit het apparaat of de gebruiker. */
 export interface Context {
   /** Pseudoniem van de installatie. */
   installatie: string;
@@ -42,7 +42,7 @@ export interface Context {
   verzoek_id?: string;
 }
 
-/** Argumenten die het taalmodel meegeeft, volgens `parameters` in plugin.yaml. Controleer ze zelf. */
+/** Argumenten die het taalmodel meegeeft, volgens `parameters` in app.yaml. Controleer ze zelf. */
 export type Argumenten = Record<string, unknown>;
 
 /**
@@ -77,15 +77,15 @@ export interface BlokMelding extends Melding {
   id?: string;
 }
 
-/** Inhoud van het scherm van je plugin. Zie "Schermen en blokken" in de documentatie. */
+/** Inhoud van het scherm van je app. Zie "Schermen en blokken" in de documentatie. */
 export interface Blok {
-  /** Klein boven de waarde, max. 16 tekens. Leeg = de titel uit plugin.yaml. */
+  /** Klein boven de waarde, max. 16 tekens. Leeg = de titel uit app.yaml. */
   titel: string;
   /** Groot in het midden, ca. 10 tekens, en op het beginscherm naast je naam. Geen waarde en geen meter = een lijst. */
   waarde?: string;
   /** Eén regel per stuk (te lang = puntjes): Bolle toont er 3 (een lijst: 5), de assistent leest er 6. */
   regels?: string[];
-  /** Optioneel 0..100: Bolle tekent een ring langs de rand (bijvoorbeeld de accu). In de kleur van Bolle, niet van de plugin. */
+  /** Optioneel 0..100: Bolle tekent een ring langs de rand (bijvoorbeeld de accu). In de kleur van Bolle, niet van de app. */
   meter?: number;
   /** Optioneel: een melding uit zichzelf, zolang het speelt. */
   melding?: BlokMelding;
@@ -94,9 +94,9 @@ export interface Blok {
 export type BlokHandler = (ctx: Context) => Blok | Promise<Blok>;
 
 export interface PluginOpties {
-  /** Moet precies gelijk zijn aan de tools in plugin.yaml. */
+  /** Moet precies gelijk zijn aan de tools in app.yaml. */
   tools: Record<string, ToolHandler>;
-  /** Per blok-id uit plugin.yaml. */
+  /** Per blok-id uit app.yaml. */
   blokken?: Record<string, BlokHandler>;
   /** Standaard 8080, of POORT uit de omgeving (handig om lokaal te testen). */
   poort?: number;
@@ -187,14 +187,14 @@ async function behandel(req: IncomingMessage, res: ServerResponse, o: PluginOpti
         ...(typeof b.meter === "number" ? { meter: Math.max(0, Math.min(100, Math.round(b.meter))) } : {}),
         ...(b.melding ? { melding: b.melding } : {}) });
     } catch (e) {
-      // lege titel: de broker toont dan de titel uit plugin.yaml
+      // lege titel: de broker toont dan de titel uit app.yaml
       return stuur(res, 200, { titel: "", waarde: "", regels: [`Nu niet op te halen (${foutNaam(e)}).`] });
     }
   }
   return stuur(res, 200, await mcp(rq, o.tools));
 }
 
-/** Start de plugin op poort 8080 (of `poort`, of POORT). Logt niets over gebruikers. */
+/** Start de app op poort 8080 (of `poort`, of POORT). Logt niets over gebruikers. */
 export function maakPlugin(o: PluginOpties): Server {
   const server = createServer((req, res) => {
     behandel(req, res, o).catch(() => { if (!res.headersSent) stuur(res, 500, {}); else res.destroy(); });
@@ -227,7 +227,7 @@ export type Params = Record<string, string | number | boolean | undefined | null
  * Terugroep-API met het aanroep_token uit de context:
  *   data("verkeer", { soort: "file", n: 8 })   GET /plugin/v1/data/verkeer?...       (recht data:verkeer of data:laadpalen)
  *   opslag.lees/zet/wis("sleutel")             /plugin/v1/opslag/<sleutel>            (recht opslag:klein)
- *   oauthToken()                               GET /plugin/v1/oauth/token             (oauth in plugin.yaml); null = nog niet gekoppeld
+ *   oauthToken()                               GET /plugin/v1/oauth/token             (oauth in app.yaml); null = nog niet gekoppeld
  */
 export function broker(ctx: Context, timeoutMs = 3000) {
   function vraag(methode: string, pad: string, body?: string): Promise<Response> {

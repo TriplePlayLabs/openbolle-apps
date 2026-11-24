@@ -1,18 +1,18 @@
-// Accessoireplugins (een ondertekend profiel dat op Bolle zelf draait) en winkels: sleutel, onderteken, winkel,
+// Accessoire-apps (een ondertekend profiel dat op Bolle zelf draait) en winkels: sleutel, onderteken, winkel,
 // installeer, en de controle van een profiel. Alles met wat Node al heeft (crypto, git via de opdrachtregel).
 // De grenzen hieronder zijn die van BolleOS (firmware/bolleos/main/accessoire/accessoire.h en winkels.c).
 import { execFileSync } from "node:child_process";
 import { createHash, createPublicKey, generateKeyPairSync, randomUUID, sign, verify } from "node:crypto";
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import YAML from "yaml";
-import { AANROEP, MANIFEST, heeftManifest, leesManifest, leesNamen, manifestNaam } from "./gedeeld.mjs";
+import { AANROEP, MANIFEST, appMappen, heeftAppMap, heeftManifest, leesManifest, leesNamen, manifestNaam } from "./gedeeld.mjs";
 
 const MAX = { regels: 16, negeer: 8, bevat: 4, varianten: 4, kenmerken: 12, kleuren: 24, demo: 16, btNaam: 20 };
 const MAX_PROFIEL = 16 * 1024;         // zo groot mag een profiel zijn dat Bolle uit een winkel haalt
 const MAX_INDEX = 48 * 1024;           // en zo groot winkel.json
-const MAX_IN_WINKEL = 16;              // accessoireplugins die Bolle uit alle winkels samen toont
+const MAX_IN_WINKEL = 16;              // accessoire-apps die Bolle uit alle winkels samen toont
 const ID = /^[a-z][a-z0-9_-]{1,30}$/;
 const STANDAARD_SLEUTEL = join(homedir(), ".openbolle", "winkel-sleutel.pem");
 
@@ -36,7 +36,7 @@ function priveSleutelPad(args) {
 }
 const zonderOpties = (args, metWaarde = ["--sleutel", "--poort"]) => args.filter((a, i) => !a.startsWith("-") && !metWaarde.includes(args[i - 1]));
 
-/** De publieke sleutel van de winkel bij een plugin: winkel.yaml (sleutel:) in de map of die erboven, anders publiek.pem. */
+/** De publieke sleutel van de winkel bij een app: winkel.yaml (sleutel:) in de map of die erboven, anders publiek.pem. */
 function publiekeSleutel(map) {
   for (const m of [map, dirname(resolve(map)), dirname(dirname(resolve(map)))]) {
     const wy = join(m, "winkel.yaml");
@@ -92,7 +92,7 @@ export function profielFouten(p, namen = leesNamen()) {
   return f;
 }
 
-/** Fouten voor een map met een accessoireplugin (plugin.yaml met soort: accessoire). */
+/** Fouten voor een map met een accessoire-app (app.yaml met soort: accessoire). */
 export function accessoireFouten(map, m, { getekend = true } = {}) {
   const pid = m.id ?? basename(resolve(map));
   const f = [];
@@ -154,7 +154,7 @@ export async function sleutel(args) {
 Code van je winkel: ${vinger(publiek)}
 Zet deze code op de plek waar mensen je winkel vinden. Bolle laat hem zien bij het toevoegen, en zij vergelijken.
 
-Bewaar ${pad} goed en geef hem nooit weg: wie hem heeft, kan plugins uitbrengen onder jouw naam.
+Bewaar ${pad} goed en geef hem nooit weg: wie hem heeft, kan apps uitbrengen onder jouw naam.
 Zet hem niet in een repo. Raak je hem kwijt, dan moet iedereen je winkel opnieuw toevoegen.`);
   return 0;
 }
@@ -217,7 +217,7 @@ function winkelBestanden(m, d) {
   return b;
 }
 
-function pluginRegel(m, d, root, bronUrl) {
+function appRegel(m, d, root, bronUrl) {
   const rel = (f) => posix(relative(root, join(d, f)));
   const b = m.beschrijving ?? {}, pr = m.presentatie ?? {};
   const e = { id: m.id, naam: m.naam, versie: String(m.versie), soort: m.soort ?? "server", kort: typeof b === "object" ? b.kort ?? "" : String(b) };
@@ -235,9 +235,11 @@ function pluginRegel(m, d, root, bronUrl) {
 }
 
 /**
- * Maakt winkel.json in `root` uit winkel.yaml: de plugins in de winkel zelf (plugin.yaml of plugins/<id>/plugin.yaml) en
- * die uit `bronnen` (andere repo's op een vaste tag of commit). Van een bron komen alleen de bestanden die de winkel
- * nodig heeft in plugins/<id>/ te staan, naast winkel.json: zo werkt de winkel op elke Bolle.
+ * Maakt winkel.json in `root` uit winkel.yaml: de apps in de winkel zelf (app.yaml in de map, of apps/<id>/ en het oude
+ * plugins/<id>/) en die uit `bronnen` (andere repo's op een vaste tag of commit). Van een bron komen alleen de bestanden
+ * die de winkel nodig heeft in apps/<id>/ te staan (of in plugins/<id>/ als de winkel die map al heeft en apps/ niet),
+ * naast winkel.json: de paden in winkel.json zijn relatief, zo werkt de winkel op elke Bolle. De sleutel "plugins" in
+ * winkel.json blijft zo heten: zo leest BolleOS hem.
  */
 export function bouwWinkel(root, { dev = false, log = () => {} } = {}) {
   const wy = join(root, "winkel.yaml");
@@ -253,16 +255,17 @@ export function bouwWinkel(root, { dev = false, log = () => {} } = {}) {
   const bronnen = Array.isArray(meta.bronnen) ? meta.bronnen : [];
   const tmp = mkdtempSync(join(tmpdir(), "openbolle-winkel-"));
   const vanBron = new Map();                     // id -> bron-url (met commit)
+  // waar de apps uit bronnen komen: apps/, behalve in een winkel die al plugins/ heeft en nog geen apps/ (die blijft gelijk)
+  const uitMap = existsSync(join(root, "plugins")) && !existsSync(join(root, "apps")) ? "plugins" : "apps";
   try {
     for (const b of bronnen) {
       const { wortel, map, commit } = haalBron(b, tmp, dev);
-      const mappen = heeftManifest(map) ? [map]
-        : existsSync(join(map, "plugins")) ? readdirSync(join(map, "plugins")).sort().map((n) => join(map, "plugins", n)).filter((d) => heeftManifest(d)) : [];
+      const mappen = heeftManifest(map) ? [map] : appMappen(map).filter((d) => heeftManifest(d));
       if (!mappen.length) throw new Error(`${b.repo ?? b.pad}: geen ${MANIFEST} gevonden${b.map ? ` in ${b.map}` : ""}`);
       for (const d of mappen) {
         const m = leesManifest(d);
         if (vanBron.has(m.id)) throw new Error(`app '${m.id}' komt uit twee bronnen`);
-        const doel = join(root, "plugins", m.id);
+        const doel = join(root, uitMap, m.id);
         rmSync(doel, { recursive: true, force: true });
         for (const f of winkelBestanden(m, d)) {
           if (!existsSync(join(d, f))) throw new Error(`${m.id}: ${f} ontbreekt in de bron${m.soort === "accessoire" ? " (is het profiel daar ondertekend en vastgelegd?)" : ""}`);
@@ -276,8 +279,7 @@ export function bouwWinkel(root, { dev = false, log = () => {} } = {}) {
     }
   } finally { rmSync(tmp, { recursive: true, force: true }); }
 
-  const inPlugins = existsSync(join(root, "plugins")) ? readdirSync(join(root, "plugins")).sort().map((n) => join(root, "plugins", n)).filter((d) => heeftManifest(d)) : [];
-  const mappen = [...(heeftManifest(root) ? [root] : []), ...inPlugins];
+  const mappen = [...(heeftManifest(root) ? [root] : []), ...appMappen(root).filter((d) => heeftManifest(d))];
   const gezien = new Set();
   for (const d of mappen) {
     const m = leesManifest(d);
@@ -285,7 +287,7 @@ export function bouwWinkel(root, { dev = false, log = () => {} } = {}) {
     gezien.add(m.id);
     const relMap = posix(relative(root, d));
     const bronUrl = vanBron.has(m.id) ? vanBron.get(m.id) : meta.bron ? String(meta.bron).replace(/\/$/, "") + (relMap ? "/" + relMap : "") : null;
-    const e = pluginRegel(m, d, root, bronUrl);
+    const e = appRegel(m, d, root, bronUrl);
     for (const f of [e.logo, e.documentatie, e.profiel, e.handtekening, ...(e.afbeeldingen ?? []).map((a) => a.bestand)]) {
       if (f && !existsSync(join(root, f))) throw new Error(`${m.id}: bestand ontbreekt: ${f}`);
     }
@@ -314,7 +316,7 @@ export async function winkel(args) {
   const onbekend = args.filter((a) => a.startsWith("-") && !["--dev", "--controleer"].includes(a));
   if (onbekend.length) { console.error(`Onbekende optie: ${onbekend.join(" ")}`); return 2; }
   const root = resolve(zonderOpties(args)[0] ?? ".");
-  if (!existsSync(join(root, "winkel.yaml")) && !heeftManifest(root) && !existsSync(join(root, "plugins"))) {
+  if (!existsSync(join(root, "winkel.yaml")) && !heeftManifest(root) && !heeftAppMap(root)) {
     console.error(`Hier staat geen winkel.yaml en geen app. Zie ${AANROEP} --help`); return 2;
   }
   let r;
@@ -371,9 +373,9 @@ export async function installeer(args) {
 
 export function maakAccessoire(doel, id, naam, sjabloon) {
   cpSync(sjabloon, doel, { recursive: true });
-  const u = randomUUID();                          // elke plugin zijn eigen Bluetooth-dienst
+  const u = randomUUID();                          // elke app zijn eigen Bluetooth-dienst
   const uuid = (n) => u.slice(0, 6) + n + u.slice(8);
-  for (const f of [...new Set([MANIFEST, "plugin.yaml"]), "profiel.json", "winkel.yaml", "README.md", "docs/handleiding.md"]) {
+  for (const f of [MANIFEST, "profiel.json", "winkel.yaml", "README.md", "docs/handleiding.md"]) {
     const p = join(doel, f);
     if (existsSync(p)) writeFileSync(p, readFileSync(p, "utf8").replaceAll("mijn-accessoire", id).replaceAll("Mijn accessoire", naam)
       .replaceAll("00000000-0000-4000-8000-000000000000", uuid("00")).replaceAll("00000001-0000-4000-8000-000000000000", uuid("01"))

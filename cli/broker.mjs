@@ -1,5 +1,5 @@
 // Testbroker in Node: speelt de terugroep-API van de broker na, zoals tools/testbroker.py, en (Apparaat, hieronder)
-// wat de broker voor Bolle doet: het hoofdblok, de lijst /v1/plugins en meldingen uit een blok.
+// wat de broker voor Bolle doet: het hoofdblok, de lijst /v1/apps en meldingen uit een blok.
 //   GET/PUT/DELETE /plugin/v1/opslag/<sleutel>   opslag in het geheugen (recht opslag:klein)
 //   GET /plugin/v1/data/<soort>                   voorbeelddata uit tools/voorbeelddata.json (recht data:*)
 //   GET /plugin/v1/oauth/token                    409: lokaal is er nooit een gekoppelde dienst
@@ -17,7 +17,7 @@ const pyRound = (x) => { const r = Math.round(x); return Math.abs(x % 1) === 0.5
 
 /**
  * De kant van het apparaat, zoals de echte broker hem doet (bolle/platform/plugins/broker.py: blok_van, blok_melding,
- * melding_van en GET /v1/plugins). Eén per dev-sessie: de broker onthoudt per installatie welke melding uit een blok
+ * melding_van en GET /v1/apps). Eén per dev-sessie: de broker onthoudt per installatie welke melding uit een blok
  * al naar Bolle ging.
  */
 export class Apparaat {
@@ -50,7 +50,7 @@ export class Apparaat {
 
   /**
    * blok_van(): het blok zoals Bolle het krijgt. `j` is het ruwe antwoord van de app (null als dat mislukte), `b` het
-   * blok uit plugin.yaml. rijdt: true/false/null (van Bolle zelf). meld: zoals bij de lijst (/v1/plugins); alleen dan gaan
+   * blok uit app.yaml. rijdt: true/false/null (van Bolle zelf). meld: zoals bij de lijst (/v1/apps); alleen dan gaan
    * meldingen mee, en alleen uit het hoofdblok. Geeft { blok (null zonder recht blokken:tonen), melding }.
    */
   blok(b, j, { rijdt = null, meld = false } = {}) {
@@ -74,7 +74,7 @@ export class Apparaat {
     return { blok: uit, melding };
   }
 
-  /** Een item van GET /v1/plugins: wat Bolle van deze app weet (lijst, beginscherm, meldingen). */
+  /** Een item van GET /v1/apps: wat Bolle van deze app weet (lijst, beginscherm, meldingen). */
   lijstItem(bl, melding = null) {
     const m = this.m;
     const item = { id: m.id, naam: m.naam, versie: m.versie, kort: m.beschrijving?.kort ?? "", pictogram: m.pictogram,
@@ -94,7 +94,7 @@ export class Apparaat {
 
 const RECHT_VOOR_DATA = { laadpalen: "data:laadpalen", laadpaal: "data:laadpalen", verkeer: "data:verkeer", flitspalen: "data:verkeer" };
 
-/** Start de testbroker. `rechten`: de rechten uit plugin.yaml. `log(regel)` krijgt elke aanroep. */
+/** Start de testbroker. `rechten`: de rechten uit app.yaml. `log(regel)` krijgt elke aanroep. */
 export function startBroker({ poort, rechten = [], log = () => {} }) {
   const token = randomBytes(16).toString("base64url");
   const opslag = new Map();

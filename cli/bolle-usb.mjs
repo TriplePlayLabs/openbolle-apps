@@ -113,7 +113,7 @@ export class BolleUsb {
   uit() { return this.opdracht("DEV UIT"); }
 }
 
-/* ---------- de plugin uit plugin.yaml op Bolle zetten ---------- */
+/* ---------- de app uit app.yaml op Bolle zetten (het woord "plugin" in het USB-protocol is dat van BolleOS) ---------- */
 
 /** Het hoofdblok, zoals de broker het kiest: het blok met hoofdscherm: true, anders het eerste. Alleen dat toont Bolle. */
 export function hoofdblok(m) {
@@ -121,8 +121,8 @@ export function hoofdblok(m) {
   return bl.find((b) => b.hoofdscherm) ?? bl[0] ?? null;
 }
 
-/** Wat Bolle van de app toont in Menu -> Apps (net als in /v1/plugins: het pictogram uit het manifest). */
-export function pluginVoorBolle(m) {
+/** Wat Bolle van de app toont in Menu -> Apps (net als in /v1/apps: het pictogram uit het manifest). */
+export function appVoorBolle(m) {
   return { id: m.id, naam: kort(m.naam, 23), kort: kort(m.beschrijving?.kort ?? "In ontwikkeling", 47), pictogram: m.pictogram ?? hoofdblok(m)?.pictogram ?? "info" };
 }
 

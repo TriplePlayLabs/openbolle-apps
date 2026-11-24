@@ -1,6 +1,6 @@
-# openBolle plugin in TypeScript
+# openBolle app in TypeScript
 
-A small helper for plugins in TypeScript: one file, `src/openbolle.ts`, with no dependencies (only `node:http` and
+A small helper for apps in TypeScript: one file, `src/openbolle.ts`, with no dependencies (only `node:http` and
 `fetch` from Node 22). It does the same as the Python template:
 
 - `POST /mcp`: `tools/list` and `tools/call` (JSON-RPC). If a tool throws, the language model gets
@@ -9,7 +9,7 @@ A small helper for plugins in TypeScript: one file, `src/openbolle.ts`, with no 
 - `GET /gezond`: `{"ok": true}`.
 - Requests larger than 64 KB are refused (413). Nothing is logged.
 
-There is no npm package (yet). The template `sjabloon/mijnplugin-ts` has a copy of `src/openbolle.ts`; start there.
+There is no npm package (yet). The template `sjabloon/mijnapp-ts` has a copy of `src/openbolle.ts`; start there.
 
 ## Usage
 
@@ -18,7 +18,7 @@ import { maakPlugin, broker } from "./openbolle.js";
 
 maakPlugin({
   tools: {
-    // must be exactly the tools in plugin.yaml
+    // must be exactly the tools in app.yaml
     hallo: (ctx, args) => `Hallo ${typeof args.naam === "string" ? args.naam : "daar"}!`,
 
     files: async (ctx) => {
@@ -80,7 +80,7 @@ If the broker answers with anything other than 2xx you get a `BrokerFout` with `
 
 ## Reaching the internet
 
-A plugin with the right `netwerk:uitgaand` reaches only the hosts in `netwerk.uitgaand`, through the platform's
+An app with the right `netwerk:uitgaand` reaches only the hosts in `netwerk.uitgaand`, through the platform's
 outbound proxy. The platform sets `HTTPS_PROXY`; Node's `fetch` uses it only when `NODE_USE_ENV_PROXY=1` is set. The
 Dockerfile of the TypeScript template sets it. If you write your own Dockerfile, keep that line: without it every
 `fetch` to the outside fails on the platform, while it works on your own computer.
@@ -92,5 +92,5 @@ npm install
 npm run controleer      # tsc --noEmit
 ```
 
-If you change `src/openbolle.ts`, copy it to `sjabloon/mijnplugin-ts/src/` too. The check on GitHub verifies that both
+If you change `src/openbolle.ts`, copy it to `sjabloon/mijnapp-ts/src/` too. The check on GitHub verifies that both
 are equal.
