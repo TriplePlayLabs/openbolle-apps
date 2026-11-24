@@ -14,6 +14,12 @@
    "categorie": "auto",
    "auteur": "openBolle",
    "logo": "plugins/apk/logo.png",
+   "afbeeldingen": [
+    {
+     "bestand": "plugins/apk/afbeeldingen/scherm.png",
+     "uitleg": "Wanneer je auto door de APK moet, met je auto en de open terugroepacties (RDW)."
+    }
+   ],
    "voorbeelden": [
     "Wanneer moet mijn auto door de APK?",
     "Staat er een terugroepactie open?",
@@ -80,6 +86,12 @@
    "categorie": "auto",
    "auteur": "openBolle",
    "logo": "plugins/kilometers/logo.png",
+   "afbeeldingen": [
+    {
+     "bestand": "plugins/kilometers/afbeeldingen/scherm.png",
+     "uitleg": "Je zakelijke en privékilometers van deze maand en dit jaar, met je stem bijgehouden."
+    }
+   ],
    "voorbeelden": [
     "Noteer een zakelijke rit, kilometerstand 45230",
     "De rit is klaar, eindstand 45318",
@@ -154,6 +166,12 @@
    "categorie": "onderweg",
    "auteur": "openBolle",
    "logo": "plugins/tanken/logo.png",
+   "afbeeldingen": [
+    {
+     "bestand": "plugins/tanken/afbeeldingen/scherm.png",
+     "uitleg": "De dichtstbijzijnde tankstations, open of dicht, en de gemiddelde pompprijs (CBS)."
+    }
+   ],
    "voorbeelden": [
     "Waar kan ik tanken?",
     "Is er een lpg-station in de buurt?",
@@ -229,6 +247,12 @@
    "categorie": "onderweg",
    "auteur": "openBolle",
    "logo": "plugins/weer/logo.png",
+   "afbeeldingen": [
+    {
+     "bestand": "plugins/weer/afbeeldingen/scherm.png",
+     "uitleg": "Kans op gladheid, de komende uren en de wind, voor waar je nu rijdt (Open-Meteo)."
+    }
+   ],
    "voorbeelden": [
     "Wordt het glad onderweg?",
     "Hoe is het weer in Groningen?",

@@ -129,3 +129,7 @@ privacy:
     - Niet je locatie; de plugin heeft geen internet
   bewaartermijn: Tot je de rit wist, hij als oudste uit de laatste 100 valt, of je de plugin verwijdert; dan wordt alles gewist.
   derden: []
+presentatie:
+  afbeeldingen:
+    - bestand: afbeeldingen/scherm.png
+      uitleg: "Je zakelijke en privékilometers van deze maand en dit jaar, met je stem bijgehouden."

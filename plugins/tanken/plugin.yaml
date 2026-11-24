@@ -118,3 +118,7 @@ privacy:
       land: NL
       waarom: gemiddelde pompprijzen ophalen (er gaan geen gegevens van jou mee)
       privacyverklaring: https://www.cbs.nl/nl-nl/over-ons/organisatie/privacy
+presentatie:
+  afbeeldingen:
+    - bestand: afbeeldingen/scherm.png
+      uitleg: "De dichtstbijzijnde tankstations, open of dicht, en de gemiddelde pompprijs (CBS)."

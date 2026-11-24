@@ -106,3 +106,7 @@ privacy:
       land: CH
       waarom: weerverwachting voor de plek (afgerond op ca. 1 km) of een genoemde plaats, en plaatsnamen opzoeken
       privacyverklaring: https://open-meteo.com/en/terms
+presentatie:
+  afbeeldingen:
+    - bestand: afbeeldingen/scherm.png
+      uitleg: "Kans op gladheid, de komende uren en de wind, voor waar je nu rijdt (Open-Meteo)."

@@ -110,3 +110,7 @@ privacy:
       land: NL
       waarom: APK-datum, voertuiggegevens en terugroepacties bij het kenteken opvragen
       privacyverklaring: https://www.rdw.nl/over-rdw/privacy-en-security/privacyverklaring
+presentatie:
+  afbeeldingen:
+    - bestand: afbeeldingen/scherm.png
+      uitleg: "Wanneer je auto door de APK moet, met je auto en de open terugroepacties (RDW)."
