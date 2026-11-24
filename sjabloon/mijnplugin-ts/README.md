@@ -55,3 +55,10 @@ data, storage and OAuth go through `broker(ctx)`: see `sdk/typescript/README.md`
 
 `src/openbolle.ts` is a copy of `sdk/typescript/src/openbolle.ts`, so the template works without an npm package. If you
 improve something, do it in the source and copy it. `npm run kopie` tells you whether they are still equal.
+
+## Reaching the internet
+
+A plugin with the right `netwerk:uitgaand` reaches only the hosts in `netwerk.uitgaand`, through the platform's
+outbound proxy. The platform sets `HTTPS_PROXY`; Node's `fetch` uses it only when `NODE_USE_ENV_PROXY=1` is set. The
+Dockerfile of the TypeScript template sets it. If you write your own Dockerfile, keep that line: without it every
+`fetch` to the outside fails on the platform, while it works on your own computer.

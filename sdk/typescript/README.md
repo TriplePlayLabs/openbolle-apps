@@ -67,6 +67,13 @@ does not exist.
 If the broker answers with anything other than 2xx you get a `BrokerFout` with `status` (403: the right is missing,
 413: storage full).
 
+## Reaching the internet
+
+A plugin with the right `netwerk:uitgaand` reaches only the hosts in `netwerk.uitgaand`, through the platform's
+outbound proxy. The platform sets `HTTPS_PROXY`; Node's `fetch` uses it only when `NODE_USE_ENV_PROXY=1` is set. The
+Dockerfile of the TypeScript template sets it. If you write your own Dockerfile, keep that line: without it every
+`fetch` to the outside fails on the platform, while it works on your own computer.
+
 ## Checking
 
 ```bash
