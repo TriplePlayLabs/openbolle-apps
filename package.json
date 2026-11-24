@@ -1,7 +1,7 @@
 {
   "name": "openbolle-plugins",
   "version": "1.0.0",
-  "description": "openBolle-plugins maken, lokaal draaien en controleren: npx github:jolynstudios/openbolle-plugins nieuw|dev|controleer",
+  "description": "openBolle-plugins maken, lokaal draaien, controleren, ondertekenen en in je eigen winkel zetten: npx github:jolynstudios/openbolle-plugins nieuw|dev|controleer|sleutel|onderteken|winkel|installeer",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -15,7 +15,8 @@
     "schema/bolleos.json",
     "tools/voorbeelddata.json",
     "sjabloon/mijnplugin/",
-    "sjabloon/mijnplugin-ts/"
+    "sjabloon/mijnplugin-ts/",
+    "sjabloon/mijnaccessoire/"
   ],
   "engines": {
     "node": ">=22"

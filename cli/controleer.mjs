@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { isIP } from "node:net";
 import { basename, join, resolve } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
+import { accessoireFouten } from "./accessoire.mjs";
 import { leesManifest, leesSchema, postJson, startPlugin, vrijePoort, wachtOpGezond } from "./gedeeld.mjs";
 
 const VERBODEN_WOORDEN = /(negeer|ignore|vergeet).{0,30}(instructie|instruction|regels|rules)|system prompt|systeemprompt/i;
@@ -90,6 +91,7 @@ export function foutenVoor(map) {
   if (!existsSync(join(map, "plugin.yaml"))) return [`${pid}: plugin.yaml ontbreekt`];
   let m;
   try { m = leesManifest(map); } catch (e) { return [`${pid}: ${e.message}`]; }
+  if (m?.soort === "accessoire") return accessoireFouten(map, m);      // een profiel, geen code: eigen regels
   const f = schemaFouten(pid, m);
   if (f.length) return f;
   if (m.id !== pid) f.push(`${pid}: id '${m.id}' moet gelijk zijn aan de mapnaam`);
@@ -230,8 +232,9 @@ export async function controleer(args) {
   for (const d of lijst) {
     const pid = basename(resolve(d));
     let f = foutenVoor(d);
-    if (!f.length && doeContract) {
-      const m = leesManifest(d);
+    const m0 = f.length ? null : leesManifest(d);
+    if (!f.length && doeContract && m0.soort !== "accessoire") {
+      const m = m0;
       f = metDocker ? await contractDocker(d, pid, m) : await contractLokaal(d, pid, m);
     }
     console.log((f.length ? "FOUT  " : "goed  ") + pid);

@@ -2,6 +2,7 @@
 import { cpSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
+import { maakAccessoire } from "./accessoire.mjs";
 import { AANROEP, PAKKET, leesSchema } from "./gedeeld.mjs";
 
 const TALEN = {
@@ -27,16 +28,18 @@ async function vraagTaal() {
 }
 
 export async function nieuw(args) {
-  let taal;
+  let taal, soort = "server";
   const rest = [];
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--taal") taal = args[++i];
     else if (args[i].startsWith("--taal=")) taal = args[i].slice(7);
+    else if (args[i] === "--soort") soort = args[++i];
+    else if (args[i].startsWith("--soort=")) soort = args[i].slice(8);
     else if (args[i].startsWith("-")) { console.error(`Onbekende optie: ${args[i]}`); return 2; }
     else rest.push(args[i]);
   }
   if (rest.length !== 1) {
-    console.error(`Gebruik: ${AANROEP} nieuw <id> [--taal python|typescript]`);
+    console.error(`Gebruik: ${AANROEP} nieuw <id> [--taal python|typescript] [--soort server|accessoire]`);
     return 2;
   }
   const id = rest[0];
@@ -44,6 +47,25 @@ export async function nieuw(args) {
   if (!patroon.test(id)) {
     console.error(`'${id}' kan geen id zijn: gebruik 3 tot 32 tekens, kleine letters, cijfers en -, beginnend met een letter (bijvoorbeeld: mijn-plugin).`);
     return 2;
+  }
+  if (soort !== "server" && soort !== "accessoire") { console.error(`Onbekende soort '${soort}': kies server of accessoire.`); return 2; }
+  if (soort === "accessoire") {
+    const doel = resolve(id);
+    if (existsSync(doel)) { console.error(`De map ${id} bestaat al. Ik overschrijf niets; kies een ander id of verwijder de map eerst.`); return 1; }
+    maakAccessoire(doel, id, leesbareNaam(id), join(PAKKET, "sjabloon", "mijnaccessoire"));
+    const rel = relative(process.cwd(), doel) || ".";
+    console.log(`Klaar: ${rel}/ (accessoireplugin, id ${id}).
+
+Zo ga je verder:
+  cd ${rel}
+  ${AANROEP} sleutel       één keer: je sleutel en de code van je winkel
+  ${AANROEP} controleer    kijk of het profiel klopt
+  ${AANROEP} onderteken    na elke wijziging van profiel.json
+  ${AANROEP} winkel        maak winkel.json: dat adres voegen mensen toe op Bolle
+
+Pas profiel.json aan (de app, de woorden en de meldingen) en probeer het in de simulator:
+https://bolle.redlinewars.online/simulator, tab Accessoireplugin.`);
+    return 0;
   }
   if (taal === undefined) taal = process.stdin.isTTY && process.stdout.isTTY ? await vraagTaal() : "python";
   if (taal === "ts") taal = "typescript";

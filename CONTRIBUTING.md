@@ -26,4 +26,12 @@
 7. An update that **adds** rights or hosts only becomes active after users give permission again.
 8. After merging, the plugin goes live within minutes, once the check on `main` has passed.
 
+## Accessory plugins and other stores
+
+Pull requests to this repo are for **server plugins**: code that runs on the openBolle platform after review.
+
+An **accessory plugin** (a signed profile that runs on Bolle itself) does not go through this repo. You publish it in
+your own store, signed with your own key: see *Accessory plugins* and *Your own store* in the [README](README.md).
+Give your repo the topic `openbolle-plugin` and it shows up on the openBolle site.
+
 A question or an idea? Open an issue.

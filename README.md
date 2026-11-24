@@ -7,7 +7,7 @@ Anyone can make a plugin. A plugin reaches the openBolle store through a pull re
 check and a review it goes live within minutes. You can also run your own store.
 
 Bolle speaks Dutch for now, so manifests, tool descriptions and example sentences are in Dutch. The command names of the
-CLI (`nieuw`, `dev`, `controleer`) and the field names in `plugin.yaml` are Dutch too.
+CLI (`nieuw`, `dev`, `controleer`, `sleutel`, `onderteken`, `winkel`, `installeer`) and the field names in `plugin.yaml` are Dutch too.
 
 ## Two kinds of plugins
 
@@ -16,6 +16,11 @@ CLI (`nieuw`, `dev`, `controleer`) and the field names in `plugin.yaml` are Dutc
 - **Accessory plugins** let Bolle work with an app you already have on your phone, over Bluetooth. An accessory plugin is
   a signed profile (a JSON file), with no code. See
   [Accessoireplugins](https://bolle.redlinewars.online/docs/plugins/accessoire) (Dutch).
+
+The two kinds run in different places, so they stay two kinds: one is code in a sandbox that needs wifi, the other is
+a profile on the device that works without it. What they share is the tooling: the same CLI makes, checks and tests
+both, and a store can list both. A plugin is always one of the two, never both; a maker who needs both (alerts over
+Bluetooth and questions over the internet, for the same car) publishes two plugins.
 
 ## How does a plugin talk to the voice assistant?
 
@@ -134,12 +139,59 @@ while driving.
 | [verkeer](plugins/verkeer) | Traffic jams, accidents and speed cameras (NDW, OpenStreetMap): the example of tools for the assistant | voice, tile, location (1 km), traffic data |
 | [weer](plugins/weer) | Weather warnings for the road (slippery roads, gusts, fog, thunderstorms, heavy rain) and the weather at your destination (Open-Meteo) | voice, tile, alerts, location (1 km), internet (Open-Meteo) |
 
+## Accessory plugins
+
+```
+npx github:jolynstudios/openbolle-plugins nieuw mijn-app --soort accessoire
+cd mijn-app
+npx github:jolynstudios/openbolle-plugins sleutel       # once: your key, and the code of your store
+npx github:jolynstudios/openbolle-plugins controleer    # the profile, and the signature once there is one
+npx github:jolynstudios/openbolle-plugins onderteken    # after every change to profiel.json
+npx github:jolynstudios/openbolle-plugins winkel        # build winkel.json
+npx github:jolynstudios/openbolle-plugins installeer    # over USB to your own Bolle
+```
+
+- `nieuw <id> --soort accessoire` creates a folder with an example `profiel.json` (reads the push notifications of
+  one app), `plugin.yaml`, `winkel.yaml` and a manual. The Bluetooth service ids are generated, so two plugins never
+  share one.
+- `sleutel` creates your key once (`~/.openbolle/winkel-sleutel.pem`, ECDSA P-256) and writes `publiek.pem`. It prints
+  the **code of your store** (for example `d2ec 24f7 9baf 873e`): the same code Bolle shows when someone adds your
+  store. Never commit the secret key. If you lose it, everyone has to add your store again.
+- `onderteken` writes `dist/profiel.json` (the profile without whitespace) and `dist/profiel.json.sig`. Those two go
+  to Bolle. Another key location: `--sleutel <path>` or `BOLLE_SLEUTEL`.
+- `controleer` knows the limits of BolleOS (16 rules, 4 words per rule, 8 ignore words, and so on), checks that
+  `plugin.yaml` and the profile agree, and verifies the signature against the store's public key. The
+  [simulator](https://bolle.redlinewars.online/simulator) reads the profile with the real BolleOS code; use it too.
+- `installeer` puts the signed profile on a Bolle that trusts your store. `--zonder-handtekening` works on a Bolle in
+  debug mode.
+- Raise `versie` (in `profiel.json` and `plugin.yaml`) with every release. BolleOS never replaces a signed profile
+  with a lower version from the same store, so nobody can roll a plugin back by editing a store's list.
+
 ## Your own store
 
-A store is a `winkel.json` next to your plugins, on GitHub or on your own site. `python3 tools/maak_winkel.py` builds it
-from `winkel.yaml` and each `plugin.yaml`. People add your store on the Instellen page of the openBolle site; Bolle shows
-who signs it, and they decide whether to trust it. See [Winkels](https://bolle.redlinewars.online/docs/plugins/winkels)
-(Dutch).
+A store is a `winkel.json` next to your plugins, on GitHub or on your own site. `winkel` builds it from `winkel.yaml`
+and each `plugin.yaml` (in the folder itself, or in `plugins/<id>/`). People add your store on the Instellen page of
+the openBolle site; Bolle shows the code of the key that signs it, and they decide whether to trust it. See
+[Winkels](https://bolle.redlinewars.online/docs/plugins/winkels) (Dutch).
+
+**One store, several repos.** One maker has one store, one address and one key, also when the plugins live in
+different repos. List the other repos in `winkel.yaml`:
+
+```yaml
+naam: My plugins
+sleutel: publiek.pem
+bronnen:
+  - repo: https://github.com/you/second-plugin
+    tag: v1.0.0            # or commit: <full sha>; never a branch
+  - repo: https://github.com/you/many-plugins
+    tag: v2.1.0
+    map: plugins/third     # when the plugin is not at the top of the repo
+```
+
+`winkel` fetches each repo at that tag, verifies every signature against the store's key, and copies only the files
+the store needs into `plugins/<id>/`, next to `winkel.json`. Commit that folder in the store repo. The paths in
+`winkel.json` stay relative, so the store works on every Bolle, including older ones. `winkel --controleer` only
+checks that `winkel.json` is up to date (for CI).
 
 ## Contents
 
@@ -149,11 +201,12 @@ schema/bolleos.json         the icons, colours and sounds BolleOS knows (for ale
 plugins/<id>/               approved plugins: plugin.yaml, code, Dockerfile
 sjabloon/mijnplugin/        starting point for a new plugin (Python)
 sjabloon/mijnplugin-ts/     starting point for a new plugin (TypeScript)
+sjabloon/mijnaccessoire/    starting point for an accessory plugin (a profile, a store, a manual)
 sdk/typescript/             helper for TypeScript: server and callback API, no dependencies
-bin/, cli/                  npx github:jolynstudios/openbolle-plugins nieuw|dev|controleer (Node 22)
+bin/, cli/                  npx github:jolynstudios/openbolle-plugins nieuw|dev|controleer|sleutel|onderteken|winkel|installeer (Node 22)
 tools/controleer.py         schema, rules and contract (Python; the same rules as controleer in cli/)
 tools/testbroker.py         run locally without the platform (Python)
-tools/maak_winkel.py        builds winkel.json, the index of a store
+tools/maak_winkel.py        builds winkel.json for this repo (Python; `winkel` in cli/ gives the same file)
 ```
 
 ## Licence
