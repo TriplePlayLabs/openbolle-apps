@@ -31,7 +31,7 @@ questions does it belong to. Also put a few sentences people can say in `voorbee
 permission screen on Bolle, and with the plugin.
 
 To use platform data (charging points, traffic), ask for the right (`data:laadpalen`, `data:verkeer`) and fetch it
-through the broker's callback API. Traffic, weather, fuel and charging queries are built into Bolle; see [APK](plugins/apk) for an example of assistant tools.
+through the broker's callback API. Traffic, weather, fuel, charging and own-car queries are built into Bolle; see [Reisgids](plugins/reisgids) for an example of assistant tools.
 
 ## How a plugin runs
 
@@ -128,7 +128,6 @@ while driving.
 
 | Plugin | What it does | Rights |
 |---|---|---|
-| [apk](plugins/apk) | When your car is due for its APK (Dutch MOT), car details and open recalls (RDW open data), with an alert when it is due | voice, tile, alerts, internet (RDW) |
 | [audi](plugins/audi) | Range, fuel or battery, lock, doors and windows, charging and parking spot of your Audi, via myAudi (unofficial, read-only, TypeScript) | voice, tile, alerts, storage, internet (Audi) |
 | [homey](plugins/homey) | Control your home from the car: lights, sockets, thermostat, flows (sign-in through OAuth) | voice, tile, internet (Athom) |
 | [kilometers](plugins/kilometers) | Log business and private trips by voice, with totals per month and year: the Python example of storage | voice, tile, storage |

@@ -5,30 +5,6 @@
  "website": "https://bolle.redlinewars.online",
  "plugins": [
   {
-   "id": "apk",
-   "naam": "APK & auto",
-   "versie": "1.0.0",
-   "soort": "server",
-   "kort": "APK, terugroepacties en je auto",
-   "lang": "Wanneer moet je auto weer door de APK? Bolle zegt het, en waarschuwt als het binnen een maand is of als er een terugroepactie voor je auto openstaat. Vraag ook naar merk, model, kleur, bouwjaar en brandstof, of naar een ander kenteken. Stel je kenteken in bij de instellingen van de plugin. Bron: RDW Open Data (gratis, zonder account).",
-   "categorie": "auto",
-   "auteur": "openBolle",
-   "logo": "plugins/apk/logo.png",
-   "afbeeldingen": [
-    {
-     "bestand": "plugins/apk/afbeeldingen/scherm.png",
-     "uitleg": "Wanneer je auto door de APK moet, met je auto en de open terugroepacties (RDW)."
-    }
-   ],
-   "voorbeelden": [
-    "Wanneer moet mijn auto door de APK?",
-    "Staat er een terugroepactie open?",
-    "Wat voor auto heeft kenteken GV-123-B?",
-    "Welk bouwjaar is mijn auto?"
-   ],
-   "bron": "https://github.com/jolynstudios/openbolle-plugins/tree/main/plugins/apk"
-  },
-  {
    "id": "audi",
    "naam": "Audi",
    "versie": "1.0.0",

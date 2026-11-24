@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Lokaal een plugin proberen zonder het platform: speelt de broker na.
 
-    python3 plugins/apk/plugin.py &                  # or: docker run -p 8080:8080 ...
-    python3 tools/testbroker.py plugins/apk apk_status '{"kenteken": "12-ABC-3"}'
+    python3 plugins/reisgids/plugin.py &                  # or: docker run -p 8080:8080 ...
+    python3 tools/testbroker.py plugins/reisgids vertel_over '{"onderwerp": "Dom van Utrecht"}'
 
 De testbroker zet de omhulling (context) zoals de echte broker dat doet, en beantwoordt de terugroep-API zelf:
 opslag in het geheugen, en /plugin/v1/data/* met voorbeelddata uit tools/voorbeelddata.json.
