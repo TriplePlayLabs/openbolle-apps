@@ -59,11 +59,13 @@ instellingen:
     patroon: '^[A-Za-z0-9_-]{1,12}$'
   - sleutel: kenteken
     type: geheim
+    zichtbaar: true
     label: Kenteken
     uitleg: Apart voor CarFlirt. We nemen het kenteken van Mijn auto niet over. Zonder spaties of streepjes.
     patroon: '^[A-Za-z0-9]{6,8}$'
   - sleutel: nummer
     type: geheim
+    zichtbaar: true
     label: Je 06-nummer
     uitleg: Alleen zichtbaar na een wederzijdse flirt, als jullie stilstaan.
     patroon: '^06[0-9]{8}$'
