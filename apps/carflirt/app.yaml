@@ -1,0 +1,102 @@
+manifest: 1
+id: carflirt
+naam: CarFlirt
+versie: 0.1.0
+auteur:
+  naam: openBolle
+  email: plugins@openbolle.nl
+  github: openbolle
+  url: https://openbolle.nl
+licentie: MIT
+beschrijving:
+  kort: Zwaai naar een Bolle in de buurt
+  lang: >
+    Ontmoet andere volwassen Bolle-gebruikers onderweg. Alleen als je zelf meedoet.
+    Met delen aan zien anderen in de buurt je foto, bijnaam en kenteken. Je nummer
+    blijft privé tot jullie allebei Flirt kiezen. Met delen uit kun je alleen zwaaien.
+    Kijk en reageer pas als je veilig stilstaat. Afwijzen verbergt een profiel voorgoed.
+categorie: onderweg
+pictogram: hart
+logo: logo.png
+vereist:
+  bolleos: ">=1.3.0"
+  platform: ">=1.0 <2"
+  blokken: 2
+runtime:
+  taal: python
+  geheugen_mb: 96
+  cpu: 0.25
+  tijdslimiet_ms: 3000
+  opslag_kb: 0
+rechten:
+  - blokken:tonen
+  - vragen:stellen
+  - meldingen:sturen
+  - rit:status
+  - locatie:precies
+  - personen:ontmoeten
+  - achtergrond:taken
+tools: []
+instellingen:
+  - sleutel: aan
+    type: schakelaar
+    label: Meedoen met CarFlirt
+    uitleg: Staat standaard uit. Uitschakelen stopt ontmoetingen en verbreekt verbindingen.
+    standaard: false
+  - sleutel: volwassen
+    type: schakelaar
+    label: Ik ben 18 jaar of ouder
+    standaard: false
+  - sleutel: delen
+    type: schakelaar
+    label: Foto, bijnaam en kenteken delen
+    uitleg: Anderen in de buurt zien je foto, bijnaam en kenteken. Je nummer delen we alleen na een wederzijdse flirt. Uit betekent alleen zwaaien met een neutraal profiel. Je ziet hun foto, bijnaam en kenteken dan ook niet.
+    standaard: false
+  - sleutel: bijnaam
+    type: tekst
+    label: Bijnaam
+    uitleg: Geen echte naam. Maximaal 12 letters, cijfers, een streepje of laag streepje.
+    patroon: '^[A-Za-z0-9_-]{1,12}$'
+  - sleutel: kenteken
+    type: geheim
+    label: Kenteken
+    uitleg: Apart voor CarFlirt. We nemen het kenteken van Mijn auto niet over. Zonder spaties of streepjes.
+    patroon: '^[A-Za-z0-9]{6,8}$'
+  - sleutel: nummer
+    type: geheim
+    label: Je 06-nummer
+    uitleg: Alleen zichtbaar na een wederzijdse flirt, als jullie stilstaan.
+    patroon: '^06[0-9]{8}$'
+  - sleutel: foto
+    type: foto
+    label: Eén profielfoto
+    uitleg: Kies een foto van jezelf. Bolle maakt er een klein rond portret van en verwijdert fotometadata.
+blokken:
+  - id: ontmoeten
+    soort: tegel
+    titel: CarFlirt
+    pictogram: hart
+    verversen_s: 60
+    achtergrond_s: 5
+    rijden: verborgen
+    hoofdscherm: false
+privacy:
+  doel: Alleen na toestemming een Bolle in de buurt ontmoeten; alleen wederzijds een telefoonnummer delen.
+  gegevens:
+    - Afgeronde positie en richting, hooguit 20 seconden in werkgeheugen, nooit aan anderen getoond
+    - Foto, bijnaam en apart ingesteld kenteken; delen staat standaard uit
+    - Telefoonnummer versleuteld, alleen na wederzijdse flirt en nooit tijdens rijden getoond
+    - Versleutelde contacten en blokkades zonder locatiegeschiedenis
+  bewaartermijn: Positie 20 s, ontmoeting 15 min, flirt 5 min, melding 30 dagen. Profielen en verbindingen tot verwijderen; andermans anonieme blokkade blijft.
+  derden: []
+  wissen_bij_ontkoppelen: true
+  alleen_stilstaand: true
+presentatie:
+  documentatie: docs/handleiding.md
+  afbeeldingen:
+    - bestand: afbeeldingen/ontmoeten.png
+      uitleg: Zwaaien of flirten als je veilig stilstaat
+    - bestand: afbeeldingen/verbonden.png
+      uitleg: Alleen na een wederzijdse flirt zie je het nummer
+    - bestand: afbeeldingen/rijden.png
+      uitleg: Tijdens rijden blijven alle profielen verborgen
