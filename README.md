@@ -67,7 +67,7 @@ is one of five kinds of screen (`soort`), each a copy of a screen Bolle already 
 | `kaarten` | the news | `kaarten`: up to 8, one per page (swipe): `titel` (60), `tekst` (70), `bron` (24), one `knop` each |
 | `vraag` | "Nog er?" | `vraag`: `tekst` and `uitleg` (60), `ja` and `nee` (10), `actie` |
 | `lijst` | the menu | `rijen`: up to 6, `tekst` (24, or 10 next to a switch), `waarde` (10), `pictogram`, `aan` (a switch) and `actie` |
-| `knoppen` | Ottie's care screen | `knoppen`: 2 to 4 wedges around the centre, `tekst` (10), `pictogram`, `actie` |
+| `knoppen` | the pet's care screen | `knoppen`: 2 to 4 wedges around the centre, `tekst` (10), `pictogram`, `actie` |
 
 ```json
 {"blok": "accu", "kleur": "#E31937",
@@ -92,8 +92,9 @@ is one of five kinds of screen (`soort`), each a copy of a screen Bolle already 
   `schermen` and no top-level `waarde`, the platform takes it from the first `waarde` screen.
 - **Older Bolles** (BolleOS 1.1) only read `titel`, `waarde`, `meter` and `regels` (up to 3 lines under the value, or a
   list of 5 without a value). Keep those at the top level as well if you want them to show something.
-- **Menu → Apps** on Bolle is for managing only: Open, Connect, Remove. Only the main block reaches Bolle: the one
-  with `hoofdscherm: true`, otherwise the first.
+- **Where people open it**: the **Apps** launcher (the fixed top slot of *Kiezen*) lists Bolle's own features and your
+  apps; one tap opens your app's screen. **Menu → Apps** on Bolle is for managing only: Open, Connect, Remove. Only the
+  main block reaches Bolle: the one with `hoofdscherm: true`, otherwise the first.
 
 ### Taps: `POST /actie`
 
@@ -144,7 +145,7 @@ npx github:jolynstudios/openbolle-apps controleer   # schema and rules
   location and driving are only passed on if your app has the right, as on the platform. Options: `--plek 52.09,5.12`,
   `--rijdt`, `--poort 4660`. Stop with Ctrl-C.
 - **On your own Bolle.** Put Bolle in debug mode (Menu → Systeem → Debug) and connect it with a USB cable. Then `dev`
-  runs your app *on the real device*: it appears first in Menu → Apps, its screen shows your block, every tool answer
+  runs your app *on the real device*: it appears first among the apps (in the Apps launcher and in Menu → Apps), its screen shows your block, every tool answer
   goes to Bolle's messages, and an alert pops up on the screen with its sound (an alert from the block once, as on the
   platform). When Bolle wants a fresh block it asks `dev` for one. Two ways:
   - in the page, under **Je eigen Bolle**: *Verbind je Bolle* (Web Serial, Chrome or Edge), then *Live meekijken* opens a

@@ -57,8 +57,10 @@ Because the screen checks Tesla at most every 20 minutes, an alert can come up t
 ## For app builders
 
 Written in TypeScript with the SDK in `sdk/typescript`. It is the example of an app where each user brings their own
-OAuth client (settings of type `geheim`), of a screen with a meter, and of an alert in a block. `src/tegel.ts` turns a
-status into the screen, the alerts and Dutch sentences without network, so it can be tested:
+OAuth client (`oauth.eigen_app` in `app.yaml`: while connecting, the user enters their Client ID and Secret on their
+phone, and the broker stores them encrypted with the installation), of a screen with a meter, and of an alert in a
+block. `src/tegel.ts` turns a status into the screen, the alerts and Dutch sentences without network, so it can be
+tested:
 
 ```
 npm ci
