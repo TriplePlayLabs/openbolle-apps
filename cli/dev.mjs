@@ -334,7 +334,7 @@ export async function dev(args) {
   /* De simulator op de site van openBolle mag deze server gebruiken (CORS, en Chrome vraagt bij een publieke site
    * naar 127.0.0.1 ook om Private Network Access). Alleen deze adressen, zodat een willekeurige site niet bij je
    * app kan terwijl dev draait. Een eigen site of poort: --site https://… */
-  const SITES = new Set(["https://openbolle.nl", "https://www.openbolle.nl", "https://bolle.redlinewars.online", ...o.site]);
+  const SITES = new Set(["https://openbolle.nl", "https://www.openbolle.nl", "https://openbolle.nl", ...o.site]);
   const magSite = (h) => !!h && (SITES.has(h) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(h));
   const web = createServer(async (req, res) => {
     const herkomst = req.headers.origin;

@@ -48,11 +48,20 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(calls,[(B,'afwijzen')])
         with self.assertRaises(Refused):self.e.action(self.b,self.contact(),act,'ja',lambda t,k:{})
     def test_stale_handle_driving_and_unknown_action(self):
-        block=self.block();act=block['schermen'][0]['knoppen'][0]['actie']
+        block=self.block();act=block['schermen'][0]['vraag']['actie']
         self.a['rijdt']=True
-        with self.assertRaises(Refused) as e:self.e.action(self.a,self.contact(),act,'tik',lambda t,k:{})
+        with self.assertRaises(Refused) as e:self.e.action(self.a,self.contact(),act,'ja',lambda t,k:{})
         self.assertEqual(e.exception.status,409);self.a['rijdt']=False;self.now+=121
-        with self.assertRaises(Refused):self.e.action(self.a,self.contact(),act,'tik',lambda t,k:{})
+        with self.assertRaises(Refused):self.e.action(self.a,self.contact(),act,'ja',lambda t,k:{})
+    def test_encounter_is_standard_yes_no_split(self):
+        s=self.block()['schermen'][0];self.assertEqual(s['soort'],'vraag');self.assertIn('foto',s)
+        v=s['vraag'];self.assertEqual((v['ja'],v['ja_pictogram'],v['nee'],v['nee_pictogram']),('Flirt','hart','Zwaai','hand'));self.assertEqual(v['uitleg'],'AA123B')
+        for answer,kind in (('ja','flirt'),('nee','zwaai')):
+            calls=[];self.e.action(self.a,self.contact(),v['actie'],answer,lambda t,k:calls.append((t,k)) or {});self.assertEqual(calls,[(B,kind)])
+        with self.assertRaises(Refused):self.e.action(self.a,self.contact(),v['actie'],'tik',lambda t,k:{})
+    def test_single_choice_is_standard_card_button(self):
+        s=self.block(gezwaaid=True)['schermen'][0];self.assertEqual(s['soort'],'kaarten');self.assertEqual(s['kaarten'][0]['knop']['pictogram'],'hart')
+        for k in ('profiel','feest','kenteken','knoppen'):self.assertNotIn(k,s)
     def test_portrait_is_small_round_and_current_consent_checked(self):
         ref=self.block()['schermen'][0]['foto'];raw=self.e.photo(self.a,ref,64,self.get);self.assertEqual(len(raw),64*64*3);self.assertEqual(raw[8192],0)
         self.b['instellingen']['delen']=False
@@ -66,7 +75,7 @@ class EngineTests(unittest.TestCase):
         with self.assertRaises(Refused):self.e.photo(self.a,ref,64,self.get)
     def test_exif_removed_and_oversized_or_nonjpeg_rejected(self):
         clean=photo_normalize(photo());raw=base64.b64decode(clean.split(',')[1]);self.assertNotIn(b'private-test-metadata',raw)
-        with Image.open(io.BytesIO(raw)) as im:self.assertEqual(im.size,(96,96));self.assertFalse(im.getexif())
+        with Image.open(io.BytesIO(raw)) as im:self.assertEqual(im.size,(160,160));self.assertFalse(im.getexif())
         for val in ('data:image/png;base64,aGVsbG8=','bad','data:image/jpeg;base64,'+'a'*20000):
             with self.assertRaises(ValueError):photo_normalize(val)
     def test_profile_fields_validated_no_real_names(self):

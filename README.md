@@ -1,6 +1,6 @@
 # openBolle apps
 
-Apps for [Bolle](https://bolle.redlinewars.online), the round car buddy on your dashboard. An app gives Bolle new
+Apps for [Bolle](https://openbolle.nl), the round car buddy on your dashboard. An app gives Bolle new
 things to answer ("Hey Bolle, waar kan ik snelladen?"), its own screen, a line on the home screen, and alerts with sound.
 
 A few technical names still say *plugin*, on purpose: the broker's callback API (`/plugin/v1/...`), the code files of
@@ -20,7 +20,7 @@ CLI (`nieuw`, `dev`, `controleer`, `sleutel`, `onderteken`, `winkel`, `installee
   own screen on Bolle, and can show an alert with one of BolleOS's sounds.
 - **Accessory apps** let Bolle work with an app you already have on your phone, over Bluetooth. An accessory app is
   a signed profile (a JSON file), with no code. See
-  [Accessoire-apps](https://bolle.redlinewars.online/docs/plugins/accessoire) (Dutch).
+  [Accessoire-apps](https://openbolle.nl/docs/plugins/accessoire) (Dutch).
 
 The two kinds run in different places, so they stay two kinds: one is code in a sandbox that needs wifi, the other is
 a profile on the device that works without it. What they share is the tooling: the same CLI makes, checks and tests
@@ -155,7 +155,7 @@ npx github:jolynstudios/openbolle-apps controleer   # schema and rules
 
   This needs BolleOS 1.1.0 or newer. Without debug mode Bolle refuses (`DEV fout de debugstand staat uit`). Your app
   disappears from Bolle when you stop `dev` or restart Bolle; nothing is installed.
-- The [simulator](https://bolle.redlinewars.online/simulator) on the openBolle site is the real BolleOS built for the
+- The [simulator](https://openbolle.nl/simulator) on the openBolle site is the real BolleOS built for the
   browser. It connects to this `dev` server: choose **Je eigen app**, install your app on the screen and call your
   tools. Allow another site or port with `--site https://…`.
 - `controleer [folder ...]` runs the same check as a pull request: schema and rules. It also warns, without failing,
@@ -237,7 +237,7 @@ npx github:jolynstudios/openbolle-apps installeer    # over USB to your own Boll
   to Bolle. Another key location: `--sleutel <path>` or `BOLLE_SLEUTEL`.
 - `controleer` knows the limits of BolleOS (16 rules, 4 words per rule, 8 ignore words, and so on), checks that
   `app.yaml` and the profile agree, and verifies the signature against the store's public key. The
-  [simulator](https://bolle.redlinewars.online/simulator) reads the profile with the real BolleOS code; use it too.
+  [simulator](https://openbolle.nl/simulator) reads the profile with the real BolleOS code; use it too.
 - `installeer` puts the signed profile on a Bolle that trusts your store. `--zonder-handtekening` works on a Bolle in
   debug mode.
 - Raise `versie` (in `profiel.json` and `app.yaml`) with every release. BolleOS never replaces a signed profile
@@ -248,7 +248,7 @@ npx github:jolynstudios/openbolle-apps installeer    # over USB to your own Boll
 A store is a `winkel.json` next to your apps, on GitHub or on your own site. `winkel` builds it from `winkel.yaml`
 and each `app.yaml` (in the folder itself, or in `apps/<id>/`; the old `plugin.yaml` and `plugins/<id>/` work too).
 People add your store on the Instellen page of the openBolle site; Bolle shows the code of the key that signs it, and
-they decide whether to trust it. See [Winkels](https://bolle.redlinewars.online/docs/plugins/winkels) (Dutch).
+they decide whether to trust it. See [Winkels](https://openbolle.nl/docs/plugins/winkels) (Dutch).
 
 **One store, several repos.** One maker has one store, one address and one key, also when the apps live in
 different repos. List the other repos in `winkel.yaml`:

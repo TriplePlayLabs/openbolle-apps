@@ -9,12 +9,18 @@ p=argparse.ArgumentParser();p.add_argument('--bolle',required=True);p.add_argume
 sys.path.insert(0,str(Path(a.bolle)/'platform/plugins'));sys.path.insert(0,str(ROOT))
 import broker,kluis,instellingen
 from carflirt import Engine
-m=yaml.safe_load((ROOT/'app.yaml').read_text());tmp=tempfile.TemporaryDirectory();broker.DB=tmp.name+'/fixture.db';kluis._f=Fernet(Fernet.generate_key());broker.manifesten['carflirt']=m
-with broker.db() as db:db.execute('INSERT INTO installatie VALUES (?,?,?,?,1,?,?)',('ins_browser','test-device','carflirt','{}','0.1.0',0))
+m=yaml.safe_load((ROOT/'app.yaml').read_text());tmp=tempfile.TemporaryDirectory();broker.DB=str((Path(tmp.name)/'fixture.db').resolve());kluis._f=Fernet(Fernet.generate_key());broker.manifesten['carflirt']=m
+# Mirror broker startup: initialize the seed before request write transactions.
+with broker.db() as db:
+ kluis.persoon_init(db)
+ db.execute('INSERT INTO installatie VALUES (?,?,?,?,1,?,?)',('ins_browser','test-device','carflirt','{}','0.1.0',0))
 out=io.BytesIO();Image.open(ROOT/'tests/portrait.png').save(out,'JPEG');jpeg='data:image/jpeg;base64,'+base64.b64encode(out.getvalue()).decode()
 ctx={'persoon':'a'*64,'installatie':'ins_screenshot','rijdt':False,'instellingen':{'aan':True,'volwassen':True,'delen':True,'bijnaam':'TestVos','kenteken':'DEMO01','nummer':'0600000000','foto':jpeg}}
 engine=Engine();peer={'delen':True,'bijnaam':'TestVos','kenteken':'DEMO01','nummer':'0600000000','foto':jpeg}
 fixtures={kind:engine.block(ctx,[{'persoon':'b'*64,**extra}],lambda target:peer) for kind,extra in [('ontmoeten',{}),('verbonden',{'verbonden':True}),('flirt',{'inkomend':True})]}
+fixtures['zwaaien']=engine.block({**ctx,'instellingen':{**ctx['instellingen'],'delen':False}},[{'persoon':'c'*64}],lambda target:peer) # wave-only: neutral profile
+# review only: a plain yes/no question as any other app sends it (no photo), to compare with the encounter split
+fixtures['vergelijk']={'blok':'garage','titel':'CarFlirt','kleur':'#D8446E','schermen':[{'soort':'vraag','titel':'Thuis','vraag':{'tekst':'Garage staat open. Dicht doen?','uitleg':'Garagedeur · sinds 18:02','ja':'Dicht','nee':'Laat','actie':'garage-dicht'}}]}
 class H(broker.H):
  def gateway_ok(self):return True # authenticated device boundary is explicit in this USB fixture
  def do_GET(self):

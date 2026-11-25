@@ -1,6 +1,6 @@
 # Mijn accessoire
 
-An accessory app for [Bolle](https://bolle.redlinewars.online). It is not a program but a profile: one JSON file
+An accessory app for [Bolle](https://openbolle.nl). It is not a program but a profile: one JSON file
 (`profiel.json`) that tells Bolle how to read the push notifications of an app on your phone, or how to act as the
 Bluetooth accessory an app expects. Bolle only accepts it with your signature.
 
@@ -14,8 +14,8 @@ npx github:jolynstudios/openbolle-apps installeer    # optional: straight to you
 
 Raise `versie` in `profiel.json` and `app.yaml` with every release: Bolle never goes back to a lower version.
 
-Test in the [simulator](https://bolle.redlinewars.online/simulator) (tab *Accessoire-apps*) first. The format is
-documented at [Accessoire-apps](https://bolle.redlinewars.online/docs/plugins/accessoire) (Dutch).
+Test in the [simulator](https://openbolle.nl/simulator) (tab *Accessoire-apps*) first. The format is
+documented at [Accessoire-apps](https://openbolle.nl/docs/plugins/accessoire) (Dutch).
 
 People add your store on Bolle with the address of `winkel.json`, for example
 `https://raw.githubusercontent.com/<you>/<repo>/main/winkel.json`, and compare the code of your store.

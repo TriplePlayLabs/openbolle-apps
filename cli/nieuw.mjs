@@ -64,7 +64,7 @@ Zo ga je verder:
   ${AANROEP} winkel        maak winkel.json: dat adres voegen mensen toe op Bolle
 
 Pas profiel.json aan (de app, de woorden en de meldingen) en probeer het in de simulator:
-https://bolle.redlinewars.online/simulator, tab Accessoire-apps.`);
+https://openbolle.nl/simulator, tab Accessoire-apps.`);
     return 0;
   }
   if (taal === undefined) taal = process.stdin.isTTY && process.stdout.isTTY ? await vraagTaal() : "python";

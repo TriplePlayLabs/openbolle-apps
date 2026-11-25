@@ -33,6 +33,7 @@ function knopVan(x, n, nb) {
 
 function schermV2(j) {
   const uit = {};
+  if (typeof j.foto === "string" && /^[0-9a-f]{24}$/.test(j.foto)) uit.foto = j.foto;
   if (SOORTEN.includes(j.soort)) uit.soort = j.soort;
   for (const [k, n, nb] of [["eenheid", 10, 11], ["regel", 24, 51]]) if (kort(j[k], n, nb)) uit[k] = kort(j[k], n, nb);
   if (meterVan(j.meter2) !== null) uit.meter2 = meterVan(j.meter2);
@@ -51,6 +52,7 @@ function schermV2(j) {
     const vr = { tekst: kort(v.tekst, 60, 71) };
     for (const [f, n, nb] of [["uitleg", 60, 63], ["ja", 10, 15], ["nee", 10, 15]]) if (kort(v[f], n, nb)) vr[f] = kort(v[f], n, nb);
     if (actieVan(v.actie)) vr.actie = v.actie;
+    for (const f of ["ja_pictogram", "nee_pictogram"]) if (pictoVan(v[f])) vr[f] = v[f];
     uit.vraag = vr;
   }
   const rijen = [];

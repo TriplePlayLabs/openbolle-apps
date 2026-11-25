@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://api.openbolle.nl/schema/plugin/1.json",
+  "$id": "https://openbolle.nl/schema/plugin/1.json",
   "title": "openBolle app.yaml (manifest versie 1)",
   "description": "Beschrijft een openBolle-app: wie hem maakt, wat hij mag, welke spraakfuncties en bouwstenen hij levert en welke instellingen hij nodig heeft. Zie docs/PLATFORM.md, hoofdstuk 7.",
   "type": "object",
@@ -698,7 +698,9 @@
         "regen",
         "puzzel",
         "lijst",
-        "instellingen"
+        "instellingen",
+        "hand",
+        "persoon"
       ]
     },
     "tekstveld": {

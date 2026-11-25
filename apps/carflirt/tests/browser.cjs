@@ -67,6 +67,12 @@ window.startSim=async()=>{
   console.log('PASS uncertain motion: GPS loss and creeping speed hide cached personal data');
   labels=await page.evaluate(()=>{S.ccall('bs_opdracht',null,['string'],['driving=1']);S.ccall('bs_tick',null,['number'],[500]);paint();return S.ccall('cf_labels','string',[],[]);});
   assert.ok(labels.includes('Kijk als je stilstaat'),'Driving labels: '+labels);assert.ok(!labels.includes('0600000000'));assert.ok(!labels.includes('TestVos'));await page.locator('#bolle').screenshot({path:path.join(app,'afbeeldingen/rijden.png')});assert.equal(await page.evaluate(()=>serialAccesses),0);assert.equal(external,0);assert.deepEqual(errors,[]);console.log('PASS driving: cached number/profile immediately hidden; navigator.serial accesses=0; external requests=0');
+  await page.evaluate(()=>{S.ccall('bs_opdracht',null,['string'],['driving=0']);S.ccall('bs_tick',null,['number'],[500]);});
+  const extra=process.env.CARFLIRT_SHOTS;if(extra){ // optional review shots (night theme, wave-only, incoming flirt); not part of the repo images
+    for(const night of [0,1]){await page.evaluate(n=>{S.ccall('bs_opdracht',null,['string'],['night='+n]);S.ccall('bs_opdracht',null,['string'],['hour='+(n?23:12)]);S.ccall('bs_tick',null,['number'],[1500]);},night);
+      for(const kind of ['ontmoeten','verbonden','zwaaien','flirt','vergelijk']){await page.evaluate(k=>loadState(k),kind);await page.evaluate(()=>{S.ccall('bs_tick',null,['number'],[1200]);paint();});await page.locator('#bolle').screenshot({path:path.join(extra,kind+(night?'-nacht':'-dag')+'.png')});}}
+    await page.evaluate(()=>{S.ccall('bs_opdracht',null,['string'],['night=0']);S.ccall('bs_tick',null,['number'],[1500]);});
+  }
   console.log('CarFlirt browser: 5 passed, 0 failed');
  }finally{if(context)await context.close();if(backend&&backend.exitCode===null){backend.kill();await new Promise(r=>backend.once('exit',r));}fs.rmSync(tmp,{recursive:true,force:true});}
 })().catch(e=>{console.error(e.stack);process.exitCode=1;});

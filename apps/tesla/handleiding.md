@@ -21,8 +21,8 @@ Je hebt nodig: een Tesla-account met je auto erin, je telefoon en ongeveer een k
    | Veld | Invullen |
    |---|---|
    | Type OAuth Grant | **Autorisatiecode en Machine-to-Machine** |
-   | Toegestane oorsprongs-URL | `https://bolle.redlinewars.online` |
-   | Toegestane doorlink-URI | `https://bolle.redlinewars.online/v1/oauth/tesla/terug` |
+   | Toegestane oorsprongs-URL | `https://openbolle.nl` |
+   | Toegestane doorlink-URI | `https://openbolle.nl/v1/oauth/tesla/terug` |
    | Toegestane retour-URL | leeg laten |
 
 4. **API en toepassingsgebieden:** vink **Voertuiggegevens** aan. Meer is nu niet nodig.

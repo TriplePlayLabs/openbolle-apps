@@ -63,7 +63,7 @@ oauth:
   eigen_app:
     dienst: Tesla
     aanmaken_url: https://developer.tesla.com
-    uitleg_url: https://bolle.redlinewars.online/docs/plugins/tesla
+    uitleg_url: https://openbolle.nl/docs/plugins/tesla
   app_registratie:                 # Tesla eist dat elke app het domein aanmeldt (met de publieke sleutel op dat domein)
     url: https://fleet-api.prd.eu.vn.cloud.tesla.com/api/1/partner_accounts
     scopes: [openid, vehicle_device_data]

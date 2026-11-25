@@ -48,6 +48,8 @@ def distance(a, b):
     return 6371000 * 2 * math.asin(min(1, math.sqrt(d)))
 
 
+PHOTO_PX=160  # stored/re-encoded size; Bolle shows a 148-168 px round avatar
+
 def photo_normalize(value):
     """Defence in depth: JPEG only, bounded decode, fresh image without metadata."""
     if not isinstance(value, str) or not value.startswith('data:image/jpeg;base64,'): raise ValueError('foto')
@@ -64,10 +66,12 @@ def _photo_clean(raw):
     try:
         with Image.open(io.BytesIO(raw)) as source:
             if source.format != 'JPEG' or max(source.size)>512: raise ValueError('foto')
-            im = ImageOps.fit(ImageOps.exif_transpose(source).convert('RGB'), (96,96), Image.Resampling.LANCZOS)
+            im = ImageOps.fit(ImageOps.exif_transpose(source).convert('RGB'), (PHOTO_PX,PHOTO_PX), Image.Resampling.LANCZOS)
             # New raster object drops EXIF, comments and ICC metadata.
-            clean=Image.new('RGB',(96,96));clean.paste(im)
-            out=io.BytesIO();clean.save(out,'JPEG',quality=65,optimize=True)
+            clean=Image.new('RGB',(PHOTO_PX,PHOTO_PX));clean.paste(im)
+            for q in (65,50,38):
+                out=io.BytesIO();clean.save(out,'JPEG',quality=q,optimize=True)
+                if len(out.getvalue())<=MAX_PHOTO:break
     except Exception: raise ValueError('foto') from None
     if len(out.getvalue())>MAX_PHOTO: raise ValueError('foto')
     return 'data:image/jpeg;base64,'+base64.b64encode(out.getvalue()).decode()
@@ -234,21 +238,27 @@ class Engine:
             c=next((x for x in contacts if x['persoon']==selected),contacts[0]);target=c['persoon'];self.selected[p.actor]=target
             data=get_profile(target) if p.sharing else {'delen':False};handle=self._link(p.actor,target);photo={}
             if data.get('delen') and data.get('foto'):photo={'foto':self._photo(p.actor,target)}
-            nick=data.get('bijnaam','Een Bolle dichtbij');plate=data.get('kenteken','Alleen zwaaien')
+            nick=data.get('bijnaam','Een Bolle dichtbij')
+            # Standard BolleOS screens only: the yes/no split (photo round on the split line), a card, buttons.
+            plate=data.get('kenteken','') if data.get('delen') else ''
+            plate=plate if isinstance(plate,str) and re.fullmatch(r'[A-Z0-9-]{1,8}',plate) else ''
             screens=[]
             if c.get('verbonden'):
-                # Connected people no longer get wave/flirt requests.
+                # Connected people no longer get wave/flirt requests: a standard card with photo, nickname and number.
                 screens.append({'soort':'kaarten','titel':'Verbonden',**photo,'kaarten':[{'titel':nick,'tekst':data.get('nummer','Delen staat uit'),'bron':'Alleen met elkaar gedeeld'}]})
             else:
                 if c.get('inkomend') and not c.get('flirt_vandaag') and data.get('delen') and p.sharing:
-                    screens.append({'soort':'vraag','titel':'CarFlirt',**photo,'vraag':{'tekst':'Iemand flirt met je','uitleg':'Afwijzen verbergt dit profiel voorgoed','ja':'Flirt','nee':'Afwijzen','actie':'flirt-'+handle}})
-                actions=[]
-                if not c.get('gezwaaid'):actions.append({'tekst':'Zwaai','pictogram':'hart','actie':'zwaai-'+handle})
-                if data.get('delen') and p.sharing and not c.get('flirt_vandaag'):actions.append({'tekst':'Flirt','pictogram':'hart','actie':'flirt-'+handle})
-                if len(actions)>=2:screens.append({'soort':'knoppen','titel':nick+'\n'+plate,**photo,'knoppen':actions})
+                    screens.append({'soort':'vraag','titel':'CarFlirt',**photo,'vraag':{'tekst':'Iemand flirt met je','uitleg':'Afwijzen verbergt voorgoed','ja':'Flirt','ja_pictogram':'hart','nee':'Afwijzen','actie':'flirt-'+handle}})
+                wave=not c.get('gezwaaid');flirt=bool(data.get('delen') and p.sharing and not c.get('flirt_vandaag'))
+                if wave and flirt:
+                    # One yes/no split: Flirt (yes half, app colour) and Zwaai (no half); 'ontmoet' maps the half.
+                    screens.append({'soort':'vraag','titel':nick,**photo,'vraag':{'tekst':nick,'uitleg':plate or 'In de buurt','ja':'Flirt','ja_pictogram':'hart','nee':'Zwaai','nee_pictogram':'hand','actie':'ontmoet-'+handle}})
                 else:
-                    card={'titel':nick,'tekst':plate,'bron':'Vandaag al gezwaaid' if c.get('gezwaaid') else 'Dichtbij'}
-                    if actions:card['knop']=actions[0]
+                    card={'titel':nick}
+                    if plate:card['tekst']=plate
+                    if c.get('gezwaaid'):card['bron']='Vandaag al gezwaaid'
+                    if wave:card['knop']={'tekst':'Zwaai','pictogram':'hand','actie':'zwaai-'+handle}
+                    elif flirt:card['knop']={'tekst':'Flirt','pictogram':'hart','actie':'flirt-'+handle}
                     screens.append({'soort':'kaarten','titel':'CarFlirt',**photo,'kaarten':[card]})
             screens.append({'soort':'knoppen','titel':'Veilig contact','knoppen':[
                 {'tekst':'Verbreek' if c.get('verbonden') else 'Afwijzen','actie':('verbreek-' if c.get('verbonden') else 'afwijzen-')+handle,'pictogram':'kruis'},
@@ -272,6 +282,9 @@ class Engine:
             except (ValueError,KeyError):raise Refused(404,'Dit contact is verlopen.') from None
             if owner!=p.actor or until<=self.clock() or target not in peers:raise Refused(404,'Dit contact is verlopen.')
             if answer not in ('tik','ja','nee'):raise Refused(400,'Onbekend antwoord.')
+            if kind=='ontmoet':
+                if answer not in ('ja','nee'):raise Refused(400,'Onbekend antwoord.')
+                kind='flirt' if answer=='ja' else 'zwaai'
             if kind=='flirt' and answer=='nee':kind='afwijzen'
             if kind not in ('zwaai','flirt','afwijzen','blokkeer','meld','verbreek'):raise Refused(400,'Onbekende actie.')
             result=perform(target,kind)
@@ -284,7 +297,7 @@ class Engine:
             if (ctx.get('instellingen') or {}).get('delen') is not True:raise Refused(404,'Foto niet beschikbaar.')
             owner,target,until=self.photos.get(token,('', '',0))
             if owner!=ctx.get('persoon') or until<=self.clock():raise Refused(404,'Foto niet beschikbaar.')
-            if type(px) is not int or not 16<=px<=96:raise Refused(400,'Ongeldige fotoafmeting.')
+            if type(px) is not int or not 16<=px<=192:raise Refused(400,'Ongeldige fotoafmeting.')
             # Resolve current broker consent on EVERY fetch. A cached reference is not permission.
             data=get_profile(target)
             if not data.get('delen'):raise Refused(404,'Foto niet beschikbaar.')

@@ -20,7 +20,7 @@
    - privacy: `privacy` matches what the code does; no user data in logs;
    - no secrets in the code (users' API keys go through settings of type `geheim`, or OAuth through the broker).
 5. Add two screens of your app under `presentatie.afbeeldingen` (PNG, 466 × 466), with a one-line caption each. The
-   [simulator](https://bolle.redlinewars.online/simulator) is the easiest way to make them.
+   [simulator](https://openbolle.nl/simulator) is the easiest way to make them.
 6. Write the README of your app in English. A user manual for the openBolle site can be in Dutch
    (`presentatie.documentatie`).
 7. An update that **adds** rights or hosts only becomes active after users give permission again.

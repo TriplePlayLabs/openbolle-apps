@@ -50,7 +50,7 @@ class Service:
             return 200,{'blok':'ontmoeten','titel':'CarFlirt','waarde':'Uit','regels':['Stel CarFlirt in via Chrome.']},'application/json'
         ctx=self.broker.context(envelope,'actie' if path=='/actie' else 'aanroep')
         get=lambda target:self.broker.profile(ctx,target)
-        match=re.fullmatch(r'/foto/([0-9a-f]{24})\?px=([0-9]{2})',path)
+        match=re.fullmatch(r'/foto/([0-9a-f]{24})\?px=([0-9]{2,3})',path)
         if match:return 200,self.engine.photo(ctx,match[1],int(match[2]),get),'application/octet-stream'
         if path not in ('/blok/ontmoeten','/actie'):raise Refused(404,'Niet gevonden.')
         try:

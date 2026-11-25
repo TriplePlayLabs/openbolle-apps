@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://bolle.redlinewars.online/schema/winkel.schema.json",
+  "$id": "https://openbolle.nl/schema/winkel.schema.json",
   "title": "openBolle-winkel (winkel.json)",
   "description": "Een winkel is een plek op internet met een winkel.json. Bolle en de website lezen hem. Paden zijn relatief aan winkel.json. Maak hem met tools/maak_winkel.py.",
   "type": "object",
