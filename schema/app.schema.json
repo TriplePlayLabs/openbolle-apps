@@ -781,8 +781,9 @@
           "type": "number"
         },
         "patroon": {
-          "description": "Reguliere expressie voor tekst/geheim.",
-          "type": "string"
+          "description": "Reguliere expressie voor tekst/geheim. Hooguit 256 tekens; de server breekt een controle na 1 seconde af.",
+          "type": "string",
+          "maxLength": 256
         },
         "zichtbaar": {
           "description": "Alleen bij geheim: tijdens het typen leesbaar (bijv. kenteken, telefoonnummer). Wordt nog steeds versleuteld opgeslagen en nooit teruggetoond.",
