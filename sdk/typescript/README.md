@@ -10,6 +10,7 @@ Use `maakPlugin` to register tools, screen blocks and tap handlers. A tool answe
 | `POST /mcp` | List tools or call a tool |
 | `POST /blok/<id>` | Ask for one screen block |
 | `POST /actie` | Deliver a tap, switch change or answer |
+| `POST /voertuig` | Ask for the car's own speed (right `voertuig:snelheid`; answer within 2 s with `snelheid_kmh` and `leeftijd_ms`, or `{}`) |
 
 Use `broker(ctx)` inside a call for permitted platform data, installation storage or an OAuth access token. Declare the rights in the manifest. Keep tokens out of logs. For supported fields and types, see [openbolle.ts](src/openbolle.ts).
 
