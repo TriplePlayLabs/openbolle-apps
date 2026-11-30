@@ -6,6 +6,8 @@
  *   POST /blok/<id>  het scherm van je app (blok v2, BolleOS 1.2): een van vijf soorten, of tot 4 schermen.
  *                    Maak het met waarde(), kaarten(), vraag(), lijst(), knoppen() of schermen().
  *   POST /actie      het antwoord van Bolle op een vraag, een rij in een lijst of een knop (recht vragen:stellen)
+ *   POST /voertuig   de snelheid die de auto zelf meet, voor een app van een automerk (recht voertuig:snelheid).
+ *                    Bolle vraagt dit tot één keer per seconde: antwoord meteen, uit je geheugen.
  *   GET  /gezond     200 als alles goed is
  *
  * Gebruik:
@@ -249,6 +251,21 @@ export function bericht(titel: string, tekst?: string, o: { kleur?: Hex; id?: st
   return { vorm: "bericht", titel, ...(tekst !== undefined ? { tekst } : {}), ...o };
 }
 
+/**
+ * De snelheid die de auto zelf meet (recht voertuig:snelheid). Bolle gebruikt hem naast zijn eigen GPS: als de GPS
+ * geen ontvangst heeft, of altijd als de gebruiker dat kiest (Menu, Rijden, Snelheid).
+ * `leeftijd_ms`: hoe oud de meting nu is. Bolle gebruikt alleen een waarde die jonger is dan 3 seconden, dus reken
+ * eerlijk: een oude waarde als nieuw doorgeven laat een verkeerde snelheid op het scherm staan.
+ */
+export interface Voertuigsnelheid {
+  /** 0 tot 400 km/u. */
+  snelheid_kmh: number;
+  /** 0 tot 60000 ms. */
+  leeftijd_ms: number;
+}
+/** Geef null als je nu geen waarde hebt (auto slaapt, geen verbinding). Antwoord snel: de broker wacht hooguit 2 s. */
+export type VoertuigHandler = (ctx: Context) => Voertuigsnelheid | null | Promise<Voertuigsnelheid | null>;
+
 export interface PluginOpties {
   /** Moet precies gelijk zijn aan de tools in app.yaml. */
   tools: Record<string, ToolHandler>;
@@ -256,6 +273,8 @@ export interface PluginOpties {
   blokken?: Record<string, BlokHandler>;
   /** Het antwoord van Bolle op een vraag, rij of knop (recht vragen:stellen). Geeft wat Bolle groot laat zien. */
   actie?: ActieHandler;
+  /** De snelheid die de auto zelf meet (recht voertuig:snelheid). */
+  voertuig?: VoertuigHandler;
   /** Standaard 8080, of POORT uit de omgeving (handig om lokaal te testen). */
   poort?: number;
 }
@@ -326,7 +345,8 @@ async function behandel(req: IncomingMessage, res: ServerResponse, o: PluginOpti
   if (req.method !== "POST") return stuur(res, 405, {});
   const blokId = pad.startsWith("/blok/") ? decodeURIComponent(pad.slice(6)) : null;
   const isActie = pad === "/actie" && Boolean(o.actie);
-  if (pad !== "/mcp" && !isActie && (blokId === null || !o.blokken || !Object.hasOwn(o.blokken, blokId))) return stuur(res, 404, {});
+  const isVoertuig = pad === "/voertuig" && Boolean(o.voertuig);
+  if (pad !== "/mcp" && !isActie && !isVoertuig && (blokId === null || !o.blokken || !Object.hasOwn(o.blokken, blokId))) return stuur(res, 404, {});
 
   if (Number(req.headers["content-length"] ?? 0) > MAX_BODY) {
     res.setHeader("Connection", "close");
@@ -339,6 +359,16 @@ async function behandel(req: IncomingMessage, res: ServerResponse, o: PluginOpti
     return stuur(res, 400, { jsonrpc: "2.0", id: null, error: { code: -32700, message: "geen geldige JSON" } });
   }
 
+  if (isVoertuig) {
+    try {
+      const v = await o.voertuig!(alsObject(rq.context) as unknown as Context);
+      const goed = v !== null && Number.isFinite(v.snelheid_kmh) && Number.isFinite(v.leeftijd_ms)
+        && v.snelheid_kmh >= 0 && v.snelheid_kmh <= 400 && v.leeftijd_ms >= 0 && v.leeftijd_ms <= 60000;
+      return stuur(res, 200, goed ? { snelheid_kmh: v!.snelheid_kmh, leeftijd_ms: Math.round(v!.leeftijd_ms) } : {});
+    } catch {
+      return stuur(res, 200, {});
+    }
+  }
   if (isActie) {
     const a: Actie = { blok: String(rq.blok ?? ""), actie: String(rq.actie ?? ""), antwoord: String(rq.antwoord ?? "tik") as Actie["antwoord"] };
     try {

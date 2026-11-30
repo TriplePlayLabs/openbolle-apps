@@ -659,6 +659,7 @@
         "data:laadpalen",
         "data:verkeer",
         "vragen:stellen",
+        "voertuig:snelheid",
         "personen:ontmoeten"
       ]
     },
