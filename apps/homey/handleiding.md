@@ -18,8 +18,8 @@ Vraag bijvoorbeeld: *"Doe de lampen in de woonkamer aan"*, *"Zet de verwarming o
 
 ## Koppelen
 
-1. Installeer Homey op Bolle (Menu → Systeem → Apps → Nieuwe app).
-2. Kies Homey bij **Menu → Systeem → Apps** en tik op **Koppelen**. Bolle toont een QR-code.
+1. Installeer Homey op Bolle (Menu > Systeem > Apps > Nieuwe app).
+2. Kies Homey bij **Menu > Systeem > Apps** en tik op **Koppelen**. Bolle toont een QR-code.
 3. Scan die met je telefoon, log in met je Homey-account en geef toestemming.
 
 Je wachtwoord gaat alleen naar Athom. openBolle bewaart alleen het token, versleuteld, en wist het als je de

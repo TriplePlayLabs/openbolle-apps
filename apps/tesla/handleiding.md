@@ -33,8 +33,8 @@ Deel je Client Secret met niemand, ook niet in een chat of e-mail. Je vult hem a
 
 ## Stap 2: de app op Bolle
 
-1. Op Bolle: **Menu → Systeem → Apps → Nieuwe app → Tesla → Toestaan**.
-2. Kies bij **Menu → Systeem → Apps** de app Tesla en tik op **Koppelen**. Bolle toont een QR-code.
+1. Op Bolle: **Menu > Systeem > Apps > Nieuwe app > Tesla > Toestaan**.
+2. Kies bij **Menu > Systeem > Apps** de app Tesla en tik op **Koppelen**. Bolle toont een QR-code.
 3. Scan die met je telefoon.
 
 ## Stap 3: koppelen op je telefoon
@@ -61,6 +61,6 @@ Op slot doen, klimaat aanzetten en laden starten of stoppen komen later. Daarvoo
 |---|---|
 | *De dienst accepteerde je app niet* | Controleer je Client ID en Secret, en of je app bij Tesla klaar en goedgekeurd is. Kijk ook naar stap 1.3 en 1.5. |
 | *Tesla geeft geen toegang* | Je hebt bij het inloggen geen toestemming gegeven voor de gegevens van je auto. Koppel opnieuw. |
-| *Koppeling verlopen* of *Tesla accepteert de koppeling niet meer* | Je hebt je wachtwoord veranderd, of de toegang is ingetrokken. Koppel opnieuw: **Menu → Systeem → Apps → Tesla → Koppelen**. |
+| *Koppeling verlopen* of *Tesla accepteert de koppeling niet meer* | Je hebt je wachtwoord veranderd, of de toegang is ingetrokken. Koppel opnieuw: **Menu > Systeem > Apps > Tesla > Koppelen**. |
 | *Ik vind geen Tesla bij dit account* | Je auto staat in een ander Tesla-account. Log in met het account waar de auto in staat. |
 | *Deze maand zijn al 3000 aanvragen gedaan* | De app spaart je tegoed. Volgende maand werkt hij weer. |
