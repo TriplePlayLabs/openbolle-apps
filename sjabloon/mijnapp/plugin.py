@@ -7,6 +7,8 @@ Het scherm van je app vraagt de broker op met POST /blok/<id> (blok v2, BolleOS 
 waarde(), kaarten(), vraag(), lijst(), knoppen() en schermen() hieronder.
 Tikt iemand op een knop, een rij of een antwoord op een vraag, dan komt dat binnen op POST /actie (recht
 vragen:stellen): zie actie().
+Een app van een automerk geeft gegevens van de auto door op POST /voertuig (recht voertuig:snelheid en/of
+voertuig:energie): zie voertuig() en "Gegevens van de auto" in de documentatie.
 De app bewaart zelf niets (alleen-lezen schijf); gebruik de opslag van de broker als je iets moet onthouden.
 """
 import json, os, time
@@ -87,6 +89,13 @@ def actie(ctx, a):
     if a.get("actie") == "hallo": return "Hallo!"
     return "Onbekende actie"
 
+def voertuig(ctx, wil):
+    """Gegevens van de auto (POST /voertuig), alleen met het recht voertuig:snelheid of voertuig:energie. wil is
+    ["snelheid"], ["energie"] of beide. Geef alleen wat je nu echt weet, of {}; antwoord binnen 2 seconden. Velden:
+    snelheid_kmh + leeftijd_ms, of accu_pct / tank_pct / bereik_km / laadt + energie_leeftijd_s. Maak de auto niet
+    wakker: de laatst bekende stand met de echte leeftijd is goed. Zonder het recht wordt dit nooit aangeroepen."""
+    return {}
+
 TOOLS = {"hallo": hallo}            # moet precies gelijk zijn aan de tools in app.yaml
 BLOKKEN = {"hallo": blok_hallo}     # en dit aan de blokken in app.yaml
 
@@ -110,6 +119,11 @@ class H(BaseHTTPRequestHandler):
             try: r = actie(rq.get("context") or {}, {k: str(rq.get(k) or "") for k in ("blok", "actie", "antwoord")})
             except Exception: r = "Dat lukte niet"
             return self.stuur(r if isinstance(r, dict) else {"tekst": r})
+        if self.path == "/voertuig":
+            w = [x for x in (rq.get("wil") or ["snelheid", "energie"]) if x in ("snelheid", "energie")]
+            try: r = voertuig(rq.get("context") or {}, w)
+            except Exception: r = {}
+            return self.stuur(r if isinstance(r, dict) else {})
         if self.path != "/mcp": return self.stuur({}, 404)
         rid, p = rq.get("id"), rq.get("params") or {}
         if rq.get("method") == "tools/list":

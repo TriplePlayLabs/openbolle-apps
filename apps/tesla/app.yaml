@@ -4,7 +4,7 @@
 manifest: 1
 id: tesla
 naam: Tesla
-versie: 1.2.0
+versie: 1.3.0
 auteur:
   naam: openBolle
   email: plugins@openbolle.nl
@@ -46,6 +46,7 @@ rechten:
   - netwerk:uitgaand
   - opslag:klein
   - vragen:stellen          # de knoppen op Bolle: Ververs en Wekken
+  - voertuig:energie        # accu en bereik voor Bolle: laadpalen voorstellen als de accu bijna leeg is
 
 netwerk:
   uitgaand:

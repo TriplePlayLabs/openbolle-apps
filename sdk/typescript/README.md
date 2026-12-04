@@ -10,7 +10,9 @@ Use `maakPlugin` to register tools, screen blocks and tap handlers. A tool answe
 | `POST /mcp` | List tools or call a tool |
 | `POST /blok/<id>` | Ask for one screen block |
 | `POST /actie` | Deliver a tap, switch change or answer |
-| `POST /voertuig` | Ask for the car's own speed (right `voertuig:snelheid`; answer within 2 s with `snelheid_kmh` and `leeftijd_ms`, or `{}`) |
+| `POST /voertuig` | Ask an app for a car what the car knows: speed, or battery, tank and range |
+
+An app for a car passes a `voertuig` handler to `maakPlugin`. It receives the context and `wil`, a list with `"snelheid"`, `"energie"` or both, and returns a `Voertuig` object: `snelheid_kmh` with `leeftijd_ms`, or `accu_pct`, `tank_pct`, `bereik_km` and `laadt` with `energie_leeftijd_s`. Every field is optional. Return `{}` when you have nothing. Declare `voertuig:snelheid` or `voertuig:energie` in the manifest. Without a handler, the helper answers this request with 404. If the handler throws, it answers `{}`. Answer within 2 seconds from your own cached status, and never wake the car. The [Tesla app](../../apps/tesla/src/plugin.ts) shows a working handler, and the [vehicle data reference](https://openbolle.nl/docs/ontwikkelen/naslag/voertuig) (Dutch) lists the ranges.
 
 Use `broker(ctx)` inside a call for permitted platform data, installation storage or an OAuth access token. Declare the rights in the manifest. Keep tokens out of logs. For supported fields and types, see [openbolle.ts](src/openbolle.ts).
 

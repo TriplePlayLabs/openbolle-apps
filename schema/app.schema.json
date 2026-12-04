@@ -660,6 +660,7 @@
         "data:verkeer",
         "vragen:stellen",
         "voertuig:snelheid",
+        "voertuig:energie",
         "personen:ontmoeten"
       ]
     },
