@@ -38,8 +38,8 @@ class Blok(unittest.TestCase):
     def test_temperatuur_groot_en_kort(self):
         b = self.blok(HUIS)
         self.assertEqual({k: b[k] for k in ("titel", "waarde", "regels")},
-                         {"titel": "Homey van de fam", "waarde": "20,5°", "regels": ["2 lampen aan", "Verwarming op 21°"]})
-        self.assertEqual(b["schermen"][-1], {"soort": "waarde", "titel": "Homey van de fam", "waarde": "20,5°", "regel": "Verwarming op 21°"})
+                         {"titel": "Thuis", "waarde": "20,5°", "regels": ["2 lampen aan", "Verwarming op 21°"]})
+        self.assertEqual(b["schermen"][-1], {"soort": "waarde", "titel": "Binnen", "waarde": "20,5°", "regel": "2 lampen aan"})
 
     def test_lijst_met_schakelaars_zonder_favorieten(self):
         lijst = self.blok(HUIS)["schermen"][0]
@@ -53,7 +53,7 @@ class Blok(unittest.TestCase):
         self.flows = {"f1": {"id": "f1", "name": "Thuiskomen"}, "f2": {"id": "f2", "name": "Alles uit en naar bed"},
                       "f3": {"id": "f3", "name": "Uit", "enabled": False}}
         b = self.blok(HUIS)
-        self.assertEqual([s["soort"] for s in b["schermen"]], ["lijst", "knoppen", "waarde"])
+        self.assertEqual([s["soort"] for s in b["schermen"]], ["lijst", "knoppen", "knoppen", "waarde"])
         self.assertEqual(b["schermen"][0]["rijen"], [{"tekst": "Voordeur", "pictogram": "slot", "waarde": "op slot"},
                                                      {"tekst": "Plafond", "pictogram": "lamp", "aan": True, "actie": "s-l1"}])
         self.assertEqual(b["schermen"][1]["knoppen"], [{"tekst": "Thuiskomen", "pictogram": "ster", "actie": "f-f1"},
@@ -125,6 +125,33 @@ class Blok(unittest.TestCase):
         b = plugin.blok({"installatie": "ander"}, "huis")
         self.assertEqual((b["waarde"], b["regels"]), ("", ["Nog niet gekoppeld", "Koppel eerst: Menu > Apps"]))
         self.assertEqual(b["kaarten"][0]["titel"], "Nog niet gekoppeld")
+
+    def test_thermostaat_met_tikken(self):
+        b = self.blok(HUIS)
+        t = next(s for s in b["schermen"] if s.get("titel", "").startswith("Verwarming"))
+        self.assertEqual(t["titel"], "Verwarming 21°")
+        self.assertEqual([(k["tekst"], k["actie"]) for k in t["knoppen"]], [("Warmer", "tw-t"), ("Kouder", "tk-t")])
+        self.assertEqual(self.actie(HUIS, "tw-t", "tik"), "Verwarming op 21,5°")
+        self.assertIn(("/devices/device/t/capability/target_temperature", "PUT", {"value": 21.5}), self.aanroepen)
+        self.assertEqual(self.actie(HUIS, "tk-t", "tik"), "Verwarming op 20,5°")
+        koud = [dev("t", "Thermostaat", "thermostat", target_temperature=5.0)]
+        self.assertEqual(self.actie(koud, "tk-t", "tik"), "Verwarming op 5°")
+
+    def test_slot_open_vraag(self):
+        huis = HUIS[:-1] + [dev("s", "Voordeur", "lock", locked=False)]
+        v = self.blok(huis)["schermen"][0]
+        self.assertEqual((v["soort"], v["vraag"]["tekst"], v["vraag"]["ja"], v["vraag"]["actie"]),
+                         ("vraag", "Voordeur is niet op slot. Op slot doen?", "Op slot", "l-s"))
+        self.assertEqual(self.actie(huis, "l-s", "nee"), "Voordeur blijft open")
+        self.assertEqual(self.actie(huis, "l-s", "ja"), "Voordeur gaat op slot")
+        self.assertIn(("/devices/device/s/capability/locked", "PUT", {"value": True}), self.aanroepen)
+        self.assertEqual(self.actie(HUIS, "s-s", "uit"), "Dat kan hier niet")       # van het slot halen: niet met een tik
+
+    def test_geen_spraak_nodig(self):
+        self.assertNotIn("Zeg", plugin.KOPPELEN)
+        for s in self.blok(HUIS)["schermen"]:
+            for k in s.get("knoppen", []): self.assertLessEqual(len(k["tekst"]), 10)
+        self.assertLessEqual(len(self.blok(HUIS)["schermen"]), 4)
 
 if __name__ == "__main__":
     unittest.main()

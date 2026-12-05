@@ -1,25 +1,24 @@
 # Homey
 
-Bedien je **Homey Pro** met je stem vanuit de auto: lampen, stekkers, thermostaat, flows en sferen. Een slot, het
-alarm of de garagedeur alleen na bevestiging, en nooit tijdens het rijden.
-
-Vraag bijvoorbeeld: *"Doe de lampen in de woonkamer aan"*, *"Zet de verwarming op 20 graden"*,
-*"Start de flow Bijna thuis"*, *"Is de voordeur op slot?"*
+Bedien je **Homey Pro** vanuit de auto met een tik op het scherm van Bolle: lampen, stekkers, thermostaat, flows en
+sferen. Een garagedeur dicht of een slot op slot alleen na een vraag. Tikken werkt alleen als je stilstaat.
 
 ## Wat je ziet
 
 - **De app op Bolle:** veeg door hooguit vier schermen. Staat de garagedeur open, dan vraagt Bolle eerst of hij dicht
-  moet. Dan je favoriete apparaten uit de Homey-app (zonder favorieten: je lampen en stekkers), met een schakelaar om
-  ze aan of uit te zetten. Dan je favoriete flows als knoppen (of je sferen). En de temperatuur in huis groot in het
-  midden (zonder thermostaat: hoeveel lampen er aan zijn). Schakelen en knoppen werken alleen als je stilstaat.
+  moet; staat een slot open, of het op slot moet. Dan je favoriete apparaten uit de Homey-app (zonder favorieten: je
+  lampen en stekkers), met een schakelaar om ze aan of uit te zetten. Dan je favoriete flows als knoppen (of je
+  sferen). Dan de thermostaat: **Warmer** en **Kouder** zetten hem een halve graad hoger of lager. En de temperatuur in
+  huis groot in het midden (zonder thermostaat: hoeveel lampen er aan zijn). Schakelen en knoppen werken alleen als je
+  stilstaat. Een slot van het slot halen, het alarm en een garagedeur openen kan niet vanuit de auto.
 - **Op het beginscherm:** om de beurt met de temperatuur onder de klok, bijvoorbeeld *Homey 20,5°*.
 - **Alarm thuis:** gaat er een rookmelder, brandmelder, koolmonoxidemelder, hittemelder of watermelder af, dan meldt
   Bolle dat uit zichzelf. Dat kan een paar minuten duren; het is geen vervanging van een echt alarmsysteem.
 
 ## Koppelen
 
-1. Installeer Homey op Bolle (Menu → Apps → Nieuwe app).
-2. Kies Homey bij **Menu → Apps** en tik op **Koppelen**. Bolle toont een QR-code.
+1. Installeer Homey op Bolle (Menu, Systeem, Apps, Nieuwe app).
+2. Kies Homey bij **Menu, Systeem, Apps** en tik op **Koppelen**. Bolle toont een QR-code.
 3. Scan die met je telefoon, log in met je Homey-account en geef toestemming.
 
 Je wachtwoord gaat alleen naar Athom. openBolle bewaart alleen het token, versleuteld, en wist het als je de

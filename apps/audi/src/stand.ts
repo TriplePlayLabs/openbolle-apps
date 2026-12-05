@@ -15,7 +15,7 @@
  *   climatisation.climatisationStatus  climatisationState
  * Elke waarde heeft een carCapturedTimestamp: wanneer de auto hem het laatst doorgaf.
  */
-import type { BlokMelding } from "./openbolle.js";
+import { kaarten, waarde as waardeScherm, type Blok, type BlokMelding } from "./openbolle.js";
 
 export interface Motor {
   soort: string;                     // electric, gasoline, diesel, cng, ...
@@ -348,4 +348,19 @@ export function tegelMelding(s: Stand, nu = Date.now()): BlokMelding | undefined
     return { id: `laden-klaar-${Math.floor(s.klaarSinds / 1000)}`, titel: "Audi klaar met laden", icoon: "bolt", kleur: "ok", geluid: "SFX_MSG" };
   }
   return undefined;
+}
+
+/**
+ * Het scherm met een stand: eerst het percentage (of het bereik) groot met de ring en één regel, dan "Details": elke
+ * regel (slot, wat er open staat, laden, kilometerstand, tijd van de stand) als kaart, om te lezen zonder te vragen.
+ * Niets om groot te tonen: alleen de kaarten. De oude velden (titel, waarde, meter, regels) blijven voor BolleOS 1.1.
+ */
+export function tegelBlok(s: Stand, regels: string[], mld?: BlokMelding): Blok {
+  const m = meter(s), w = tegelWaarde(s);
+  const extra = mld ? { melding: mld } : {};
+  const details = kaarten("Details", regels.map((t) => ({ titel: t })));
+  if (!w && m === undefined) return { ...details, titel: "Audi", blok: "audi", waarde: "", regels, ...extra };
+  const onder = regels.find((r) => r.length <= 24) ?? "";
+  const groot = waardeScherm("Audi", w, { regel: onder, ...(m !== undefined ? { meter: m } : {}) });
+  return { titel: "Audi", waarde: w, ...(m !== undefined ? { meter: m } : {}), regels, blok: "audi", schermen: [groot, details], ...extra };
 }

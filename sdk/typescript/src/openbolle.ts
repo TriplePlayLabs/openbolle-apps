@@ -6,6 +6,7 @@
  *   POST /blok/<id>  het scherm van je app (blok v2, BolleOS 1.2): een van vijf soorten, of tot 4 schermen.
  *                    Maak het met waarde(), kaarten(), vraag(), lijst(), knoppen() of schermen().
  *   POST /actie      het antwoord van Bolle op een vraag, een rij in een lijst of een knop (recht vragen:stellen)
+ *   POST /voertuig   gegevens van de auto zelf: snelheid (recht voertuig:snelheid), accu of tank (recht voertuig:energie)
  *   GET  /gezond     200 als alles goed is
  *
  * Gebruik:
@@ -205,6 +206,32 @@ export type ActieAntwoord = string | { tekst: string; melding?: BlokMelding };
 
 export type ActieHandler = (ctx: Context, a: Actie) => ActieAntwoord | Promise<ActieAntwoord>;
 
+/** Wat Bolle wil weten in POST /voertuig: alleen waar je app het recht voor heeft. */
+export type VoertuigWil = "snelheid" | "energie";
+
+/**
+ * Gegevens van de auto zelf (POST /voertuig). Alles is optioneel: geef alleen wat je nu echt weet, of {}.
+ * Eén vorm voor elk automerk, zodat Bolle het overal hetzelfde gebruikt (zie "Gegevens van de auto" in de documentatie).
+ */
+export interface Voertuig {
+  /** voertuig:snelheid. km/u die de auto nu meet, 0..400. */
+  snelheid_kmh?: number;
+  /** voertuig:snelheid. Hoe oud die meting is, in ms (0..60000). Verplicht naast snelheid_kmh. */
+  leeftijd_ms?: number;
+  /** voertuig:energie. Lading van de accu in procent, 0..100 (elektrisch en plug-in). */
+  accu_pct?: number;
+  /** voertuig:energie. Inhoud van de tank in procent, 0..100 (benzine, diesel, lpg, plug-in). */
+  tank_pct?: number;
+  /** voertuig:energie. Hoe ver de auto nog komt, in km (0..2000). */
+  bereik_km?: number;
+  /** voertuig:energie. De auto laadt nu (of tankt): Bolle waarschuwt dan niet. */
+  laadt?: boolean;
+  /** voertuig:energie. Hoe oud de accu-, tank- en bereikwaarden zijn, in seconden (0..86400). Verplicht naast die waarden. */
+  energie_leeftijd_s?: number;
+}
+
+export type VoertuigHandler = (ctx: Context, wil: VoertuigWil[]) => Voertuig | Promise<Voertuig>;
+
 // ---------------------------------------------------------------- schermen maken
 
 type Rest = Omit<Blok, "soort" | "titel">;
@@ -256,6 +283,8 @@ export interface PluginOpties {
   blokken?: Record<string, BlokHandler>;
   /** Het antwoord van Bolle op een vraag, rij of knop (recht vragen:stellen). Geeft wat Bolle groot laat zien. */
   actie?: ActieHandler;
+  /** Gegevens van de auto (recht voertuig:snelheid en/of voertuig:energie). Antwoord binnen 2 seconden. */
+  voertuig?: VoertuigHandler;
   /** Standaard 8080, of POORT uit de omgeving (handig om lokaal te testen). */
   poort?: number;
 }
@@ -326,7 +355,8 @@ async function behandel(req: IncomingMessage, res: ServerResponse, o: PluginOpti
   if (req.method !== "POST") return stuur(res, 405, {});
   const blokId = pad.startsWith("/blok/") ? decodeURIComponent(pad.slice(6)) : null;
   const isActie = pad === "/actie" && Boolean(o.actie);
-  if (pad !== "/mcp" && !isActie && (blokId === null || !o.blokken || !Object.hasOwn(o.blokken, blokId))) return stuur(res, 404, {});
+  const isVoertuig = pad === "/voertuig" && Boolean(o.voertuig);
+  if (pad !== "/mcp" && !isActie && !isVoertuig && (blokId === null || !o.blokken || !Object.hasOwn(o.blokken, blokId))) return stuur(res, 404, {});
 
   if (Number(req.headers["content-length"] ?? 0) > MAX_BODY) {
     res.setHeader("Connection", "close");
@@ -346,6 +376,15 @@ async function behandel(req: IncomingMessage, res: ServerResponse, o: PluginOpti
       return stuur(res, 200, typeof r === "string" ? { tekst: r } : { tekst: String(r.tekst ?? ""), ...(r.melding ? { melding: r.melding } : {}) });
     } catch {
       return stuur(res, 200, { tekst: "Dat lukte niet" });
+    }
+  }
+  if (isVoertuig) {
+    const wil = (Array.isArray(rq.wil) ? rq.wil : ["snelheid", "energie"]).filter((w): w is VoertuigWil => w === "snelheid" || w === "energie");
+    try {
+      const v = alsObject(await o.voertuig!(alsObject(rq.context) as unknown as Context, wil));
+      return stuur(res, 200, v);
+    } catch {
+      return stuur(res, 200, {});                       // nu niets: Bolle gebruikt dan de GPS en waarschuwt niet
     }
   }
   if (blokId !== null) {

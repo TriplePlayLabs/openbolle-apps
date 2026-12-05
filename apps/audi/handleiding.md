@@ -1,6 +1,6 @@
 # Audi
 
-Met de app **Audi** zie je op Bolle hoe ver je Audi nog komt, hoe vol de tank of accu is, of hij op slot staat, of er een deur of raam open is, of hij laadt en waar hij geparkeerd staat. Open de app op Bolle, zie de tank of accu op je beginscherm, of vraag het: *"Hey Bolle, hoe ver kom ik nog met de Audi?"*
+Met de app **Audi** zie je op Bolle hoe ver je Audi nog komt, hoe vol de tank of accu is, of hij op slot staat, of er een deur of raam open is, en of hij laadt. Open de app op Bolle of zie de tank of accu op je beginscherm.
 
 ## Zo werkt het
 
@@ -17,7 +17,7 @@ Je hebt nodig: je myAudi-account met je auto erin (dezelfde als in de myAudi-app
 
 ## Instellen
 
-1. Op Bolle: **Menu → Apps → Nieuwe app → Audi → Toestaan**.
+1. Op Bolle: **Menu, Systeem, Apps, Nieuwe app, Audi, Toestaan**.
 2. Vul bij de instellingen van de app in:
 
    | Veld | Invullen |
@@ -32,7 +32,7 @@ Gebruik je inloggen met een extra code (tweestapsverificatie)? Dat kan de app no
 
 ## Wat je ziet
 
-- **De app op Bolle:** de accu (bij een elektrische Audi) of de tank groot in het midden, bijvoorbeeld *63%*, met een ring langs de rand. Daaronder het bereik, of hij op slot staat en of er iets open is, en het laden. Zet *Apps* in een vak van je beginscherm, of zeg *"Hey Bolle, open apps"*.
+- **De app op Bolle:** de accu (bij een elektrische Audi) of de tank groot in het midden, bijvoorbeeld *63%*, met een ring langs de rand. Daaronder het bereik. Veeg naar **Details** voor of hij op slot staat, of er iets open is, het laden, de kilometerstand en de tijd van de stand. Tik twee keer op je beginscherm en kies **Apps** (boven).
 - **Op het beginscherm:** om de beurt met de temperatuur onder de klok, bijvoorbeeld *Audi 63%*.
 - **Klaar met laden?** Dan meldt Bolle dat uit zichzelf.
 - **Vragen:** *"Hoe ver kom ik nog met de Audi?"*, *"Staat de auto op slot?"*, *"Staat er een raam open?"*, *"Laadt de Audi nog?"*, *"Waar staat mijn auto?"*

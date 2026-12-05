@@ -1,9 +1,9 @@
-# Kilometers: zakelijke en privéritten bijhouden met je stem (kilometerregistratie voor de auto van de zaak).
+# Kilometers: zakelijke en privéritten bijhouden door te tikken (kilometerregistratie voor de auto van de zaak).
 # Geen internet: alles staat in de opslag van de broker, per installatie (opslag:klein).
 manifest: 1
 id: kilometers
 naam: Kilometers
-versie: 1.1.0
+versie: 1.2.0
 auteur:
   naam: openBolle
   email: plugins@openbolle.nl
@@ -13,19 +13,18 @@ licentie: MIT
 beschrijving:
   kort: Zakelijke en privéritten bijhouden
   lang: >
-    Houd je zakelijke en privékilometers bij met je stem, handig voor een lease- of bedrijfsauto. Zeg bij vertrek
-    "noteer een zakelijke rit naar Utrecht, kilometerstand 45230" en bij aankomst de eindstand, of noteer een hele rit
-    in één keer. Bolle telt per maand en per jaar op, zakelijk en privé apart. De app bewaart de laatste 100 ritten
+    Houd je zakelijke en privékilometers bij, handig voor een lease- of bedrijfsauto. Tik bij vertrek op Zakelijk of
+    Privé en bij aankomst op Klaar. De app meet de afstand ongeveer met de plek van Bolle; die pas je daarna aan met
+    +1 km of -1 km en je tikt op Bewaar. Bolle telt per maand en per jaar op, zakelijk en privé apart. De app bewaart de laatste 100 ritten
     en de totalen per maand; het is een hulpmiddel, geen volledige rittenadministratie voor de Belastingdienst.
 categorie: auto
 pictogram: route
 logo: logo.png
 voorbeelden:
-  - Noteer een zakelijke rit, kilometerstand 45230
-  - De rit is klaar, eindstand 45318
-  - Noteer 24 kilometer privé naar de sportschool
-  - Hoeveel zakelijke kilometers deze maand?
-  - Wis de laatste rit
+  - Tik op Zakelijk als je vertrekt
+  - Tik op Klaar als je er bent, en dan op Bewaar
+  - Zie je zakelijke kilometers van deze maand
+  - Wis de laatste rit met Wis rit
 
 vereist:
   bolleos: ">=0.3.5"
@@ -43,7 +42,10 @@ rechten:
   - spraak:tools
   - blokken:tonen
   - opslag:klein
-# geen internet, geen locatie, geen rit:status: alleen wat je zelf zegt
+  - vragen:stellen          # de knoppen op Bolle: Zakelijk, Privé, Klaar, +1 km, Bewaar, Wis rit (nooit tijdens het rijden)
+  - locatie:afgerond        # de afstand van een lopende rit ongeveer meten (plek op ca. 1 km); alleen de laatste plek tijdens de rit
+  - rit:status              # alleen meten terwijl de auto rijdt, zodat een stilstaande auto geen kilometers maakt
+# geen internet
 
 tools:
   - naam: rit_start
@@ -117,19 +119,20 @@ blokken:
     soort: tegel
     titel: Kilometers
     pictogram: route
-    verversen_s: 300
+    verversen_s: 60         # tijdens een rit vaker een plek, voor de afstand
     rijden: eenregel
     hoofdscherm: true
 
 privacy:
   doel: Je zakelijke en privéritten bijhouden en optellen, voor je eigen kilometerregistratie.
   gegevens:
-    - Per rit wat je zelf zegt - datum, zakelijk of privé, begin- en eindstand of afstand, en het doel of de bestemming - bewaard in de opslag van de broker van openBolle (hooguit de laatste 100 ritten)
+    - Per rit - datum, zakelijk of privé, de afstand, en als je die noemt de begin- en eindstand en het doel - bewaard in de opslag van de broker van openBolle (hooguit de laatste 100 ritten)
     - Totalen per maand (zakelijk en privé), van de laatste 25 maanden
-    - Niet je locatie; de app heeft geen internet
+    - Tijdens een lopende rit de laatste plek, afgerond op ongeveer 1 km, om de afstand te meten; gewist zodra je de rit bewaart of wist. Bewaarde ritten hebben geen plek
+    - De app heeft geen internet
   bewaartermijn: Tot je de rit wist, hij als oudste uit de laatste 100 valt, of je de app verwijdert; dan wordt alles gewist.
   derden: []
 presentatie:
   afbeeldingen:
     - bestand: afbeeldingen/scherm.png
-      uitleg: "Je zakelijke en privékilometers van deze maand en dit jaar, met je stem bijgehouden."
+      uitleg: "Je zakelijke en privékilometers van deze maand en dit jaar, bijgehouden met een paar tikken."

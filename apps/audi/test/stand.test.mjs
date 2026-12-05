@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { AlleenFouten, klaarSinds, laadTekst, leesAutos, leesPlek, leesStand, meter, tegelMelding, tegelRegels, tegelWaarde, zin } from "../dist/stand.js";
+import { AlleenFouten, klaarSinds, tegelBlok, laadTekst, leesAutos, leesPlek, leesStand, meter, tegelMelding, tegelRegels, tegelWaarde, zin } from "../dist/stand.js";
 import { foutcode, leesFormulier } from "../dist/audi.js";
 
 const vb = (n) => JSON.parse(readFileSync(new URL(`./fixtures/${n}.json`, import.meta.url), "utf8"));
@@ -90,4 +90,16 @@ test("melding uit zichzelf: klaar met laden, alleen als we hem zagen laden", () 
   assert.equal(tegelMelding({ ...klaar, klaarSinds: t }, NU + 3 * 3600_000), undefined);   // na een paar uur niet meer
   assert.equal(tegelMelding(laadt, NU), undefined);
   assert.equal(tegelRegels(klaar, NU)[2], "Klaar met laden (80%)");
+});
+
+test("scherm: groot de stand, dan alle regels als kaarten om te lezen", () => {
+  const s = leesStand(vb("etron"), NU);
+  const r = tegelRegels(s, NU);
+  const b = tegelBlok(s, r);
+  assert.equal(b.waarde, "69%");
+  assert.equal(b.schermen.length, 2);
+  assert.deepEqual([b.schermen[0].soort, b.schermen[0].waarde, b.schermen[0].meter], ["waarde", "69%", 69]);
+  assert.equal(b.schermen[1].soort, "kaarten");
+  assert.deepEqual(b.schermen[1].kaarten.map((k) => k.titel), r);
+  assert.ok(!("soort" in b));
 });

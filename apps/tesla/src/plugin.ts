@@ -9,7 +9,7 @@
  *     * een teller per maand stopt bij MAAND_MAX aanvragen, ruim binnen het gratis tegoed.
  * - Tesla geeft afstanden in mijlen; Bolle toont kilometers.
  */
-import { broker, BrokerFout, kaarten, maakPlugin, schermen, type Actie, type Argumenten, type Blok, type Context } from "./openbolle.js";
+import { broker, BrokerFout, kaarten, maakPlugin, schermen, type Actie, type Argumenten, type Blok, type Context, type Voertuig, type VoertuigWil } from "./openbolle.js";
 import { KLEUR, KNOPPEN, klaarSinds, tegel, wanneer, zin, type Stand } from "./tegel.js";
 
 const API = process.env.TESLA_API ?? "https://fleet-api.prd.eu.vn.cloud.tesla.com";   // TESLA_API alleen om lokaal te testen
@@ -217,4 +217,27 @@ async function actie(ctx: Context, a: Actie): Promise<string> {
   }
 }
 
-maakPlugin({ tools: { status }, blokken: { accu }, actie });
+/**
+ * Accu en bereik voor Bolle (recht voertuig:energie), zodat Bolle laadpalen voorstelt als de accu bijna leeg is.
+ * Bolle vraagt dit hooguit eens per minuut; dit antwoord komt uit dezelfde stand als de tegel (hooguit eens per
+ * 20 minuten bij Tesla, een slapende auto wordt nooit gewekt). Lukt het niet: {} (Bolle waarschuwt dan niet).
+ */
+async function voertuig(ctx: Context, wil: VoertuigWil[]): Promise<Voertuig> {
+  if (!wil.includes("energie")) return {};
+  try {
+    const s = await haal(ctx);
+    if (s.accu === undefined || !s.tijd) return {};
+    const oud = Math.round((Date.now() - s.tijd) / 1000);
+    if (oud < 0 || oud > 86400) return {};
+    return {
+      accu_pct: s.accu,
+      ...(s.bereikKm !== undefined ? { bereik_km: s.bereikKm } : {}),
+      laadt: s.laden === "Charging" || s.laden === "Starting",
+      energie_leeftijd_s: oud,
+    };
+  } catch {
+    return {};
+  }
+}
+
+maakPlugin({ tools: { status }, blokken: { accu }, actie, voertuig });

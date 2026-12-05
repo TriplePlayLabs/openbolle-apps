@@ -3,7 +3,7 @@
 manifest: 1
 id: reisgids
 naam: Reisgids
-versie: 1.1.0
+versie: 1.2.0
 auteur:
   naam: openBolle
   email: plugins@openbolle.nl
@@ -13,16 +13,16 @@ licentie: MIT
 beschrijving:
   kort: Wat is er hier te zien?
   lang: >
-    Bezienswaardigheden, gebouwen en plaatsen langs de weg, met een kort verhaal erbij. Vraag wat er in de buurt is,
-    of laat Bolle iets vertellen over een kerk, kasteel of dorp waar je langsrijdt. Bron: Wikipedia (gratis, zonder account).
+    Bezienswaardigheden, gebouwen en plaatsen langs de weg, met een kort verhaal erbij. Open de app op Bolle en veeg
+    door de plekken in de buurt; tik op Vertel voor het verhaal van een kerk, kasteel of dorp (als je stilstaat).
+    Bron: Wikipedia (gratis, zonder account).
 categorie: onderweg
 pictogram: info
 logo: logo.png
 voorbeelden:
   - Wat is er hier te zien?
-  - Vertel iets over deze plaats.
-  - Wat is dat voor kasteel?
-  - Vertel iets over de Dom van Utrecht.
+  - Veeg door de plekken in de buurt
+  - Tik op Vertel voor het verhaal van een plek
 
 vereist:
   bolleos: ">=0.3.2"
@@ -39,6 +39,7 @@ rechten:
   - spraak:tools
   - blokken:tonen
   - locatie:afgerond      # 2 decimalen (ca. 1 km), alleen tijdens de vraag
+  - vragen:stellen        # de knop Vertel bij een plek en Terug (nooit tijdens het rijden)
   - netwerk:uitgaand
 
 netwerk:
@@ -82,7 +83,8 @@ privacy:
   doel: Vertellen wat er te zien is bij je plek.
   gegevens:
     - Huidige plek, afgerond op ca. 1 km, alleen tijdens de vraag; naar Wikipedia om plekken in de buurt te zoeken (niet bewaard, niet gelogd)
-  bewaartermijn: Er wordt niets bewaard.
+    - Op welke plek je op Vertel tikte, tien minuten in het geheugen van de app (niet op schijf, niet gelogd)
+  bewaartermijn: Er wordt niets bewaard; de gekozen plek valt na tien minuten weg.
   derden:
     - naam: Wikimedia Foundation (Wikipedia)
       land: US

@@ -4,7 +4,8 @@ Voorbeeld van een app die een gratis dienst op internet gebruikt. Het platform g
 verkeer via een proxy naar de hosts in app.yaml (netwerk.uitgaand); urllib gebruikt HTTPS_PROXY vanzelf.
 
 POST /mcp         tools/list | tools/call   (de broker zet "context" in het verzoek: locatie, afgerond op 2 decimalen)
-POST /blok/buurt  het scherm op Bolle (een lijst)
+POST /blok/buurt  het scherm op Bolle (kaarten; met Vertel het verhaal van een plek, ook als kaarten)
+POST /actie       een tik op Bolle (recht vragen:stellen): Vertel of Terug
 GET  /gezond
 """
 import json, math, os, re, threading, time, urllib.parse, urllib.request
@@ -58,7 +59,7 @@ def regel(p):
 
 def in_de_buurt(ctx, a):
     try: ps = buurt(ctx, max(1.0, min(float(a.get("km") or 5), 10)))
-    except LookupError: return "Bolle weet nu niet waar hij is (geen GPS). Zeg dat kort."
+    except LookupError: return "Bolle weet nu niet waar hij is (geen GPS)."
     if not ps: return "Er staat niets bekends op Wikipedia binnen deze afstand."
     return "; ".join(regel(p) for p in ps) + ". Hemelsbreed, vanaf je plek op ca. 1 km nauwkeurig. Noem er een paar kort."
 
@@ -84,16 +85,72 @@ def vertel_over(ctx, a):
 
 TOOLS = {"in_de_buurt": in_de_buurt, "vertel_over": vertel_over}
 
+VERHAAL_S = 600            # zo lang blijft een gekozen verhaal staan (alleen in het geheugen)
+_verhaal = {}              # installatie -> (tijd, pageid): op Vertel getikt
+
+def stukjes(tekst, n=70, hooguit=8):
+    """De tekst in stukjes van hooguit n tekens, op een spatie; is hij langer dan hooguit stukjes, dan eindigt de
+    laatste op een beletselteken."""
+    delen, nu = [], ""
+    for w in tekst.split():
+        if len(w) > n: w = w[:n]
+        if nu and len(nu) + 1 + len(w) > n:
+            delen.append(nu); nu = w
+            if len(delen) == hooguit: break
+        else: nu = f"{nu} {w}" if nu else w
+    else:
+        if nu: delen.append(nu)
+        return delen
+    laatste = delen[-1]
+    delen[-1] = (laatste if len(laatste) < n else laatste[:laatste.rfind(" ")] if " " in laatste else laatste[:n - 1]) + "…"
+    return delen
+
+def titel_van(pageid):
+    pages = (api(action="query", pageids=pageid, prop="info").get("query") or {}).get("pages") or []
+    return pages[0].get("title") if pages and not pages[0].get("missing") else None
+
+TERUG = {"tekst": "Terug", "actie": "terug"}
+
+def verhaal(ctx):
+    """Het verhaal van de gekozen plek als kaarten (samenvatting van Wikipedia, vegen om verder te lezen), of None."""
+    iid = str(ctx.get("installatie") or "")
+    v = _verhaal.get(iid)
+    if not v or time.time() - v[0] > VERHAAL_S:
+        _verhaal.pop(iid, None); return None
+    titel = titel_van(v[1])
+    if not titel: return None
+    titel, tekst = samenvatting(titel)
+    delen = stukjes(tekst) or ["Geen samenvatting op Wikipedia"]
+    kaarten = [{"titel": titel[:60], "tekst": d, "bron": "Wikipedia", "knop": TERUG} for d in delen]
+    return {"soort": "kaarten", "titel": titel[:24], "waarde": "", "kaarten": kaarten, "regels": [titel, "Bron: Wikipedia"]}
+
+def actie(ctx, a):
+    """Een tik op Bolle (nooit tijdens het rijden: dat weigert de broker al). Geeft de korte tekst (max. 40 tekens).
+      vertel-<pageid>  het verhaal van die plek tonen (in plaats van de lijst, tot Terug of 10 minuten)
+      terug            weer de plekken in de buurt"""
+    iid, w = str(ctx.get("installatie") or ""), a.get("actie") or ""
+    if w == "terug":
+        _verhaal.pop(iid, None); return "Plekken in de buurt"
+    if re.fullmatch(r"vertel-\d{1,12}", w):
+        if len(_verhaal) > 1000: _verhaal.clear()
+        _verhaal[iid] = (time.time(), int(w[7:])); return "Veeg om verder te lezen"
+    return "Dat ken ik niet"
+
 def blok(ctx, bid):
     """Het scherm op Bolle (BolleOS 1.2): kaarten, zoals het nieuws. Eén plek per kaart (vegen voor de volgende), met
-    de afstand, een korte omschrijving en de bron. De regels leest de assistent voor (en een oudere Bolle toont ze)."""
+    de afstand, een korte omschrijving, de bron en een knop Vertel. Na een tik op Vertel het verhaal van die plek als
+    kaarten, met Terug. De regels leest de assistent voor (en een oudere Bolle toont ze)."""
+    try: v = verhaal(ctx)
+    except Exception: v = None                          # Wikipedia hapert: dan gewoon de plekken
+    if v: return v
     def een(titel, tekst=None):
         return {"soort": "kaarten", "titel": "In de buurt", "kaarten": [{"titel": titel, **({"tekst": tekst} if tekst else {})}]}
     try: ps = buurt(ctx, 5, 4)
     except LookupError: return {**een("Plek onbekend", "Bolle heeft nog geen GPS"), "waarde": "", "regels": ["Geen GPS: plek onbekend"]}
     if not ps: return {**een("Niets bekends binnen 5 km", "Bron: Wikipedia"), "waarde": "", "regels": ["Niets bekends binnen 5 km", "Bron: Wikipedia"]}
     kaarten = [{"titel": p["title"][:60], "tekst": (km(p["afstand"]) + (f" · {p['description']}" if p.get("description") else ""))[:70],
-                "bron": "Wikipedia"} for p in ps]
+                "bron": "Wikipedia", **({"knop": {"tekst": "Vertel", "actie": f"vertel-{p['pageid']}", "pictogram": "info"}}
+                                        if isinstance(p.get("pageid"), int) else {})} for p in ps]
     return {"soort": "kaarten", "titel": "In de buurt", "waarde": "", "kaarten": kaarten,
             "regels": [f"{p['title']} · {km(p['afstand'])}" for p in ps] + ["Bron: Wikipedia"]}
 
@@ -113,6 +170,10 @@ class H(BaseHTTPRequestHandler):
         if self.path.startswith("/blok/"):
             try: return self.send(200, blok(rq.get("context") or {}, self.path[6:]))
             except Exception as e: return self.send(200, {"titel": "In de buurt", "waarde": "", "regels": [f"Nu niet op te halen ({type(e).__name__})."]})
+        if self.path == "/actie":
+            try: tekst = actie(rq.get("context") or {}, {k: str(rq.get(k) or "") for k in ("blok", "actie", "antwoord")})
+            except Exception: tekst = "Dat lukt nu niet"
+            return self.send(200, {"tekst": tekst})
         if self.path != "/mcp": return self.send(404, {})
         rid, p = rq.get("id"), rq.get("params") or {}
         if rq.get("method") == "tools/list":

@@ -4,7 +4,7 @@
 manifest: 1
 id: audi
 naam: Audi
-versie: 1.2.0
+versie: 1.3.0
 auteur:
   naam: openBolle
   email: plugins@openbolle.nl
@@ -15,7 +15,7 @@ beschrijving:
   kort: Bereik, tank of accu van je Audi
   lang: >
     Zie hoe ver je Audi nog komt, hoe vol de tank of accu is, of hij op slot staat, of er een raam open is, of hij
-    laadt en waar hij geparkeerd staat. Vraag het aan Bolle, open de app op Bolle of zie de tank of accu op je
+    laadt. Open de app op Bolle (veeg naar Details voor slot, ramen en laden) of zie de tank of accu op je
     beginscherm; Bolle meldt het als je Audi klaar is met laden. Werkt met je myAudi-account (Europa), via de
     onofficiële weg van de myAudi-app: Audi kan die zonder waarschuwing veranderen. Alleen lezen; op slot doen of de
     klimaatregeling aanzetten kan nog niet. De auto wordt nooit gewekt.

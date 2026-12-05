@@ -188,7 +188,7 @@ def sfeer(ctx, a):
     return f"Sfeer '{kies[0]['name']}' staat aan."
 
 TOOLS = {"apparaten": apparaten, "bedien": bedien, "beveiliging": beveiliging, "flow_starten": flow_starten, "sfeer": sfeer}
-KOPPELEN = "Homey is nog niet gekoppeld. Zeg: open op Bolle Menu, Apps, Homey, en scan de QR-code met je telefoon."
+KOPPELEN = "Homey is nog niet gekoppeld. Open op Bolle Menu, Apps, Homey en scan de QR-code met je telefoon."
 
 # Alarmen in huis die Bolle uit zichzelf meldt (recht meldingen:sturen), het ernstigste eerst: capability -> titel
 ALARMEN = [("alarm_fire", "Brandalarm thuis"), ("alarm_smoke", "Rookmelder thuis gaat af"),
@@ -247,8 +247,8 @@ def rij(d):
     """Een rij in de lijst: een schakelaar voor wat aan of uit kan (geen beveiliging), anders de stand om te lezen."""
     c = caps(d)
     r = {"tekst": kort_tekst(d["name"], 24), "pictogram": PICTO.get(d.get("class"), "ster")}
-    if "onoff" in c and d.get("class") not in BEVEILIGING:     # naast een schakelaar is plek voor 10 tekens
-        r.update(tekst=kort_tekst(d["name"], 10), aan=bool(c["onoff"]), actie=f"s-{kort_id(d)}")
+    if "onoff" in c and d.get("class") not in BEVEILIGING:     # de naam voluit: Bolle zet hem op twee regels, de telefoon heeft plek
+        r.update(aan=bool(c["onoff"]), actie=f"s-{kort_id(d)}")
     elif c.get("measure_temperature") is not None: r["waarde"] = f"{c['measure_temperature']:.1f}°".replace(".", ",")
     elif "locked" in c: r["waarde"] = "op slot" if c["locked"] else "open"
     elif "garagedoor_closed" in c: r["waarde"] = "dicht" if c["garagedoor_closed"] else "open"
@@ -257,10 +257,13 @@ def rij(d):
 
 def blok(ctx, bid):
     """Het scherm op Bolle. Tot vier schermen:
-      vraag    als een garagedeur open staat: "Garage staat open. Dicht doen?" (alleen als je stilstaat, zoals de tool)
+      vraag    als een garagedeur open staat: "Garage staat open. Dicht doen?" (alleen als je stilstaat, zoals de tool);
+               anders als een slot open is: "Voordeur is niet op slot. Op slot doen?" (van het slot halen kan niet met een tik)
       lijst    je favoriete apparaten uit de Homey-app (zonder favorieten: lampen en stekkers), aan/uit met een schakelaar
       knoppen  je favoriete flows (twee tot vier), anders je sferen (als het er twee tot vier zijn); een tik start hem
+      knoppen  de thermostaat: Warmer en Kouder (een halve graad), de ingestelde temperatuur in het midden
       waarde   de temperatuur in huis (of hoeveel lampen er aan zijn); die staat ook op het beginscherm
+    Met vier schermen en een vraag erbij valt het waarde-scherm weg (de waarde staat dan nog op het beginscherm).
     De regels leest de assistent voor; een oudere Bolle (BolleOS 1.1) toont titel, waarde en regels.
     Gaat er een alarm af (rook, brand, koolmonoxide, hitte, water), dan ook een melding uit zichzelf."""
     try: devs = lees(ctx, 30)
@@ -273,6 +276,7 @@ def blok(ctx, bid):
     doel = caps(thermo).get("target_temperature") if thermo else None
     al = alarmen(devs)
     open_ = [d for d in devs if caps(d).get("garagedoor_closed") is False]
+    los = [d for d in devs if caps(d).get("locked") is False]
     regels = [f"{d['name']}: alarm" for _, _, d in al][:2]
     regels += [f"{d['name']}: niet op slot" for d in devs if caps(d).get("locked") is False]
     regels += [f"{d['name']}: open" for d in open_]
@@ -282,7 +286,7 @@ def blok(ctx, bid):
     elif aan: waarde = f"{len(aan)} {'lamp' if len(aan) == 1 else 'lampen'}"
     else: waarde = ""
     naam = sessies.get(ctx.get("installatie"), (0, 0, "Huis"))[2]
-    uit = {"titel": naam[:16], "waarde": waarde, "regels": regels[:6], "blok": "huis"}
+    uit = {"titel": "Thuis", "waarde": waarde, "regels": regels[:6], "blok": "huis"}
 
     try: fav_d, fav_f = favorieten(ctx)
     except Exception: fav_d, fav_f = [], []
@@ -294,6 +298,10 @@ def blok(ctx, bid):
         g = open_[0]
         schermen.append({"soort": "vraag", "titel": "Garage", "vraag": {"tekst": kort_tekst(f"{g['name']} staat open. Dicht doen?", 60),
                          "uitleg": kort_tekst(g["_kamer"] or "Garagedeur", 60), "ja": "Dicht", "nee": "Laat", "actie": f"g-{kort_id(g)}"}})
+    elif los:
+        s = los[0]
+        schermen.append({"soort": "vraag", "titel": "Slot", "vraag": {"tekst": kort_tekst(f"{s['name']} is niet op slot. Op slot doen?", 60),
+                         "uitleg": kort_tekst(s["_kamer"] or "Slot", 60), "ja": "Op slot", "nee": "Laat", "actie": f"l-{kort_id(s)}"}})
     if gekozen: schermen.append({"soort": "lijst", "titel": "Thuis", "rijen": [rij(d) for d in gekozen[:6]]})
     if fav_f:
         try: fl = {f["id"]: (f, soort) for f, soort in flows_kort(ctx)}
@@ -306,8 +314,17 @@ def blok(ctx, bid):
         if 2 <= len(ms) <= 4:
             schermen.append({"soort": "knoppen", "titel": "Sferen", "knoppen":
                              [{"tekst": kort_tekst(m["name"], 10), "pictogram": "lamp", "actie": f"m-{kort_id(m)}"} for m in ms]})
-    if waarde: schermen.append({"soort": "waarde", "titel": naam[:16], "waarde": waarde,
-                                "regel": regels[-1] if regels and len(regels[-1]) <= 24 else ""})
+    stel = next((d for d in devs if caps(d).get("target_temperature") is not None), None)
+    if stel:
+        schermen.append({"soort": "knoppen", "titel": f"Verwarming {caps(stel)['target_temperature']:g}°".replace(".", ","),
+                         "knoppen": [{"tekst": "Warmer", "pictogram": "thermometer", "actie": f"tw-{kort_id(stel)}"},
+                                     {"tekst": "Kouder", "pictogram": "thermometer", "actie": f"tk-{kort_id(stel)}"}]})
+    # het getal met een titel die zegt wat het is ("Binnen 21,5°" of "Lampen aan 1"), geen afgekapte naam van de Homey
+    if temp is not None:
+        schermen.append({"soort": "waarde", "titel": "Binnen", "waarde": waarde,
+                         "regel": f"{len(aan)} {'lamp' if len(aan) == 1 else 'lampen'} aan" if aan else "Alle lampen uit"})
+    elif aan:
+        schermen.append({"soort": "waarde", "titel": "Lampen aan", "waarde": str(len(aan)), "regel": kort_tekst(", ".join(d["name"] for d in aan), 24)})
     if schermen: uit["schermen"] = schermen[:4]
     if al:
         cap, titel, d = al[0]
@@ -320,6 +337,8 @@ def actie(ctx, a):
       g-<id> ja/nee   de garagedeur dicht (zoals beveiliging; de vraag op het scherm is de bevestiging)
       f-<id> tik      een flow starten (zoals flow_starten)
       m-<id> tik      een sfeer aanzetten (zoals sfeer)
+      tw-<id>, tk-<id> de thermostaat een halve graad warmer of kouder (zoals bedien, 5 tot 30 graden)
+      l-<id> ja/nee   een slot op slot (zoals beveiliging; van het slot halen kan alleen niet met een tik)
     Geeft wat Bolle groot laat zien (hooguit 40 tekens)."""
     soort, _, kid = (a.get("actie") or "").partition("-")
     antw = a.get("antwoord")
@@ -339,6 +358,17 @@ def actie(ctx, a):
         homey(ctx, f"/devices/device/{d['id']}/capability/onoff", "PUT", {"value": antw == "aan"})
         _lees_cache.pop(ctx.get("installatie"), None)
         return kort_tekst(f"{d['name']} {antw}", 40)
+    if soort in ("tw", "tk") and caps(d).get("target_temperature") is not None:
+        nu = float(caps(d)["target_temperature"])
+        nieuw = max(5.0, min(30.0, round((nu + (0.5 if soort == "tw" else -0.5)) * 2) / 2))
+        homey(ctx, f"/devices/device/{d['id']}/capability/target_temperature", "PUT", {"value": nieuw})
+        _lees_cache.pop(ctx.get("installatie"), None)
+        return f"Verwarming op {nieuw:g}°".replace(".", ",")
+    if soort == "l" and "locked" in caps(d):
+        if antw != "ja": return kort_tekst(f"{d['name']} blijft open", 40)
+        homey(ctx, f"/devices/device/{d['id']}/capability/locked", "PUT", {"value": True})
+        _lees_cache.pop(ctx.get("installatie"), None)
+        return kort_tekst(f"{d['name']} gaat op slot", 40)
     if soort == "g" and "garagedoor_closed" in caps(d):
         if antw != "ja": return kort_tekst(f"{d['name']} blijft open", 40)
         homey(ctx, f"/devices/device/{d['id']}/capability/garagedoor_closed", "PUT", {"value": True})
