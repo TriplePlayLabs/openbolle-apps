@@ -150,7 +150,9 @@ def blok(ctx, bid):
     if not ps: return {**een("Niets bekends binnen 5 km", "Bron: Wikipedia"), "waarde": "", "regels": ["Niets bekends binnen 5 km", "Bron: Wikipedia"]}
     kaarten = [{"titel": p["title"][:60], "tekst": (km(p["afstand"]) + (f" · {p['description']}" if p.get("description") else ""))[:70],
                 "bron": "Wikipedia", **({"knop": {"tekst": "Vertel", "actie": f"vertel-{p['pageid']}", "pictogram": "info"}}
-                                        if isinstance(p.get("pageid"), int) else {})} for p in ps]
+                                        if isinstance(p.get("pageid"), int) else {}),
+                # de plek zelf: de telefoon (en Bolle via de telefoon) toont Navigeer hierheen
+                "naar": {"lat": p["coordinates"][0]["lat"], "lon": p["coordinates"][0]["lon"], "naam": p["title"][:40]}} for p in ps]
     return {"soort": "kaarten", "titel": "In de buurt", "waarde": "", "kaarten": kaarten,
             "regels": [f"{p['title']} · {km(p['afstand'])}" for p in ps] + ["Bron: Wikipedia"]}
 

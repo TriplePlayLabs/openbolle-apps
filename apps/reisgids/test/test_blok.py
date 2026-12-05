@@ -21,8 +21,11 @@ class Blok(unittest.TestCase):
         self.assertEqual(b["soort"], "kaarten")
         self.assertEqual(b["waarde"], "")
         self.assertNotIn("meter", b)
-        self.assertEqual(b["kaarten"][1], {"titel": "Dom van Utrecht", "tekst": "dichtbij · kerk", "bron": "Wikipedia",
-                                           "knop": {"tekst": "Vertel", "actie": "vertel-42", "pictogram": "info"}})
+        dom = dict(b["kaarten"][1]); naar = dom.pop("naar")
+        self.assertEqual(dom, {"titel": "Dom van Utrecht", "tekst": "dichtbij · kerk", "bron": "Wikipedia",
+                               "knop": {"tekst": "Vertel", "actie": "vertel-42", "pictogram": "info"}})
+        self.assertEqual(naar["naam"], "Dom van Utrecht")             # navigeren naar de plek
+        self.assertIsInstance(naar["lat"], (int, float))
         self.assertNotIn("knop", b["kaarten"][0])                 # zonder pageid geen knop
         self.assertEqual([k["titel"] for k in b["kaarten"]], ["Utrecht (stad)", "Dom van Utrecht", "Kasteel de Haar"])
         for k in b["kaarten"]: self.assertTrue(len(k["titel"]) <= 60 and len(k.get("tekst", "")) <= 70 and len(k["bron"]) <= 24)
