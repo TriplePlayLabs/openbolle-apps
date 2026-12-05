@@ -1,6 +1,6 @@
 # Tesla
 
-Met de app **Tesla** zie je op Bolle hoe vol je Tesla is, hoe ver je nog komt, of hij laadt en of hij op slot staat. Open de app op Bolle, zie de accu op je beginscherm, of vraag het: *"Hey Bolle, hoe vol is mijn Tesla?"*
+Met de app **Tesla** zie je op Bolle hoe vol je Tesla is, hoe ver je nog komt, of hij laadt en of hij op slot staat. Open de app op Bolle of zie de accu op je beginscherm.
 
 ## Zo werkt het
 
@@ -46,12 +46,12 @@ Deel je Client Secret met niemand, ook niet in een chat of e-mail. Je vult hem a
 
 ## Wat je ziet
 
-- **De app op Bolle:** de accu groot in het midden, bijvoorbeeld *78%*, met een rode ring langs de rand en het bereik eronder. Veeg naar het tweede scherm voor twee knoppen: **Ververs** kijkt nu bij Tesla, **Wekken** maakt een slapende auto wakker (dat kost een paar cent). De knoppen werken alleen als je stilstaat. Tik twee keer op je beginscherm en kies **Apps** (boven), of zeg *"Hey Bolle, open apps"*.
+- **De app op Bolle:** de accu groot in het midden, bijvoorbeeld *78%*, met een rode ring langs de rand en het bereik eronder. Veeg naar het tweede scherm voor twee knoppen: **Ververs** kijkt nu bij Tesla, **Wekken** maakt een slapende auto wakker (dat kost een paar cent). De knoppen werken alleen als je stilstaat. Tik twee keer op je beginscherm en kies **Apps** (boven).
 - **Op het beginscherm:** om de beurt met de temperatuur onder de klok, bijvoorbeeld *Tesla 78%*.
 - **Meldingen:** Bolle meldt het als je Tesla **klaar is met laden**, of **niet op slot** staat terwijl er niemand in of bij de auto is. Omdat Bolle hooguit eens per 20 minuten bij Tesla kijkt, kan een melding wat later komen.
 - **Accu bijna leeg:** de app geeft de accu en het bereik door aan Bolle (vanaf versie 1.3.0 van de app en BolleOS 1.0.21). Bij 20% accu, of als je nog hooguit 60 km komt, zet Bolle vanzelf de dichtstbijzijnde snellader in beeld. Eén tik op **Rij erheen** en hij navigeert erheen. Bij 10%, of nog hooguit 30 km, doet hij dat nog een keer. Laadt je Tesla, dan waarschuwt Bolle niet. Bolle gebruikt hiervoor dezelfde stand als het scherm: je Tesla wordt er niet voor gewekt.
 - **Vragen:** *"Hoe vol is mijn Tesla?"*, *"Laadt de auto nog?"*, *"Staat de Tesla op slot?"*
-- **Slaapt je auto?** Dan zie je de laatst bekende stand, met de tijd erbij. Vraag Bolle om hem wakker te maken als je de stand van nu wilt.
+- **Slaapt je auto?** Dan zie je de laatst bekende stand, met de tijd erbij. Tik op **Wekken** (tweede scherm, als je stilstaat) als je de stand van nu wilt.
 
 Op slot doen, klimaat aanzetten en laden starten of stoppen komen later. Daarvoor moet je in je auto ook een sleutel van openBolle goedkeuren.
 

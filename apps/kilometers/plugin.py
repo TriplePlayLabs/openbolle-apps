@@ -1,8 +1,16 @@
-"""App Kilometers (protocol 1.0 van het platform): zakelijke en privéritten bijhouden met je stem.
+"""App Kilometers (protocol 1.0 van het platform): zakelijke en privéritten bijhouden door te tikken.
+
+Op het scherm van Bolle (bij stilstand): tik op Zakelijk of Privé bij vertrek en op Klaar bij aankomst. De afstand meet
+de app zelf met de afgeronde plek (recht locatie:afgerond, ca. 1 km) die Bolle meestuurt als hij het scherm of de
+lijst met apps ophaalt: de stukjes tussen twee plekken tellen op, alleen terwijl de auto rijdt (rit:status). Dat is een
+schatting; na Klaar pas je hem aan met +1 km, -1 km, +10 km of -10 km en tik je op Bewaar.
 
 Geen internet. Alles staat in de opslag van de broker, per installatie, onder één sleutel ("ritten"):
   {"v": 1,
-   "loopt":   {"t": <epoch s>, "s": "z"|"p", "b": <beginstand>, "d": "<doel>"}        (alleen als er een rit loopt)
+   "loopt":   {"t": <epoch s>, "s": "z"|"p", "b": <beginstand of null>, "d": "<doel>",          (alleen als er een rit loopt)
+               "g": <km gemeten>, "p": [lat, lon, <epoch s>] (laatste plek, afgerond),
+               "k": <epoch s van Klaar>, "km": <km om te bewaren>}                               (k en km: na Klaar)
+   "vraag":   {"a": "wis", "t": <epoch s>}                     (een tik op Wis rit wacht op ja of nee, 2 minuten)
    "ritten":  [["2026-11-24", "z"|"p", <begin of null>, <eind of null>, <km>, "<doel>"], ...]   (oudste eerst)
    "maanden": {"2026-11": [<km zakelijk>, <km privé>, <ritten zakelijk>, <ritten privé>], ...}}
 De totalen per maand tellen apart mee, zodat ze kloppen ook als de oudste ritten wegvallen. Grenzen: hooguit
@@ -13,9 +21,10 @@ De klok is die van Nederland (Europe/Amsterdam).
 
 POST /mcp               tools/list | tools/call
 POST /blok/kilometers   tegel
+POST /actie             een tik op Bolle (recht vragen:stellen; nooit tijdens het rijden)
 GET  /gezond
 """
-import calendar, json, os, re, threading, time, urllib.error, urllib.request
+import calendar, json, math, os, re, threading, time, urllib.error, urllib.request
 from datetime import date, datetime, timedelta, timezone
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
@@ -122,6 +131,8 @@ def km_tekst(km): return f"{km:g}".replace(".", ",") + " km"
 
 def naar(doel): return f" ({doel})" if doel else ""
 
+def begin(l): return f", begin {l['b']}" if l.get("b") is not None else ""
+
 def check_teller(d, begin):
     """Een waarschuwing als de beginstand lager is dan de vorige eindstand (de teller loopt niet terug)."""
     vorige = laatste_stand(d)
@@ -145,12 +156,12 @@ def rit_start(ctx, a):
         d = lees(ctx)
         if d.get("loopt"):
             l = d["loopt"]
-            raise Ongeldig(f"Er loopt al een {rit(l['s'])} sinds {wanneer(l['t'])}, begin {l['b']}. "
-                           "Zeg eerst de eindstand van die rit, of laat hem wissen.")
+            raise Ongeldig(f"Er loopt al een {rit(l['s'])} sinds {wanneer(l['t'])}{begin(l)}. "
+                           "Sluit die eerst af met Klaar op het scherm van de app, of wis hem.")
         let_op = check_teller(d, b)
         d["loopt"] = {"t": int(time.time()), "s": s, "b": b, "d": doel}
         bewaar(ctx, d)
-    return f"Genoteerd: {rit(s)}{naar(doel)}, begonnen om {ams().strftime('%H:%M')} bij {b} km.{let_op} Zeg bij aankomst de eindstand."
+    return f"Genoteerd: {rit(s)}{naar(doel)}, begonnen om {ams().strftime('%H:%M')} bij {b} km.{let_op} Tik bij aankomst op Klaar in de app."
 
 def rit_einde(ctx, a):
     e, doel = stand(a.get("eindstand"), "eindstand"), tekstje(a.get("doel"))
@@ -159,6 +170,8 @@ def rit_einde(ctx, a):
         d = lees(ctx)
         l = d.get("loopt")
         if not l: raise Ongeldig("Er loopt geen rit. Noem de hele rit, met de afstand of met begin- en eindstand.")
+        if l.get("b") is None:
+            raise Ongeldig("Deze rit begon zonder kilometerstand. Sluit hem af met Klaar op het scherm van de app.")
         if e < l["b"]: raise Ongeldig(f"De eindstand {e} is lager dan de beginstand {l['b']}. Noem de eindstand nog eens.")
         km = e - l["b"]
         if km > MAX_RIT_KM: raise Ongeldig(f"Dat zou een rit van {km} km zijn. Klopt de eindstand {e}? Noem hem nog eens.")
@@ -215,7 +228,7 @@ def kilometers_overzicht(ctx, a):
         tekst += f" Laatste rit: {dt.day} {MAANDEN[dt.month - 1]}, {km_tekst(r[4])} {SOORT[r[1]]}{naar(r[5])}."
     if d.get("loopt"):
         l = d["loopt"]
-        tekst += f" Er loopt een {rit(l['s'])} sinds {wanneer(l['t'])}, begin {l['b']}."
+        tekst += f" Er loopt een {rit(l['s'])} sinds {wanneer(l['t'])}{begin(l)}."
     return tekst
 
 def laatste_rit_wissen(ctx, a):
@@ -224,7 +237,7 @@ def laatste_rit_wissen(ctx, a):
         if d.get("loopt"):
             l = d.pop("loopt")
             bewaar(ctx, d)
-            return f"De lopende {rit(l['s'])} (sinds {wanneer(l['t'])}, begin {l['b']}) is gewist."
+            return f"De lopende {rit(l['s'])} (sinds {wanneer(l['t'])}{begin(l)}) is gewist."
         if not d["ritten"]: raise Ongeldig("Er is geen rit om te wissen.")
         r = d["ritten"].pop()
         tel(d, r[0][:7], r[1], r[4], -1)
@@ -240,48 +253,222 @@ def fouttekst(e):
     if isinstance(e, BrokerFout): return "Ik kan de ritten nu niet bewaren of lezen (geen verbinding met openBolle). Probeer het zo nog eens."
     return f"Dat lukt nu niet ({type(e).__name__})."
 
+# ---------------------------------------------------------------- afstand meten (afgeronde plek, alleen tijdens het rijden)
+
+MIN_STAP_KM = 0.3          # kleiner is ruis van het afronden
+MAX_KMH = 200              # een sprong die sneller zou zijn, telt niet (een verkeerde plek)
+VRAAG_S = 120              # zo lang wacht een tik op Wis rit op ja of nee
+
+def plek(ctx):
+    """(lat, lon) uit de context, of None (geen recht, geen GPS of onzin)."""
+    l = ctx.get("locatie")
+    if not isinstance(l, dict): return None
+    try: lat, lon = float(l["lat"]), float(l["lon"])
+    except (KeyError, TypeError, ValueError): return None
+    if not (math.isfinite(lat) and math.isfinite(lon) and -90 <= lat <= 90 and -180 <= lon <= 180): return None
+    return lat, lon
+
+def hemelsbreed(a, b):
+    """Afstand in km tussen twee plekken (haversine)."""
+    f1, f2 = math.radians(a[0]), math.radians(b[0])
+    h = math.sin((f2 - f1) / 2) ** 2 + math.cos(f1) * math.cos(f2) * math.sin(math.radians(b[1] - a[1]) / 2) ** 2
+    return 2 * 6371.0 * math.asin(min(1.0, math.sqrt(h)))
+
+def meet(l, p, nu, altijd=False):
+    """Telt het stuk van de vorige plek naar p op bij de lopende rit l. Geeft True als l veranderd is.
+    altijd: ook als het stukje klein is (bij Klaar, de laatste plek)."""
+    if p is None: return False
+    vorige = l.get("p")
+    if not (isinstance(vorige, list) and len(vorige) == 3):
+        l["p"] = [p[0], p[1], nu]; return True
+    km = hemelsbreed(vorige[:2], p)
+    if km < (0.05 if altijd else MIN_STAP_KM): return False   # de vorige plek blijft staan, zodat langzaam rijden ook telt
+    uren = max(0.0, nu - vorige[2]) / 3600
+    if km <= uren * MAX_KMH + 1.5: l["g"] = round(float(l.get("g") or 0) + km, 2)
+    l["p"] = [p[0], p[1], nu]
+    return True
+
+def meet_onderweg(ctx, d):
+    """Bij het ophalen van het scherm: rijdt de auto en loopt er een rit (nog niet op Klaar getikt), tel dan het stuk
+    sinds de vorige plek op. Stilstaand niet, want dan zou het verspringen van de afgeronde plek meetellen."""
+    l = d.get("loopt")
+    if not l or l.get("k") or ctx.get("rijdt") is False: return
+    if meet(l, plek(ctx), int(time.time())): bewaar(ctx, d)
+
+def gemeten(l): return int(round(float(l.get("g") or 0)))
+
 # ---------------------------------------------------------------- tegel
 
 def km_punt(km): return f"{round(km):,}".replace(",", ".") + " km"   # 1.234 km
 
+def km_kort(km): return f"{km:g}".replace(".", ",")
+
+def vraag_open(d):
+    v = d.get("vraag")
+    return isinstance(v, dict) and v.get("a") == "wis" and time.time() - float(v.get("t") or 0) < VRAAG_S
+
+def rit_regel(r):
+    dt = date.fromisoformat(r[0])
+    return f"{dt.day} {MAANDEN[dt.month - 1][:3]}, {km_kort(r[4])} km {SOORT[r[1]]}"
+
 def blok_kilometers(ctx):
-    """Het scherm op Bolle (BolleOS 1.2): een waarde-scherm, zoals de snelheid. Groot de zakelijke km van deze maand
-    met "km" eronder en het aantal ritten. Op het beginscherm "Kilometers 1.412 km" (de waarde van het blok zelf).
-    Nog geen ritten deze maand: een kaart met wat je kunt zeggen. De regels leest de assistent voor (lopende rit,
-    privé, ritten, dit jaar); een oudere Bolle toont ze ook."""
-    def kaart(titel, tekst=None):
-        return {"soort": "kaarten", "kaarten": [{"titel": titel, **({"tekst": tekst} if tekst else {})}]}
-    try: d = lees(ctx)
+    """Het scherm op Bolle (BolleOS 1.2), alles met tikken (bij stilstand):
+      geen rit:   knoppen Zakelijk / Privé (/ Wis rit), dan de zakelijke km van deze maand groot, dan een overzicht
+      rit loopt:  knoppen Klaar / Wis rit met de gemeten km in het midden, dan de km groot (dat ziet de bestuurder
+                  tijdens het rijden: rijden: eenregel maakt er één waarde-scherm van)
+      na Klaar:   knoppen Bewaar / +1 km / -1 km / +10 km, en -10 km / Wis rit
+      Wis rit:    een vraag, ja of nee
+    Op het beginscherm "Kilometers 1.412 km" (de waarde van het blok zelf), of de km van de lopende rit.
+    De oude velden (regels) blijven voor BolleOS 1.1."""
+    try:
+        with _slot:
+            d = lees(ctx)
+            try: meet_onderweg(ctx, d)
+            except BrokerFout: pass                     # dan telt dit stukje bij de volgende plek mee
     except BrokerFout:
         return {"titel": "Kilometers", "waarde": "", "regels": ["Ritten nu niet te lezen", "Probeer het zo opnieuw"],
-                **kaart("Ritten nu niet te lezen", "Probeer het zo opnieuw")}
+                "kaarten": [{"titel": "Ritten nu niet te lezen", "tekst": "Probeer het zo opnieuw"}]}
     nu = ams()
     mnd = MAANDEN[nu.month - 1]
     t = d["maanden"].get(maand_van(nu), [0, 0, 0, 0])
     jaar = [x for m, x in d["maanden"].items() if m.startswith(f"{nu.year:04d}-")]
     jz, jp = sum(x[0] for x in jaar), sum(x[1] for x in jaar)
-    l = d.get("loopt")
-    loopt = f"{rit(l['s'])[0].upper()}{rit(l['s'])[1:]} sinds {wanneer(l['t'])}" if l else None
-    regels = [loopt] if loopt else []
     n = t[2] + t[3]
-    if not n:
-        regels.append(f"Nog geen ritten in {mnd}")
+    l = d.get("loopt")
+    titel_mnd = f"Zakelijk {mnd}" if len(f"Zakelijk {mnd}") <= 16 else f"Zakelijk {mnd[:3]}."
+
+    if vraag_open(d):
+        if l: tekst, uitleg = "Deze rit wissen?", f"{rit(l['s'])[0].upper()}{rit(l['s'])[1:]} sinds {wanneer(l['t'])}"
+        elif d["ritten"]: tekst, uitleg = "Laatste rit wissen?", rit_regel(d["ritten"][-1])
+        else: tekst = uitleg = None
+        if tekst:
+            scherm = {"soort": "vraag", "titel": "Wissen",
+                      "vraag": {"tekst": tekst, "uitleg": uitleg, "ja": "Wis", "nee": "Laat", "actie": "wis",
+                                "ja_pictogram": "kruis", "nee_pictogram": "vink"}}
+            return {"titel": "Kilometers", "waarde": "", "regels": [tekst, uitleg], "blok": "kilometers",
+                    "schermen": [scherm]}
+
+    if l and l.get("k"):                                # op Klaar getikt: afstand nakijken en bewaren
+        km = int(l.get("km") or 0)
+        soort_ = SOORT[l["s"]]
+        sch = [{"soort": "knoppen", "titel": f"{km} km",
+                "knoppen": [{"tekst": "Bewaar", "actie": "bewaar", "pictogram": "vink"},
+                            {"tekst": "+1 km", "actie": "plus-1"},
+                            {"tekst": "-1 km", "actie": "min-1"},
+                            {"tekst": "+10 km", "actie": "plus-10"}]},
+               {"soort": "knoppen", "titel": f"{km} km",
+                "knoppen": [{"tekst": "-10 km", "actie": "min-10"},
+                            {"tekst": "Wis rit", "actie": "wis-vraag", "pictogram": "kruis"}]},
+               {"soort": "waarde", "titel": f"Rit {soort_}", "waarde": str(km), "eenheid": "km",
+                "regel": "Pas aan, dan Bewaar"}]
+        return {"titel": "Rit klaar", "waarde": f"{km} km",
+                "regels": [f"Rit {soort_}: {km} km", "Pas de afstand aan", "en tik op Bewaar"],
+                "blok": "kilometers", "schermen": sch}
+
+    if l:                                               # de rit loopt
+        km = gemeten(l)
+        naam = f"{rit(l['s'])[0].upper()}{rit(l['s'])[1:]}"
+        sinds = f"Sinds {wanneer(l['t'])}"
+        sch = [{"soort": "knoppen", "titel": f"{km} km",
+                "knoppen": [{"tekst": "Klaar", "actie": "klaar", "pictogram": "vink"},
+                            {"tekst": "Wis rit", "actie": "wis-vraag", "pictogram": "kruis"}]},
+               {"soort": "waarde", "titel": naam, "waarde": str(km), "eenheid": "km", "regel": sinds}]
+        return {"titel": naam, "waarde": f"{km} km", "regel": sinds,
+                "regels": [f"{naam} {sinds.lower()}", "Tik op Klaar bij aankomst"],
+                "blok": "kilometers", "schermen": sch}
+
+    knoppen = [{"tekst": "Zakelijk", "actie": "start-z", "pictogram": "auto"},
+               {"tekst": "Privé", "actie": "start-p", "pictogram": "huis"}]
+    if d["ritten"]: knoppen.append({"tekst": "Wis rit", "actie": "wis-vraag", "pictogram": "kruis"})
+    sch = [{"soort": "knoppen", "titel": "Nieuwe rit", "knoppen": knoppen},
+           {"soort": "waarde", "titel": titel_mnd, "waarde": km_punt(t[0])[:-3], "eenheid": "km",
+            "regel": f"{n} {'rit' if n == 1 else 'ritten'}" if n else "Nog geen ritten"}]
+    rijen = [{"tekst": f"Privé {mnd}", "waarde": km_punt(t[1])},
+             {"tekst": f"Zakelijk {nu.year}", "waarde": km_punt(jz)},
+             {"tekst": f"Privé {nu.year}", "waarde": km_punt(jp)}]
+    if d["ritten"]:
+        r = d["ritten"][-1]
+        rijen.append({"tekst": f"Laatste rit {rit_regel(r).split(',')[0]}", "waarde": f"{km_kort(r[4])} km"})
+    sch.append({"soort": "lijst", "titel": "Overzicht", "rijen": rijen})
+    if n:
+        regels = [f"Privé {km_punt(t[1])}", f"{n} {'rit' if n == 1 else 'ritten'} in {mnd}",
+                  f"Dit jaar {km_punt(jz)} zakelijk", f"Dit jaar {km_punt(jp)} privé"]
+    else:
+        regels = [f"Nog geen ritten in {mnd}"]
         if jz or jp: regels += [f"Dit jaar {km_punt(jz)} zakelijk", f"Dit jaar {km_punt(jp)} privé"]
-        if not d["ritten"] and not l: regels += ["Zeg: noteer een zakelijke rit,", "kilometerstand ..."]
-        k = kaart(loopt or f"Nog geen ritten in {mnd}",
-                  f"Dit jaar {km_punt(jz)} zakelijk, {km_punt(jp)} privé" if jz or jp
-                  else None if l else "Zeg: noteer een zakelijke rit, kilometerstand ...")
-        return {"titel": "Kilometers", "waarde": "", "regels": regels[:5], **k}
-    regels += [f"Privé {km_punt(t[1])}", f"{n} {'rit' if n == 1 else 'ritten'} in {mnd}",
-               f"Dit jaar {km_punt(jz)} zakelijk", f"Dit jaar {km_punt(jp)} privé"]
-    titel = f"Zakelijk {mnd}" if len(f"Zakelijk {mnd}") <= 16 else f"Zakelijk {mnd[:3]}."
-    # het scherm: het getal zonder "km" (dat staat er klein onder); het blok zelf houdt "1.412 km" voor het beginscherm
-    scherm = {"soort": "waarde", "titel": titel, "waarde": km_punt(t[0])[:-3], "eenheid": "km",
-              "regel": f"{n} {'rit' if n == 1 else 'ritten'}"}
-    return {"titel": titel, "waarde": km_punt(t[0]), "regels": regels[:6], "blok": "kilometers", "schermen": [scherm]}
+        if not d["ritten"]: regels.append("Tik op Zakelijk of Privé")
+    return {"titel": titel_mnd if n else "Kilometers", "waarde": km_punt(t[0]) if n else "", "regels": regels[:6],
+            "blok": "kilometers", "schermen": sch}
 
 BLOKKEN = {"kilometers": blok_kilometers}
 
+# ---------------------------------------------------------------- tikken (recht vragen:stellen)
+
+STAPPEN = {"plus-1": 1, "min-1": -1, "plus-10": 10, "min-10": -10}
+
+def actie(ctx, a):
+    """Een tik op Bolle (nooit tijdens het rijden: dat weigert de broker al). Geeft de korte tekst (max. 40 tekens).
+      start-z / start-p   een zakelijke of privérit begint (hier en nu, de plek is het beginpunt)
+      klaar               de rit stopt: het laatste stukje telt mee, daarna nakijken
+      plus-1 ... min-10   de afstand aanpassen na Klaar
+      bewaar              de rit bewaren
+      wis-vraag, wis      Wis rit: eerst de vraag, dan ja of nee (de lopende rit, anders de laatste)"""
+    w, antw = a.get("actie") or "", a.get("antwoord") or "tik"
+    nu = int(time.time())
+    with _slot:
+        d = lees(ctx)
+        l = d.get("loopt")
+        if w in ("start-z", "start-p"):
+            if l: return "Er loopt al een rit"
+            d.pop("vraag", None)
+            d["loopt"] = l = {"t": nu, "s": w[-1], "b": None, "d": "", "g": 0}
+            meet(l, plek(ctx), nu)
+            bewaar(ctx, d)
+            return f"{rit(l['s'])[0].upper()}{rit(l['s'])[1:]} gestart"
+        if w == "klaar":
+            if not l: return "Er loopt geen rit"
+            if not l.get("k"):
+                meet(l, plek(ctx), nu, altijd=True)
+                l["k"], l["km"] = nu, min(MAX_RIT_KM, gemeten(l))
+                bewaar(ctx, d)
+            return f"Rit gestopt: {l['km']} km"
+        if w in STAPPEN:
+            if not (l and l.get("k")): return "Tik eerst op Klaar"
+            l["km"] = max(0, min(MAX_RIT_KM, int(l.get("km") or 0) + STAPPEN[w]))
+            bewaar(ctx, d)
+            return f"{l['km']} km"
+        if w == "bewaar":
+            if not (l and l.get("k")): return "Tik eerst op Klaar"
+            km = int(l.get("km") or 0)
+            if km <= 0: return "Eerst de afstand: tik op +1 km"
+            b = l.get("b")
+            voeg_toe(d, l["s"], b, b + km if b is not None else None, km, l.get("d") or "", l["t"])
+            del d["loopt"]
+            bewaar(ctx, d)
+            return f"Bewaard: {km} km {SOORT[l['s']]}"
+        if w == "wis-vraag":
+            if not l and not d["ritten"]: return "Er is geen rit om te wissen"
+            d["vraag"] = {"a": "wis", "t": nu}
+            bewaar(ctx, d)
+            return "Wissen?"
+        if w == "wis":
+            if not vraag_open(d): return "Tik nog eens op Wis rit"
+            del d["vraag"]
+            if antw != "ja":
+                bewaar(ctx, d)
+                return "Niets gewist"
+            if l:
+                del d["loopt"]
+                bewaar(ctx, d)
+                return "De rit is gewist"
+            if not d["ritten"]:
+                bewaar(ctx, d)
+                return "Er is geen rit om te wissen"
+            r = d["ritten"].pop()
+            tel(d, r[0][:7], r[1], r[4], -1)
+            bewaar(ctx, d)
+            return "De laatste rit is gewist"
+    return "Dat ken ik niet"
 # ---------------------------------------------------------------- server
 
 class H(BaseHTTPRequestHandler):
@@ -300,6 +487,11 @@ class H(BaseHTTPRequestHandler):
         if self.path.startswith("/blok/") and self.path[6:] in BLOKKEN:
             try: return self.stuur(BLOKKEN[self.path[6:]](rq.get("context") or {}))
             except Exception as e: return self.stuur({"titel": "Kilometers", "waarde": "", "regels": [f"Nu niet op te halen ({type(e).__name__})."]})
+        if self.path == "/actie":
+            try: tekst = actie(rq.get("context") or {}, {k: str(rq.get(k) or "") for k in ("blok", "actie", "antwoord")})
+            except BrokerFout: tekst = "Nu niet te bewaren, probeer het zo"
+            except Exception: tekst = "Dat lukt nu niet"
+            return self.stuur({"tekst": tekst})
         if self.path != "/mcp": return self.stuur({}, 404)
         rid, p = rq.get("id"), rq.get("params") or {}
         if rq.get("method") == "tools/list":

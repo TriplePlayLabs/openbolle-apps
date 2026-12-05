@@ -1,9 +1,11 @@
 # Kilometers
 
-Keep a mileage log by voice. Say “Noteer een zakelijke rit naar Utrecht, kilometerstand 45230”. At the end, say “De rit is klaar, eindstand 45318”. You can also enter the distance for a whole trip in one go. Ask for business and private totals for this month, last month or this year.
+Keep a mileage log by tapping. When you leave, open the app on Bolle and tap **Zakelijk** (business) or **Privé** (private). When you arrive, tap **Klaar**. The app estimates the distance from Bolle's rounded location while you drive. Adjust it with **+1 km**, **-1 km**, **+10 km** or **-10 km**, then tap **Bewaar**. **Wis rit** deletes the running trip, or else the latest trip, after you confirm.
 
-The screen shows this month’s business kilometres. The app asks for confirmation before deleting the latest trip. Trips count towards the month they started, using Dutch time.
+The screen shows this month's business kilometres and an overview with private kilometres and this year's totals. Trips count towards the month they started, using Dutch time. Taps work only while the car is parked. While driving, Bolle shows the distance so far on one line.
+
+The distance is an estimate: it adds up straight lines between locations rounded to about 1 km, and only while the car is driving. Without a connection in the car, nothing is measured; enter the distance with the buttons.
 
 ## For developers
 
-This Python server app uses the broker’s small storage area for each installation. Bolle needs a connection to the platform. The app itself calls no outside service. See the requested rights in [app.yaml](app.yaml). Run `python3 -m unittest discover -s test` from this folder.
+This Python server app uses the broker's small storage area for each installation. Bolle needs a connection to the platform. The app itself calls no outside service. During a running trip it stores only the last rounded location; it is removed when the trip is saved or deleted. See the requested rights in [app.yaml](app.yaml). Run `python3 -m unittest discover -s test` from this folder.

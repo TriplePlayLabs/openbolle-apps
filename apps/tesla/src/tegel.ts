@@ -128,8 +128,8 @@ export function melding(s: Stand, nu = Date.now()): BlokMelding | undefined {
 /** Het scherm: de accu groot met de ring en het bereik, en de knoppen; de assistent leest ook laden, slot, temperatuur. */
 export function tegel(s: Stand, nu = Date.now()): Blok {
   if (s.accu === undefined) {
-    const regels = s.slaapt ? ["De auto slaapt", "Nog geen stand bekend", "Vraag Bolle om hem te wekken"] : ["Nog geen stand bekend"];
-    const kaart = s.slaapt ? { titel: "De auto slaapt", tekst: "Nog geen stand bekend. Wekken kost een paar cent tegoed." }
+    const regels = s.slaapt ? ["De auto slaapt", "Nog geen stand bekend", "Tik op Wekken voor de stand"] : ["Nog geen stand bekend"];
+    const kaart = s.slaapt ? { titel: "De auto slaapt", tekst: "Nog geen stand. Tik op Wekken (kost een paar cent tegoed)." }
       : { titel: "Nog geen stand bekend", tekst: "Tik op Ververs om bij Tesla te kijken" };
     return { titel: "Tesla", waarde: "", regels, blok: "accu", kleur: KLEUR, schermen: [kaarten("Tesla", [kaart]), KNOPPEN] };
   }

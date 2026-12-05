@@ -42,7 +42,7 @@ test("nog geen stand: geen waarde, een kaart en de knoppen", () => {
   const b = tegel({ tijd: 0, naam: "je Tesla", slaapt: true }, NU);
   assert.equal(b.waarde, "");
   assert.equal(b.meter, undefined);
-  assert.deepEqual(b.regels, ["De auto slaapt", "Nog geen stand bekend", "Vraag Bolle om hem te wekken"]);
+  assert.deepEqual(b.regels, ["De auto slaapt", "Nog geen stand bekend", "Tik op Wekken voor de stand"]);
   assert.deepEqual(b.schermen.map((s) => s.soort), ["kaarten", "knoppen"]);
   assert.equal(b.schermen[0].kaarten[0].titel, "De auto slaapt");
 });
