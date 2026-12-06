@@ -29,7 +29,9 @@ class TeslaFout extends Error {
 class TegoedOp extends Error {}
 
 const geheugen = new Map<string, Stand>();   // installatie -> laatste stand (sneller dan de opslag)
-const verbruikt = new Map<string, number>();  // installatie -> aanvragen deze maand (om rustiger aan te doen)
+const verbruikt = new Map<string, number>();
+const bezig = new Map<string, Promise<Stand & { wordtWakker?: boolean }>>();   // lopende lezing per installatie
+const BUDGET_MS = Number(process.env.TESLA_BUDGET_MS ?? 5000);   // zo lang wacht een antwoord hooguit op Tesla  // installatie -> aanvragen deze maand (om rustiger aan te doen)
 
 // ---------------------------------------------------------------- teller en opslag
 
@@ -47,7 +49,8 @@ async function tel(ctx: Context): Promise<void> {
   verbruikt.set(ctx.installatie, t.n);
   if (t.n >= MAAND_MAX) throw new TegoedOp();
   t.n++;
-  await o.zet("teller", JSON.stringify(t));
+  try { await o.zet("teller", JSON.stringify(t)); } catch { /* lezing in de achtergrond: aanroep voorbij, telt in het geheugen */ }
+  verbruikt.set(ctx.installatie, t.n);
 }
 
 async function laatste(ctx: Context): Promise<Stand | null> {
@@ -94,14 +97,26 @@ async function haal(ctx: Context, opties: { vers?: boolean; wakker?: boolean } =
 
   const token = await broker(ctx).oauthToken();
   if (!token) throw new NietGekoppeld();
-  try {
-    return await kijk(ctx, token, vorige, opties.wakker === true);
-  } catch (e) {
-    if (e instanceof TeslaFout && e.status === 429 && e.wachtMs) {      // onthouden, zodat niemand Tesla nog lastigvalt
-      geheugen.set(ctx.installatie, { ...(vorige ?? { tijd: 0, naam: "je Tesla", slaapt: false }), wachtTot: Date.now() + e.wachtMs });
-    }
-    throw e;
+  // Eén lezing tegelijk per auto. Duurt Tesla langer dan BUDGET_MS (de eerste keer na het koppelen zoekt de app ook
+  // de auto op), dan antwoordt de app meteen met de vorige stand of "even geduld" en loopt de lezing door: de stand
+  // staat er dan bij de volgende vraag. Zo blijft elk antwoord binnen de tijdslimiet van de broker (8 s).
+  const sleutel = ctx.installatie + (opties.wakker ? ":wekken" : "");
+  let p = bezig.get(sleutel);
+  if (!p) {
+    p = kijk(ctx, token, vorige, opties.wakker === true).catch((e: unknown) => {
+      if (e instanceof TeslaFout && e.status === 429 && e.wachtMs) {    // onthouden, zodat niemand Tesla nog lastigvalt
+        geheugen.set(ctx.installatie, { ...(vorige ?? { tijd: 0, naam: "je Tesla", slaapt: false }), wachtTot: Date.now() + e.wachtMs });
+      }
+      throw e;
+    }).finally(() => bezig.delete(sleutel));
+    p.catch(() => { /* fout komt bij wie wacht; in de achtergrond niets */ });
+    bezig.set(sleutel, p);
   }
+  let klok: NodeJS.Timeout | undefined;
+  const opTijd = await Promise.race([p, new Promise<null>((ok) => { klok = setTimeout(() => ok(null), BUDGET_MS); })]);
+  clearTimeout(klok);
+  if (opTijd) return opTijd;
+  return { ...(vorige ?? { tijd: 0, naam: "je Tesla", slaapt: false }), bezig: true };
 }
 
 /** De lijst van auto's: alleen als we de VIN nog niet kennen (of hij niet meer klopt). */
@@ -217,6 +232,7 @@ async function status(ctx: Context, args: Argumenten): Promise<string | { tekst:
   try {
     const s = await haal(ctx, { vers: true, wakker: args.wakker_maken === true });
     const naam = s.naam === "je Tesla" ? "Je Tesla" : s.naam;
+    if (s.bezig && s.accu === undefined) return `Ik haal de stand van ${naam} op bij Tesla. Vraag het over een halve minuut nog eens.`;
     if (s.wordtWakker) {
       return `Ik maak ${naam} wakker. Dat duurt meestal een halve minuut; vraag het daarna nog eens.` +
         (s.tijd ? ` Laatst bekend (${wanneer(s.tijd)}): ${zin(s)}.` : "");
@@ -249,6 +265,7 @@ async function actie(ctx: Context, a: Actie): Promise<string> {
   try {
     if (a.actie === "ververs") {
       const s = await haal(ctx, { vers: true });
+      if (s.bezig && s.accu === undefined) return "Even geduld, Tesla wordt gelezen";
       if (s.slaapt) return s.accu !== undefined ? `Slaapt, laatst ${s.accu}%` : "De auto slaapt";
       return s.accu !== undefined ? `Accu ${s.accu}%` + (s.bereikKm !== undefined ? `, ${s.bereikKm} km` : "") : "Bijgewerkt";
     }

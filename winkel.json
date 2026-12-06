@@ -117,7 +117,7 @@
   {
    "id": "tesla",
    "naam": "Tesla",
-   "versie": "1.5.0",
+   "versie": "1.5.1",
    "soort": "server",
    "kort": "Accu, bereik en laden van je Tesla",
    "lang": "Zie hoe vol je Tesla is, hoe ver je nog komt, of hij laadt en of hij op slot staat. Open de app op Bolle (met de knoppen Ververs en Wekken) of zie de accu op je beginscherm. Bolle meldt het als je Tesla klaar is met laden, of niet op slot staat terwijl er niemand bij is. Je gebruikt je eigen app bij Tesla (gratis tegoed van Tesla, zie de uitleg); openBolle betaalt niets en ziet je wachtwoord nooit. Een slapende Tesla wordt alleen wakker gemaakt als je op Wekken tikt.",
