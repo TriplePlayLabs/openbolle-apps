@@ -7,7 +7,7 @@ Met de app **Tesla** zie je op Bolle hoe vol je Tesla is, hoe ver je nog komt, o
 Je gebruikt je **eigen app bij Tesla**. Tesla vraagt dat van iedereen die de gegevens van een auto wil lezen. Die app maak je één keer aan, gratis. openBolle maakt het koppelen mogelijk, maar betaalt niets en ziet je wachtwoord nooit.
 
 - **Kosten:** Tesla rekent per aanvraag, en je krijgt elke maand **$10 gratis tegoed** van Tesla. De app doet hooguit 3000 aanvragen per maand (ongeveer $6) en blijft dus binnen dat tegoed.
-- **Zuinig:** Bolle kijkt hooguit eens per 20 minuten bij Tesla. Een slapende Tesla wordt **nooit vanzelf gewekt**. Bolle vraagt het eerst, want wakker maken kost een paar cent.
+- **Zuinig:** Bolle kijkt alleen bij Tesla als je Bolle of de app gebruikt: tijdens het rijden of laden hooguit eens per 5 minuten, als de auto geparkeerd en wakker is eens per half uur (zodat hij kan inslapen), en als hij slaapt eens per 20 minuten tot eens per uur. Vraagt Tesla om te wachten, dan wacht Bolle. Een slapende Tesla wordt **nooit vanzelf gewekt**. Bolle vraagt het eerst, want wakker maken kost een paar cent.
 - **Privacy:** de app leest geen locatie. Je Client ID, je Secret en de toegang tot je auto worden versleuteld bewaard bij je Bolle. Verwijder je de app, dan wordt alles gewist.
 
 Je hebt nodig: een Tesla-account met je auto erin, je telefoon en ongeveer een kwartier.
@@ -48,7 +48,7 @@ Deel je Client Secret met niemand, ook niet in een chat of e-mail. Je vult hem a
 
 - **De app op Bolle:** de accu groot in het midden, bijvoorbeeld *78%*, met een rode ring langs de rand en het bereik eronder. Veeg naar het tweede scherm voor twee knoppen: **Ververs** kijkt nu bij Tesla, **Wekken** maakt een slapende auto wakker (dat kost een paar cent). De knoppen werken alleen als je stilstaat. Tik twee keer op je beginscherm en kies **Apps** (boven).
 - **Op het beginscherm:** om de beurt met de temperatuur onder de klok, bijvoorbeeld *Tesla 78%*.
-- **Meldingen:** Bolle meldt het als je Tesla **klaar is met laden**, of **niet op slot** staat terwijl er niemand in of bij de auto is. Omdat Bolle hooguit eens per 20 minuten bij Tesla kijkt, kan een melding wat later komen.
+- **Meldingen:** Bolle meldt het als je Tesla **klaar is met laden**, of **niet op slot** staat terwijl er niemand in of bij de auto is. Omdat Bolle niet steeds bij Tesla kijkt (zie *Zuinig*), kan een melding wat later komen.
 - **Accu bijna leeg:** de app geeft de accu en het bereik door aan Bolle (vanaf versie 1.3.0 van de app en BolleOS 1.0.21). Bij 20% accu, of als je nog hooguit 60 km komt, zet Bolle vanzelf de dichtstbijzijnde snellader in beeld. Eén tik op **Rij erheen** en hij navigeert erheen. Bij 10%, of nog hooguit 30 km, doet hij dat nog een keer. Laadt je Tesla, dan waarschuwt Bolle niet. Bolle gebruikt hiervoor dezelfde stand als het scherm: je Tesla wordt er niet voor gewekt.
 - **Vragen:** *"Hoe vol is mijn Tesla?"*, *"Laadt de auto nog?"*, *"Staat de Tesla op slot?"*
 - **Slaapt je auto?** Dan zie je de laatst bekende stand, met de tijd erbij. Tik op **Wekken** (tweede scherm, als je stilstaat) als je de stand van nu wilt.

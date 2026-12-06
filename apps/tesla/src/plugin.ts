@@ -5,27 +5,31 @@
  *   deze app krijgt per aanroep alleen een kortlevend token (broker(ctx).oauthToken()).
  * - Tesla rekent per aanvraag (de gebruiker heeft $10 gratis tegoed per maand bij Tesla). Daarom:
  *     * een slapende auto wordt nooit vanzelf gewekt, alleen als de gebruiker daarom vraagt;
- *     * de tegel kijkt hooguit eens per 20 minuten bij Tesla (cache per installatie);
+ *     * slim peilen (src/peilen.ts): rijden of laden hooguit eens per 5 min, wakker geparkeerd eens per 30 min (zodat
+ *       hij kan inslapen), slapend eens per 20 min en daarna steeds langer tot een uur; bijna door het budget = rustiger;
+ *     * de VIN wordt onthouden: daarna is één aanvraag genoeg (vehicle_data; 408 = hij slaapt), niet twee;
+ *     * Tesla zegt 429: dan wacht de app de Retry-After af, ook als de gebruiker op Ververs tikt;
  *     * een teller per maand stopt bij MAAND_MAX aanvragen, ruim binnen het gratis tegoed.
  * - Tesla geeft afstanden in mijlen; Bolle toont kilometers.
  */
 import { broker, BrokerFout, kaarten, maakPlugin, schermen, type Actie, type Argumenten, type Blok, type Context, type Voertuig, type VoertuigWil } from "./openbolle.js";
 import { KLEUR, KNOPPEN, klaarSinds, tegel, wanneer, zin, type Stand } from "./tegel.js";
 import { extraVelden } from "./energie.js";
+import { laadtNu, magKijken, wachtMs } from "./peilen.js";
 
 const API = process.env.TESLA_API ?? "https://fleet-api.prd.eu.vn.cloud.tesla.com";   // TESLA_API alleen om lokaal te testen
 const MIJL = 1.609344;
 const MAAND_MAX = 3000;             // 500 data-aanvragen = $1 bij Tesla: 3000 = $6, binnen het tegoed van $10
-const VERS_S = 20 * 60;              // zo vaak hooguit kijkt de tegel bij Tesla (ook als de auto slaapt)
 const TIJDSLIMIET_MS = 6500;         // runtime.tijdslimiet_ms is 8000: houd ruimte over
 
 class NietGekoppeld extends Error {}
 class TeslaFout extends Error {
-  constructor(readonly status: number) { super(`Tesla antwoordde ${status}`); }
+  constructor(readonly status: number, readonly wachtMs = 0) { super(`Tesla antwoordde ${status}`); }
 }
 class TegoedOp extends Error {}
 
 const geheugen = new Map<string, Stand>();   // installatie -> laatste stand (sneller dan de opslag)
+const verbruikt = new Map<string, number>();  // installatie -> aanvragen deze maand (om rustiger aan te doen)
 
 // ---------------------------------------------------------------- teller en opslag
 
@@ -40,6 +44,7 @@ async function tel(ctx: Context): Promise<void> {
     const x = JSON.parse((await o.lees("teller")) ?? "null") as typeof t | null;
     if (x && x.maand === t.maand) t = x;
   } catch { /* begin opnieuw */ }
+  verbruikt.set(ctx.installatie, t.n);
   if (t.n >= MAAND_MAX) throw new TegoedOp();
   t.n++;
   await o.zet("teller", JSON.stringify(t));
@@ -69,7 +74,7 @@ async function tesla(ctx: Context, token: string, pad: string, methode = "GET"):
     headers: { Authorization: "Bearer " + token, Accept: "application/json", "User-Agent": "openBolle-app-tesla/1.0" },
     signal: AbortSignal.timeout(TIJDSLIMIET_MS - 1000),
   });
-  if (!r.ok) throw new TeslaFout(r.status);
+  if (!r.ok) throw new TeslaFout(r.status, r.status === 429 ? wachtMs(r.headers.get("retry-after")) : 0);
   const j = (await r.json()) as { response?: unknown };
   return (j.response ?? {}) as Record<string, unknown>;
 }
@@ -80,42 +85,78 @@ const obj = (x: unknown): Record<string, unknown> => (x && typeof x === "object"
 /** De stand van de auto. Slaapt hij, dan de laatst bekende (met slaapt: true), behalve met wakker = true. */
 async function haal(ctx: Context, opties: { vers?: boolean; wakker?: boolean } = {}): Promise<Stand & { wordtWakker?: boolean }> {
   const vorige = await laatste(ctx);
-  if (!opties.vers && !opties.wakker && vorige && Date.now() - (vorige.gekeken ?? vorige.tijd) < VERS_S * 1000) return vorige;
+  const nu = Date.now();
+  if (vorige?.wachtTot && nu < vorige.wachtTot) {
+    if (opties.vers || opties.wakker) throw new TeslaFout(429);
+    return vorige;
+  }
+  if (!opties.wakker && !magKijken(vorige, nu, { vers: opties.vers, deel: (verbruikt.get(ctx.installatie) ?? 0) / MAAND_MAX })) return vorige!;
 
   const token = await broker(ctx).oauthToken();
   if (!token) throw new NietGekoppeld();
+  try {
+    return await kijk(ctx, token, vorige, opties.wakker === true);
+  } catch (e) {
+    if (e instanceof TeslaFout && e.status === 429 && e.wachtMs) {      // onthouden, zodat niemand Tesla nog lastigvalt
+      geheugen.set(ctx.installatie, { ...(vorige ?? { tijd: 0, naam: "je Tesla", slaapt: false }), wachtTot: Date.now() + e.wachtMs });
+    }
+    throw e;
+  }
+}
 
+/** De lijst van auto's: alleen als we de VIN nog niet kennen (of hij niet meer klopt). */
+async function zoekAuto(ctx: Context, token: string): Promise<{ vin: string; naam: string; online: boolean }> {
   const lijst = await tesla(ctx, token, "/api/1/vehicles");
   const auto = obj((Array.isArray(lijst) ? lijst : [])[0]);
   const vin = typeof auto.vin === "string" ? auto.vin : "";
   if (!vin) throw new TeslaFout(404);
-  const naam = (typeof auto.display_name === "string" && auto.display_name) || "je Tesla";
+  return { vin, naam: (typeof auto.display_name === "string" && auto.display_name) || "je Tesla", online: auto.state === "online" };
+}
 
-  if (auto.state !== "online") {
-    if (opties.wakker) {
-      await tesla(ctx, token, `/api/1/vehicles/${encodeURIComponent(vin)}/wake_up`, "POST");
-      return { ...(vorige ?? { tijd: 0 }), naam, slaapt: true, gekeken: Date.now(), wordtWakker: true };
-    }
-    const s: Stand = { ...(vorige ?? { tijd: 0 }), naam, slaapt: true, gekeken: Date.now() };
+const DATA = encodeURIComponent("charge_state;climate_state;drive_state;vehicle_state;vehicle_config");
+
+async function kijk(ctx: Context, token: string, vorige: Stand | null, wakker: boolean): Promise<Stand & { wordtWakker?: boolean }> {
+  let vin = vorige?.vin ?? "", naam = vorige?.naam ?? "je Tesla";
+  const slaapt = (): Stand & { wordtWakker?: boolean } => {
+    const s: Stand = { ...(vorige ?? { tijd: 0 }), naam, vin: vin || vorige?.vin, slaapt: true, gekeken: Date.now(),
+      slaapReeks: (vorige?.slaapt ? vorige.slaapReeks ?? 1 : 0) + 1, wachtTot: undefined, rijdt: false };
     geheugen.set(ctx.installatie, s);
     return s;
+  };
+  if (!vin) {
+    const a = await zoekAuto(ctx, token);
+    vin = a.vin; naam = a.naam;
+    if (!a.online && !wakker) return slaapt();
   }
-
   let d: Record<string, unknown>;
   try {
-    d = await tesla(ctx, token, `/api/1/vehicles/${encodeURIComponent(vin)}/vehicle_data?endpoints=${encodeURIComponent("charge_state;climate_state;vehicle_state;vehicle_config")}`);
+    // vehicle_data maakt een slapende auto niet wakker: hij antwoordt dan 408. Eén aanvraag in plaats van twee.
+    d = await tesla(ctx, token, `/api/1/vehicles/${encodeURIComponent(vin)}/vehicle_data?endpoints=${DATA}`);
   } catch (e) {
-    if (e instanceof TeslaFout && e.status === 408) {           // net in slaap gevallen
-      const s: Stand = { ...(vorige ?? { tijd: 0 }), naam, slaapt: true, gekeken: Date.now() };
-      geheugen.set(ctx.installatie, s);
-      return s;
+    if (e instanceof TeslaFout && e.status === 408) {
+      if (!wakker) return slaapt();
+      await tesla(ctx, token, `/api/1/vehicles/${encodeURIComponent(vin)}/wake_up`, "POST");   // alleen na Wekken
+      return { ...slaapt(), wordtWakker: true };
+    }
+    if (e instanceof TeslaFout && e.status === 404 && vorige?.vin) {      // andere auto in het account: opnieuw zoeken
+      const leeg: Stand = { tijd: 0, naam: "je Tesla", slaapt: false };
+      geheugen.set(ctx.installatie, leeg);
+      return kijk(ctx, token, leeg, wakker);
     }
     throw e;
   }
-  const c = obj(d.charge_state), k = obj(d.climate_state), v = obj(d.vehicle_state), cfg = obj(d.vehicle_config);
+  return await stand(ctx, d, vorige, vin, naam);
+}
+
+async function stand(ctx: Context, d: Record<string, unknown>, vorige: Stand | null, vin: string, naam: string): Promise<Stand> {
+  const c = obj(d.charge_state), k = obj(d.climate_state), r = obj(d.drive_state), v = obj(d.vehicle_state), cfg = obj(d.vehicle_config);
   const bereik = getal(c.battery_range), km = getal(v.odometer);
+  // Van drive_state lezen we alleen de versnelling: de plek staat er zonder het recht vehicle_location niet in,
+  // en deze app vraagt dat recht niet.
+  const versnelling = typeof r.shift_state === "string" ? r.shift_state : "";
   const s: Stand = {
-    tijd: Date.now(), gekeken: Date.now(), naam, slaapt: false,
+    tijd: Date.now(), gekeken: Date.now(), slaapt: false, slaapReeks: 0,
+    naam: (typeof d.display_name === "string" && d.display_name) || naam,
     accu: getal(c.battery_level),
     bereikKm: bereik !== undefined ? Math.round(bereik * MIJL) : undefined,
     laden: typeof c.charging_state === "string" ? c.charging_state : undefined,
@@ -129,6 +170,7 @@ async function haal(ctx: Context, opties: { vers?: boolean; wakker?: boolean } =
     klimaat: typeof k.is_climate_on === "boolean" ? k.is_climate_on : undefined,
     km: km !== undefined ? Math.round(km * MIJL) : undefined,
     carType: typeof cfg.car_type === "string" ? cfg.car_type.slice(0, 20) : vorige?.carType,
+    rijdt: ["D", "R", "N"].includes(versnelling),
     vin,
   };
   s.klaarSinds = klaarSinds(vorige, s);
@@ -146,7 +188,7 @@ function foutTekst(e: unknown): string {
     if (e.status === 403) return "Tesla geeft geen toegang. Heb je bij het inloggen toestemming gegeven voor de gegevens van je auto?";
     if (e.status === 404) return "Ik vind geen Tesla bij dit account.";
     if (e.status === 412) return "Tesla vraagt eerst om de app bij hen in orde te maken (domein of betaalgegevens). Zie de uitleg van de app Tesla.";
-    if (e.status === 429) return "Even te veel vragen aan Tesla. Probeer het over een paar minuten.";
+    if (e.status === 429) return "Tesla vraagt om even te wachten. Probeer het over een paar minuten.";
     return `Tesla is nu niet bereikbaar (${e.status}).`;
   }
   if (e instanceof BrokerFout) return "Even geen verbinding met openBolle.";
@@ -223,8 +265,8 @@ async function actie(ctx: Context, a: Actie): Promise<string> {
 /**
  * Accu en bereik voor Bolle en de openBolle-app (recht voertuig:energie): laadpalen voorstellen als de accu bijna
  * leeg is, en de route met laadstops. Alleen wat Tesla geeft; het platform leert verbruik en laadsnelheid.
- * Bolle vraagt dit hooguit eens per minuut; dit antwoord komt uit dezelfde stand als de tegel (hooguit eens per
- * 20 minuten bij Tesla, een slapende auto wordt nooit gewekt). Lukt het niet: {} (Bolle waarschuwt dan niet).
+ * Bolle vraagt dit hooguit eens per minuut; dit antwoord komt uit dezelfde stand als de tegel (slim peilen,
+ * src/peilen.ts; een slapende auto wordt nooit gewekt). Lukt het niet: {} (Bolle waarschuwt dan niet).
  */
 async function voertuig(ctx: Context, wil: VoertuigWil[]): Promise<Voertuig> {
   if (!wil.includes("energie")) return {};
@@ -236,7 +278,7 @@ async function voertuig(ctx: Context, wil: VoertuigWil[]): Promise<Voertuig> {
     return {
       accu_pct: s.accu,
       ...(s.bereikKm !== undefined ? { bereik_km: s.bereikKm } : {}),
-      laadt: s.laden === "Charging" || s.laden === "Starting",
+      laadt: laadtNu(s.laden),
       energie_leeftijd_s: oud,
       ...extraVelden(s),        // kilometerstand, laadvermogen, laadgrens, buiten, VIN en model; leren doet het platform
     };

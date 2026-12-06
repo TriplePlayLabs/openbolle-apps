@@ -249,6 +249,8 @@ export interface Voertuig {
   laadvermogen_kw?: number;
   /** voertuig:energie. Tot hoeveel procent de auto laadt (0..100). */
   laadlimiet_pct?: number;
+  /** voertuig:energie. Minuten tot de auto vol is (tot de laadlimiet), 0..6000; alleen terwijl hij laadt. */
+  vol_over_min?: number;
   /** voertuig:energie. Hoogste DC-laadvermogen van de auto in kW (10..1000). */
   max_dc_kw?: number;
   /** voertuig:energie. Buitentemperatuur in graden (-50..60). */

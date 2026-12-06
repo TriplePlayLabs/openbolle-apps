@@ -3,7 +3,7 @@
  * documentatie en docs/EV-ROUTE.md van openBolle). Alleen rekenen, geen netwerk: zo is dit te testen.
  *
  * Deze app geeft alleen door wat Tesla zelf geeft (vehicle_data, al in de ene aanvraag die de app toch doet):
- *   charge_state: battery_level (%), battery_range (mijl), charger_power (kW), charge_limit_soc (%), charging_state;
+ *   charge_state: battery_level (%), battery_range (mijl), charger_power (kW), charge_limit_soc (%), charging_state, minutes_to_full_charge;
  *   climate_state: outside_temp (°C); vehicle_state: odometer (mijl); vehicle_config: car_type; en de VIN.
  * Leren (verbruik per km, laadsnelheid per vermogen, de echte accugrootte) doet het platform, voor elk merk
  * hetzelfde; daarvoor zijn km_stand, laadvermogen_kw, voertuig_id en model genoeg. Een tabel met accu's per
@@ -12,10 +12,11 @@
 import type { Voertuig } from "./openbolle.js";
 
 const MIJL = 1.609344;
+const laadt = (l?: string) => l === "Charging" || l === "Starting";
 
 export interface Accu {
   accu?: number; bereikKm?: number; km?: number; laden?: string; vermogenKw?: number; limiet?: number; buiten?: number;
-  carType?: string; vin?: string;
+  carType?: string; vin?: string; volOverMin?: number;
 }
 
 const MODEL: Record<string, string> = {
@@ -36,6 +37,7 @@ export function extraVelden(s: Accu): Voertuig {
   if (s.km !== undefined && s.km >= 0) uit.km_stand = s.km;
   if (s.vermogenKw !== undefined && s.vermogenKw >= 0) uit.laadvermogen_kw = s.vermogenKw;
   if (s.limiet !== undefined) uit.laadlimiet_pct = s.limiet;
+  if (laadt(s.laden) && s.volOverMin !== undefined && s.volOverMin >= 0) uit.vol_over_min = Math.round(s.volOverMin);
   if (s.buiten !== undefined && s.buiten >= -50 && s.buiten <= 60) uit.buiten_c = s.buiten;
   if (s.vin) uit.voertuig_id = s.vin.slice(0, 64);           // het platform bewaart alleen een hash
   const m = modelNaam(s.carType);
