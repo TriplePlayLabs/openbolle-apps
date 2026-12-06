@@ -15,7 +15,7 @@ export function leesNamen() {
   return JSON.parse(readFileSync(join(PAKKET, "schema", "bolleos.json"), "utf8"));
 }
 
-/** Kleuren van een alarm: alleen betekenissen van Bolle, nooit die van flitsers of een eigen kleur (broker.py: ALARM_KLEUREN). */
+/** Kleuren van een alarm: alleen betekenissen van Bolle, nooit die van verkeerswaarschuwingen of een eigen kleur (broker.py: ALARM_KLEUREN). */
 export const ALARM_KLEUREN = ["info", "ok", "gevaar", "ernstig", "agenda", "telefoon"];
 /** Een alarm mag ook een Nederlandse pictogramnaam als icoon hebben; de broker zet hem om (broker.py: NL_ICOON). */
 export const NL_ICOON = { laadpaal: "bolt", bliksem: "bolt", stekker: "bolt", batterij: "bolt", huis: "home", deur: "home",
@@ -47,7 +47,7 @@ export function meldingProblemen(x, rechten, namen = leesNamen(), { bericht = tr
   }
   if (typeof titel === "string" && bytes(titel.trim()) > 27) p.push("titel is te lang (hooguit 27 bytes, ongeveer 24 tekens)");
   if (!namen.iconen.includes(NL_ICOON[icoon] ?? icoon)) p.push(`onbekend icoon: ${icoon}`);
-  if (kleur != null && !ALARM_KLEUREN.includes(kleur)) p.push(`kleur ${kleur} mag niet in een alarm (alleen ${ALARM_KLEUREN.join(" ")}; geen eigen kleur, zodat een app nooit op een flitser lijkt)`);
+  if (kleur != null && !ALARM_KLEUREN.includes(kleur)) p.push(`kleur ${kleur} mag niet in een alarm (alleen ${ALARM_KLEUREN.join(" ")}; geen eigen kleur, zodat een app nooit op een verkeerswaarschuwing lijkt)`);
   if (geluid != null && !namen.geluiden.includes(geluid)) p.push(`onbekend geluid: ${geluid}`);
   return p;
 }

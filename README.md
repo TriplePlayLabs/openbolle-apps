@@ -58,7 +58,7 @@ Follow [Contributing](CONTRIBUTING.md) to submit a server app. Publish an access
 
 ## What is open, and where to read more
 
-- **Open data.** openBolle runs on free sources that allow commercial use. The app and Bolle talk to the openBolle server only; the [sources page](https://openbolle.nl/docs/hoe-het-werkt/bronnen) lists every source.
+- **Open data.** openBolle runs on open sources that allow commercial use. The app and Bolle talk to the openBolle server, apart from a few exceptions such as the map tiles in the app; the [sources page](https://openbolle.nl/docs/hoe-het-werkt/bronnen) lists every source.
 - **An open device.** Bolle is never locked down: anyone can flash their own software. Over-the-air updates of BolleOS are signed.
 - **Open apps.** The app protocol, the [manifest schema](schema/app.schema.json), the SDK and these examples are open. Anyone can run a store.
 

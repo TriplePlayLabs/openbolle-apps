@@ -19,9 +19,9 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 #   waarde   een groot getal met hooguit twee ringen, zoals de snelheid (waarde ≤ 8 tekens als getal, anders 10;
 #            eenheid ≤ 10; regel ≤ 24; meter en meter2 0..100; één knop)
 #   kaarten  één kaart per scherm, zoals nieuws (≤ 8 kaarten; titel ≤ 60, tekst ≤ 70, bron ≤ 24; per kaart één knop)
-#   vraag    ja of nee, zoals "Nog er?" (tekst en uitleg ≤ 60, ja en nee ≤ 10)
+#   vraag    ja of nee, zoals "Garagedeur dicht?" (tekst en uitleg ≤ 60, ja en nee ≤ 10)
 #   lijst    rijen zoals het menu, met een waarde of een schakelaar (≤ 6 rijen; tekst ≤ 24, met schakelaar ≤ 10)
-#   knoppen  2 tot 4 vlakken rond het midden, zoals Ottie verzorgen (tekst ≤ 10)
+#   knoppen  2 tot 4 vlakken rond het midden, zoals het beestje Bolle verzorgen (tekst ≤ 10)
 # Een actie is a-z, 0-9 en -, hooguit 32 tekens. Pictogrammen: de namen uit app.schema.json (bliksem, slot, lamp, ...).
 # kleur ("#RRGGBB") is je eigen kleur: ring, ja-helft, knoppen, schakelaars, puntjes en de bevestiging.
 # regels (≤ 6) leest de assistent voor; ze staan niet op het scherm.
@@ -54,7 +54,7 @@ def schermen(titel, s, **rest):
     return {"titel": titel, "schermen": s, **rest}
 
 def alarm(titel, icoon, kleur=None, geluid=None, id=None):
-    """Een alarm, zoals een flitser. kleur: info ok gevaar ernstig agenda telefoon (geen eigen kleur)."""
+    """Een alarm, zoals "Klaar met laden". kleur: info ok gevaar ernstig agenda telefoon (geen eigen kleur)."""
     return {"vorm": "alarm", "titel": titel, "icoon": icoon, **{k: x for k, x in (("kleur", kleur), ("geluid", geluid), ("id", id)) if x}}
 
 def bericht(titel, tekst=None, kleur=None, id=None):

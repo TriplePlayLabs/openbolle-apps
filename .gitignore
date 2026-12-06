@@ -1,3 +1,41 @@
+# Geheimen: horen nooit in deze openbare repo
+.env
+.env.*
+!.env.example
+*.pem
+# de publieke sleutel van een winkel is bewust openbaar (cli/accessoire.mjs leest publiek.pem)
+!publiek.pem
+!**/publiek.pem
+*.key
+*.p8
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.mobileprovision
+geheimen/
+keys.txt
+secrets/
+
+# Afhankelijkheden en bouwuitvoer
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+.npm/
+
+# Python
 __pycache__/
 *.pyc
-node_modules/
+.pytest_cache/
+.venv/
+venv/
+
+# Systeem en editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~

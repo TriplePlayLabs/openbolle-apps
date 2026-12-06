@@ -368,7 +368,7 @@ function tekenPagina(scherm, p, doe, pagina, totaal) {
   if (totaal > 1) scherm.append(el("div", { class: "puntjes" }, ...Array.from({ length: totaal }, (_, i) => el("i", { class: i === pagina ? "nu" : "" }))));
 }
 
-/* het alarm (zoals een flitser) en het bericht (zoals WhatsApp) */
+/* het alarm (zoals "Klaar met laden") en het bericht (zoals WhatsApp) */
 function alarmScherm(m) {
   const kleur = KLEUREN[m.kleur ?? "info"] ?? "#5AC8FA";
   return el("div", { class: "schermvak klein" }, el("div", { class: "scherm" },
@@ -391,7 +391,7 @@ function meldingVoorbeeld(j, ververs, kop = "Melding uit zichzelf") {
   const vergeet = el("button", { class: "licht", onclick: async () => { await post("/api/melding/vergeet", {}); ververs?.(); } }, "Vergeet gestuurde melding");
   const bericht = m.vorm === "bericht";
   return el("div", {},
-    el("h4", {}, `${kop}: ${bericht ? "bericht (zoals WhatsApp, daarna in Berichten)" : "alarm (zoals een flitser)"}`),
+    el("h4", {}, `${kop}: ${bericht ? "bericht (zoals WhatsApp, daarna in Berichten)" : "alarm (zoals \"Klaar met laden\")"}`),
     bericht ? berichtScherm(m, j.blok?.kleur) : alarmScherm(m),
     el("p", { class: "melding-stand " + stand[0] }, stand[1]),
     j.hoofdblok && ververs ? el("div", { class: "knoppen" }, vergeet) : null);
@@ -430,7 +430,7 @@ function blokKaart(b) {
     if (!laatste) return;
     const kleur = laatste.blok.kleur ?? BOLLE;
     vak.style.setProperty("--app", kleur); vak.style.setProperty("--op-app", opKleur(kleur));
-    if (bevestiging) {                                     /* zoals "Gemeld": over het hele scherm, in de kleur van de app */
+    if (bevestiging) {                                     /* zoals "Opgeslagen": over het hele scherm, in de kleur van de app */
       scherm.append(el("div", { class: "vol" }, el("div", { style: "font-size:80px;line-height:1" }, "✓"), el("div", { class: "t" }, bevestiging), el("div", { class: "n" }, manifest.naam)));
       return;
     }

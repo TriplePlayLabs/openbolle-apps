@@ -49,7 +49,7 @@ export interface Context {
 /** Argumenten die het taalmodel meegeeft, volgens `parameters` in app.yaml. Controleer ze zelf. */
 export type Argumenten = Record<string, unknown>;
 
-/** Een kleur van Bolle voor een alarm: een betekenis, nooit een eigen kleur (zo lijkt een app nooit op een flitser). */
+/** Een kleur van Bolle voor een alarm: een betekenis, nooit een eigen kleur (zo lijkt een app nooit op een verkeerswaarschuwing van Bolle zelf). */
 export type AlarmKleur = "info" | "ok" | "gevaar" | "ernstig" | "agenda" | "telefoon";
 
 /** Een eigen kleur: `#RRGGBB`. Alleen voor de ring, knoppen, schakelaars, puntjes, de bevestiging en een bericht. */
@@ -57,7 +57,7 @@ export type Hex = `#${string}`;
 
 /**
  * Een alarm op het scherm van Bolle, met geluid (vorm "alarm", de standaard): een gekleurde band bovenin, zoals een
- * flitser. Alleen met het recht `meldingen:sturen`. De namen staan in de naslag van BolleOS (schema/bolleos.json).
+ * waarschuwing onderweg. Alleen met het recht `meldingen:sturen`. De namen staan in de naslag van BolleOS (schema/bolleos.json).
  */
 export interface Melding {
   vorm?: "alarm";
@@ -106,7 +106,7 @@ export type Soort = "waarde" | "kaarten" | "vraag" | "lijst" | "knoppen";
 /** Een actie: wat Bolle terugstuurt naar POST /actie. Kleine letters, cijfers en -, hooguit 32 tekens. */
 export type ActieNaam = string;
 
-/** Een knop, zoals "Geef eten" bij Ottie. Tik = POST /actie met antwoord "tik" (recht vragen:stellen). */
+/** Een knop, zoals "Geef eten" bij het beestje Bolle. Tik = POST /actie met antwoord "tik" (recht vragen:stellen). */
 export interface Knop {
   /** Hooguit 14 tekens (op een knoppen-scherm hooguit 10). */
   tekst: string;
@@ -126,7 +126,7 @@ export interface Kaart {
   knop?: Knop;
 }
 
-/** Een vraag, zoals "Nog er?": links ja (in je kleur), rechts nee. Het antwoord gaat naar POST /actie. */
+/** Een vraag, zoals "Garagedeur dicht?": links ja (in je kleur), rechts nee. Het antwoord gaat naar POST /actie. */
 export interface Vraag {
   /** Hooguit 60 tekens. */
   tekst: string;
@@ -246,7 +246,7 @@ export function kaarten(titel: string, k: Kaart[], rest: Rest = {}): Blok {
   return { soort: "kaarten", titel, kaarten: k, ...rest };
 }
 
-/** Een vraag met ja en nee, zoals "Nog er?". Het antwoord komt binnen bij actie. */
+/** Een vraag met ja en nee, zoals "Garagedeur dicht?". Het antwoord komt binnen bij actie. */
 export function vraag(titel: string, v: Vraag, rest: Rest = {}): Blok {
   return { soort: "vraag", titel, vraag: v, ...rest };
 }
@@ -256,7 +256,7 @@ export function lijst(titel: string, rijen: Rij[], rest: Rest = {}): Blok {
   return { soort: "lijst", titel, rijen, ...rest };
 }
 
-/** 2 tot 4 knoppen rond het midden, zoals Ottie verzorgen. */
+/** 2 tot 4 knoppen rond het midden, zoals het beestje Bolle verzorgen. */
 export function knoppen(titel: string, k: Knop[], rest: Rest = {}): Blok {
   return { soort: "knoppen", titel, knoppen: k, ...rest };
 }
@@ -266,7 +266,7 @@ export function schermen(titel: string, s: Scherm[], rest: Omit<Rest, keyof Sche
   return { titel, schermen: s, ...rest };
 }
 
-/** Een alarm, zoals een flitser: alarm("Klaar met laden", "bliksem", { kleur: "ok", geluid: "SFX_MSG", id: "laden-1" }). */
+/** Een alarm, zoals "Klaar met laden": alarm("Klaar met laden", "bliksem", { kleur: "ok", geluid: "SFX_MSG", id: "laden-1" }). */
 export function alarm(titel: string, icoon: string, o: { kleur?: AlarmKleur; geluid?: string; id?: string } = {}): BlokMelding {
   return { vorm: "alarm", titel, icoon, ...o };
 }
