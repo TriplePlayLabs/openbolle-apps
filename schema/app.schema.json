@@ -459,6 +459,41 @@
                 "link_pad": {
                   "type": "string",
                   "pattern": "^[A-Za-z0-9_.]{1,60}(?![\\s\\S])"
+                },
+                "terug": {
+                  "description": "De dienst stuurt de telefoon na het keuzescherm naar /v1/oauth/<aanbieder>/gedeeld?state=... (eenmalig, zelfde browser). Registreer die link bij de dienst.",
+                  "type": "boolean",
+                  "default": false
+                }
+              }
+            },
+            "gestopt": {
+              "description": "De dienst meldt op POST /v1/oauth/<aanbieder>/gestopt dat de eigenaar het delen stopte. De broker gelooft de melding niet: hij vraagt met het token van elke koppeling bij controle_url na wat er nog gedeeld wordt, en wist pas dan tokens en gegevens.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "controle_url"
+              ],
+              "properties": {
+                "controle_url": {
+                  "type": "string",
+                  "format": "uri",
+                  "pattern": "^https://[^\\s\\x00-\\x1f\\x7f]+(?![\\s\\S])"
+                },
+                "lijst_pad": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.]{1,60}(?![\\s\\S])",
+                  "description": "Waar de lijst met gedeelde auto's staat (standaard data.vehicles)."
+                },
+                "id_veld": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.]{1,60}(?![\\s\\S])",
+                  "description": "Het id van een auto in die lijst (standaard vin)."
+                },
+                "melding_id_pad": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.]{1,60}(?![\\s\\S])",
+                  "description": "Waar in de melding staat om welke auto het gaat (alleen een aanwijzing)."
                 }
               }
             }
