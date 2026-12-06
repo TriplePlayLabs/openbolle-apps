@@ -11,7 +11,7 @@
  */
 import { broker, BrokerFout, kaarten, maakPlugin, schermen, type Actie, type Argumenten, type Blok, type Context, type Voertuig, type VoertuigWil } from "./openbolle.js";
 import { KLEUR, KNOPPEN, klaarSinds, tegel, wanneer, zin, type Stand } from "./tegel.js";
-import { extraVelden, leer, typeGegevens, type Leer } from "./energie.js";
+import { extraVelden } from "./energie.js";
 
 const API = process.env.TESLA_API ?? "https://fleet-api.prd.eu.vn.cloud.tesla.com";   // TESLA_API alleen om lokaal te testen
 const MIJL = 1.609344;
@@ -129,33 +129,11 @@ async function haal(ctx: Context, opties: { vers?: boolean; wakker?: boolean } =
     klimaat: typeof k.is_climate_on === "boolean" ? k.is_climate_on : undefined,
     km: km !== undefined ? Math.round(km * MIJL) : undefined,
     carType: typeof cfg.car_type === "string" ? cfg.car_type.slice(0, 20) : vorige?.carType,
+    vin,
   };
   s.klaarSinds = klaarSinds(vorige, s);
   await bewaar(ctx, s);
-  await leerBij(ctx, s);
   return s;
-}
-
-// ---------------------------------------------------------------- verbruik leren (energie.ts)
-
-const leerGeheugen = new Map<string, Leer>();
-
-async function leerStand(ctx: Context): Promise<Leer | undefined> {
-  const g = leerGeheugen.get(ctx.installatie);
-  if (g) return g;
-  try {
-    const l = JSON.parse((await broker(ctx).opslag.lees("leer")) ?? "null") as Leer | null;
-    if (l) leerGeheugen.set(ctx.installatie, l);
-    return l ?? undefined;
-  } catch { return undefined; }
-}
-
-/** Na elke echte stand: accu-daling tegen gereden km, zonder laden ertussen. Geen extra aanvraag bij Tesla. */
-async function leerBij(ctx: Context, s: Stand): Promise<void> {
-  const oud = await leerStand(ctx);
-  const nieuw = leer(oud, s, typeGegevens(s)?.[0]);
-  leerGeheugen.set(ctx.installatie, nieuw);
-  try { await broker(ctx).opslag.zet("leer", JSON.stringify(nieuw)); } catch { /* alleen in het geheugen dan */ }
 }
 
 // ---------------------------------------------------------------- tekst
@@ -244,7 +222,7 @@ async function actie(ctx: Context, a: Actie): Promise<string> {
 
 /**
  * Accu en bereik voor Bolle en de openBolle-app (recht voertuig:energie): laadpalen voorstellen als de accu bijna
- * leeg is, en de route met laadstops (accu in kWh, opgegeven bereik, geleerd verbruik, buitentemperatuur).
+ * leeg is, en de route met laadstops. Alleen wat Tesla geeft; het platform leert verbruik en laadsnelheid.
  * Bolle vraagt dit hooguit eens per minuut; dit antwoord komt uit dezelfde stand als de tegel (hooguit eens per
  * 20 minuten bij Tesla, een slapende auto wordt nooit gewekt). Lukt het niet: {} (Bolle waarschuwt dan niet).
  */
@@ -260,7 +238,7 @@ async function voertuig(ctx: Context, wil: VoertuigWil[]): Promise<Voertuig> {
       ...(s.bereikKm !== undefined ? { bereik_km: s.bereikKm } : {}),
       laadt: s.laden === "Charging" || s.laden === "Starting",
       energie_leeftijd_s: oud,
-      ...extraVelden(s, await leerStand(ctx)),      // accu in kWh, opgegeven bereik, laadvermogen, buiten, geleerd verbruik
+      ...extraVelden(s),        // kilometerstand, laadvermogen, laadgrens, buiten, VIN en model; leren doet het platform
     };
   } catch {
     return {};

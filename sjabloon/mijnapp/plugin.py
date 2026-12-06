@@ -92,8 +92,9 @@ def actie(ctx, a):
 def voertuig(ctx, wil):
     """Gegevens van de auto (POST /voertuig), alleen met het recht voertuig:snelheid of voertuig:energie. wil is
     ["snelheid"], ["energie"] of beide. Geef alleen wat je nu echt weet, of {}; antwoord binnen 2 seconden. Velden:
-    snelheid_kmh + leeftijd_ms, of accu_pct / tank_pct / bereik_km / laadt + energie_leeftijd_s (elektrisch eventueel
-    ook accu_kwh, verbruik_wh_km, wltp_wh_km, wltp_km, laadvermogen_kw, laadlimiet_pct, max_dc_kw, buiten_c). Maak de auto niet
+    snelheid_kmh + leeftijd_ms, of accu_pct / tank_pct / bereik_km / laadt + energie_leeftijd_s (dat is genoeg voor de
+    route met laadstops; beter met km_stand, laadvermogen_kw, voertuig_id en model, dan leert het platform deze auto;
+    verder mag accu_kwh, verbruik_wh_km, wltp_wh_km, wltp_km, laadlimiet_pct, max_dc_kw, buiten_c). Maak de auto niet
     wakker: de laatst bekende stand met de echte leeftijd is goed. Zonder het recht wordt dit nooit aangeroepen."""
     return {}
 
