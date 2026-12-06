@@ -97,8 +97,8 @@ privacy:
   doel: De stand van je eigen Tesla tonen en op je vragen antwoorden (accu, bereik, laden, slot, temperatuur).
   gegevens:
     - Toegang tot je Tesla (token), versleuteld bij de broker van openBolle; je eigen Client ID en Secret, ook versleuteld
-    - De laatst bekende stand van je auto (accu, bereik, laden, slot, of er iemand in de auto is, temperatuur, kilometerstand, type) en een teller van de aanvragen deze maand
-    - Het verbruik van je auto, geleerd uit de daling van de accu tegen de gereden kilometers (voor de route met laadstops)
+    - De laatst bekende stand van je auto (accu, bereik, laden, slot, of er iemand in de auto is, temperatuur, kilometerstand, type, VIN) en een teller van de aanvragen deze maand
+    - Voor de route met laadstops geeft de app accu, bereik, laden, laadvermogen, kilometerstand, type en VIN door aan openBolle; het platform leert daaruit het verbruik en de laadsnelheid van deze auto en bewaart van de VIN alleen een hash
     - Niet je locatie
   bewaartermijn: Tot je de app verwijdert; dan wordt alles gewist.
   derden:

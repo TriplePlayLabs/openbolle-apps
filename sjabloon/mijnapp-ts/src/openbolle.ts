@@ -228,8 +228,15 @@ export interface Voertuig {
   laadt?: boolean;
   /** voertuig:energie. Hoe oud de accu-, tank- en bereikwaarden zijn, in seconden (0..86400). Verplicht naast die waarden. */
   energie_leeftijd_s?: number;
-  // Wat de auto verder weet, voor de route met laadstops en de meldingen. Alles optioneel; alleen samen met accu_pct
-  // of tank_pct (en dus energie_leeftijd_s). Geef alleen wat je echt weet.
+  // Minimum voor de route met laadstops (elk merk): accu_pct, bereik_km, laadt, energie_leeftijd_s. Wat hieronder staat
+  // maakt het beter. Alles optioneel; alleen samen met accu_pct of tank_pct. Geef alleen wat je echt weet. Leren
+  // (verbruik, laadsnelheid, accugrootte) doet het platform per auto, niet je app.
+  /** voertuig:energie. Kilometerstand (0..3000000): hiermee leert het platform het echte verbruik. Sterk aanbevolen. */
+  km_stand?: number;
+  /** voertuig:energie. Id van de auto binnen je app, of het kenteken (tot 64 tekens). Het platform bewaart een hash. */
+  voertuig_id?: string;
+  /** voertuig:energie. Merk en model ("Kia EV6 77 kWh", tot 40 tekens): een nieuwe auto begint met het modelgemiddelde. */
+  model?: string;
   /** voertuig:energie. Bruikbare accu in kWh (5..250). */
   accu_kwh?: number;
   /** voertuig:energie. Echt verbruik van deze auto in Wh/km (50..600), gemeten door de auto of geleerd uit ritten. */

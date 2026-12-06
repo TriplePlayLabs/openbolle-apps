@@ -38,7 +38,8 @@ export interface Stand {
   klimaat?: boolean;
   km?: number;
   klaarSinds?: number;               // ms: wanneer we zagen dat het laden klaar was (na Charging)
-  carType?: string;                  // vehicle_config.car_type ("model3", "modely"): accu en laadvermogen per type
+  carType?: string;                  // vehicle_config.car_type ("model3", "modely"): het model voor het platform
+  vin?: string;                      // voor voertuig_id (het platform bewaart alleen een hash)
 }
 
 const MIN = 60_000;
