@@ -55,10 +55,14 @@ TEMPO = Tempo()
 def wiki(**q):
     """Eén verzoek naar de API van Wikipedia, binnen het gezamenlijke tempo."""
     url = f"{WIKI}/w/api.php?" + urllib.parse.urlencode({"format": "json", "formatversion": 2, "maxlag": 5, **q})
-    with TEMPO, urllib.request.urlopen(urllib.request.Request(url, headers=KOP), timeout=2.5) as r:
-        d = json.loads(r.read(400_000))
-    if "error" in d: raise IOError((d["error"] or {}).get("code") or "fout")   # bv. maxlag: Wikipedia heeft het druk
-    return d
+    for poging in (1, 2):
+        with TEMPO, urllib.request.urlopen(urllib.request.Request(url, headers=KOP), timeout=2.5) as r:
+            d = json.loads(r.read(400_000))
+        fout = (d.get("error") or {}).get("code") if "error" in d else None
+        # de zoekmachine van Wikipedia zegt vaak even "te druk" (geosearch): één keer opnieuw, binnen het tempo
+        if fout == "cirrussearch-too-busy-error" and poging == 1: continue
+        if fout: raise IOError(fout)                   # bv. maxlag: Wikipedia heeft het druk
+        return d
 
 class Gedeeld:
     """Cache voor alle gebruikers samen, met een vaste houdbaarheid en hooguit max_n stuks (de oudste valt eraf).
@@ -156,10 +160,10 @@ def uitleg(pageids):
 def blok(ctx, bid):
     """Per plek één kaart: de naam, de afstand en de omschrijving (dat ziet Bolle), het begin van het artikel (alleen
     de telefoon, meteen zichtbaar), "Bron: Wikipedia" met de link naar het artikel, en Navigeer hierheen. Rijdend maakt
-    het platform er één regel van (rijden: eenregel in app.yaml): de naam en de afstand van de eerste plek."""
+    het platform er één waarde van (rijden: eenregel in app.yaml): de naam en de afstand van de eerste plek."""
     def een(titel, tekst):
-        return {"soort": "kaarten", "titel": "In de buurt", "waarde": "", "kaarten": [{"titel": titel, "tekst": tekst}],
-                "regel": titel[:24], "regels": [titel]}
+        return {"soort": "kaarten", "titel": "In de buurt", "waarde": titel[:24], "kaarten": [{"titel": titel, "tekst": tekst}],
+                "regel": tekst[:24], "regels": [titel]}
     try: ps = buurt(ctx)
     except LookupError: return een("Plek onbekend", "Nog geen GPS")
     if not ps: return een("Niets bekends binnen 5 km", BRON)
@@ -172,18 +176,18 @@ def blok(ctx, bid):
              "naar": {"lat": p["lat"], "lon": p["lon"], "naam": p["title"][:40]}}
         if teksten.get(p["pageid"]): k["uitleg"] = teksten[p["pageid"]]
         kaarten.append(k)
-    return {"soort": "kaarten", "titel": "In de buurt", "waarde": "", "regel": regel_van(ps[0]), "kaarten": kaarten,
+    # waarde en regel: wat Bolle en de app rijdend tonen (rijden: eenregel), de naam groot en de afstand eronder;
+    # zonder waarde laat Bolle rijdend niets zien. In de lijst met apps staat de waarde als tegel.
+    return {"soort": "kaarten", "titel": "In de buurt", "waarde": naam_kort(ps[0]), "regel": km(ps[0]["afstand"]), "kaarten": kaarten,
             "regels": [f"{p['title']} · {km(p['afstand'])}" for p in ps] + [f"Bron: Wikipedia ({LICENTIE}), {WIKI}"]}
 
-def regel_van(p):
-    """Rijdend één regel van hooguit 24 tekens: de naam (zonder "(stad)" en dergelijke) en de afstand."""
-    afst, naam = km(p["afstand"]), re.sub(r"\s*\(.*?\)$", "", p["title"])
-    if afst == "dichtbij": afst = "hier"                # korter, zodat de naam vaker heel blijft
-    ruimte = 24 - len(afst) - 3
-    if len(naam) > ruimte:
-        naam = naam[:ruimte].rsplit(" ", 1)[0] if " " in naam[:ruimte] else naam[:ruimte]
+def naam_kort(p, n=24):
+    """De naam voor rijdend (hooguit n tekens): zonder "(stad)" en dergelijke, afgebroken op een heel woord."""
+    naam = re.sub(r"\s*\(.*?\)$", "", p["title"])
+    if len(naam) > n:
+        naam = naam[:n].rsplit(" ", 1)[0] if " " in naam[:n] else naam[:n]
         naam = re.sub(r"(\s+(van|de|het|der|den|en|in|op|aan|bij|'t))+$", "", naam).rstrip(" ,-")
-    return f"{naam} · {afst}"
+    return naam
 
 # ---------------------------------------------------------------- tools voor de assistent (niet in beeld)
 def in_de_buurt(ctx, a):
