@@ -325,6 +325,144 @@
               "type": "object"
             }
           }
+        },
+        "intrek_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://[^\\s\\x00-\\x1f\\x7f]+(?![\\s\\S])",
+          "description": "Intrekken bij de dienst (RFC 7009): de broker trekt de tokens in als de gebruiker ontkoppelt of de app verwijdert."
+        },
+        "vorm": {
+          "description": "Voor diensten die van standaard-OAuth afwijken (andere namen, JSON, tokens genest). De broker vertaalt; de app merkt er niets van.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "namen": {
+              "description": "Standaardnaam -> naam bij de dienst, voor de autorisatie en het token (bv. client_id: clientId).",
+              "type": "object",
+              "propertyNames": {
+                "enum": [
+                  "client_id",
+                  "client_secret",
+                  "redirect_uri",
+                  "response_type",
+                  "grant_type",
+                  "code",
+                  "code_verifier",
+                  "code_challenge",
+                  "code_challenge_method",
+                  "refresh_token",
+                  "scope",
+                  "state"
+                ]
+              },
+              "additionalProperties": {
+                "type": "string",
+                "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,39}(?![\\s\\S])"
+              }
+            },
+            "zonder": {
+              "description": "Velden die de dienst niet wil.",
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "response_type",
+                  "grant_type",
+                  "scope",
+                  "redirect_uri"
+                ]
+              }
+            },
+            "token_als": {
+              "type": "string",
+              "enum": [
+                "formulier",
+                "json"
+              ],
+              "default": "formulier"
+            },
+            "token_headers": {
+              "description": "Vaste headers bij het token (bv. Brand: kia).",
+              "type": "object",
+              "maxProperties": 4,
+              "propertyNames": {
+                "pattern": "^[A-Za-z][A-Za-z0-9-]{0,39}(?![\\s\\S])"
+              },
+              "additionalProperties": {
+                "type": "string",
+                "maxLength": 100
+              }
+            },
+            "antwoord_pad": {
+              "description": "Waar de tokens in het antwoord staan, met punten (bv. data).",
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.]{1,60}(?![\\s\\S])"
+            },
+            "antwoord_namen": {
+              "type": "object",
+              "propertyNames": {
+                "enum": [
+                  "access_token",
+                  "refresh_token",
+                  "expires_in",
+                  "scope"
+                ]
+              },
+              "additionalProperties": {
+                "type": "string",
+                "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,39}(?![\\s\\S])"
+              }
+            },
+            "verloopt_s": {
+              "description": "Levensduur van het toegangstoken als de dienst geen expires_in geeft.",
+              "type": "integer",
+              "minimum": 60,
+              "maximum": 86400
+            },
+            "vernieuw_url": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://[^\\s\\x00-\\x1f\\x7f]+(?![\\s\\S])",
+              "description": "Aparte url om te verversen (anders token_url)."
+            },
+            "intrek_als": {
+              "description": "rfc7009 (standaard): POST token=... naar intrek_url. bearer_delete: DELETE intrek_url met het toegangstoken.",
+              "type": "string",
+              "enum": [
+                "rfc7009",
+                "bearer_delete"
+              ],
+              "default": "rfc7009"
+            },
+            "na_toestemming": {
+              "description": "Na de toestemming: POST (JSON) naar url met het nieuwe token; de link op link_pad in het antwoord opent de broker op de telefoon (bv. een auto kiezen bij de dienst). {state} in body wordt een willekeurige waarde.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "url",
+                "link_pad"
+              ],
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "format": "uri",
+                  "pattern": "^https://[^\\s\\x00-\\x1f\\x7f]+(?![\\s\\S])"
+                },
+                "body": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string",
+                    "maxLength": 100
+                  }
+                },
+                "link_pad": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.]{1,60}(?![\\s\\S])"
+                }
+              }
+            }
+          }
         }
       }
     },
