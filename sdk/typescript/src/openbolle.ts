@@ -228,6 +228,28 @@ export interface Voertuig {
   laadt?: boolean;
   /** voertuig:energie. Hoe oud de accu-, tank- en bereikwaarden zijn, in seconden (0..86400). Verplicht naast die waarden. */
   energie_leeftijd_s?: number;
+  // Wat de auto verder weet, voor de route met laadstops en de meldingen. Alles optioneel; alleen samen met accu_pct
+  // of tank_pct (en dus energie_leeftijd_s). Geef alleen wat je echt weet.
+  /** voertuig:energie. Bruikbare accu in kWh (5..250). */
+  accu_kwh?: number;
+  /** voertuig:energie. Echt verbruik van deze auto in Wh/km (50..600), gemeten door de auto of geleerd uit ritten. */
+  verbruik_wh_km?: number;
+  /** voertuig:energie. Opgegeven (WLTP) verbruik in Wh/km (50..600). */
+  wltp_wh_km?: number;
+  /** voertuig:energie. Opgegeven (WLTP) bereik met een volle accu, in km (10..1500). */
+  wltp_km?: number;
+  /** voertuig:energie. Laadvermogen nu in kW (0..1000); 0 als hij niet laadt. */
+  laadvermogen_kw?: number;
+  /** voertuig:energie. Tot hoeveel procent de auto laadt (0..100). */
+  laadlimiet_pct?: number;
+  /** voertuig:energie. Hoogste DC-laadvermogen van de auto in kW (10..1000). */
+  max_dc_kw?: number;
+  /** voertuig:energie. Buitentemperatuur in graden (-50..60). */
+  buiten_c?: number;
+  /** voertuig:energie. Waar accu_kwh vandaan komt: "car-api" (de auto zegt het) of "model-tabel" (geschat per model). */
+  accu_kwh_bron?: "car-api" | "model-tabel";
+  /** voertuig:energie. Waar verbruik_wh_km vandaan komt: "car-api" of "geleerd" (uit echte ritten). */
+  verbruik_bron?: "car-api" | "geleerd";
 }
 
 export type VoertuigHandler = (ctx: Context, wil: VoertuigWil[]) => Voertuig | Promise<Voertuig>;

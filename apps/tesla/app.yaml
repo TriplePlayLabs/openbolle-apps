@@ -4,7 +4,7 @@
 manifest: 1
 id: tesla
 naam: Tesla
-versie: 1.3.1
+versie: 1.4.0
 auteur:
   naam: openBolle
   email: plugins@openbolle.nl
@@ -46,7 +46,7 @@ rechten:
   - netwerk:uitgaand
   - opslag:klein
   - vragen:stellen          # de knoppen op Bolle: Ververs en Wekken
-  - voertuig:energie        # accu en bereik voor Bolle: laadpalen voorstellen als de accu bijna leeg is
+  - voertuig:energie        # accu, bereik en verbruik: laadpalen voorstellen en de route met laadstops
 
 netwerk:
   uitgaand:
@@ -97,7 +97,8 @@ privacy:
   doel: De stand van je eigen Tesla tonen en op je vragen antwoorden (accu, bereik, laden, slot, temperatuur).
   gegevens:
     - Toegang tot je Tesla (token), versleuteld bij de broker van openBolle; je eigen Client ID en Secret, ook versleuteld
-    - De laatst bekende stand van je auto (accu, bereik, laden, slot, of er iemand in de auto is, temperatuur, kilometerstand) en een teller van de aanvragen deze maand
+    - De laatst bekende stand van je auto (accu, bereik, laden, slot, of er iemand in de auto is, temperatuur, kilometerstand, type) en een teller van de aanvragen deze maand
+    - Het verbruik van je auto, geleerd uit de daling van de accu tegen de gereden kilometers (voor de route met laadstops)
     - Niet je locatie
   bewaartermijn: Tot je de app verwijdert; dan wordt alles gewist.
   derden:
