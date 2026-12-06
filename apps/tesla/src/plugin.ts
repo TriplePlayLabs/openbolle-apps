@@ -11,6 +11,7 @@
  */
 import { broker, BrokerFout, kaarten, maakPlugin, schermen, type Actie, type Argumenten, type Blok, type Context, type Voertuig, type VoertuigWil } from "./openbolle.js";
 import { KLEUR, KNOPPEN, klaarSinds, tegel, wanneer, zin, type Stand } from "./tegel.js";
+import { extraVelden, leer, typeGegevens, type Leer } from "./energie.js";
 
 const API = process.env.TESLA_API ?? "https://fleet-api.prd.eu.vn.cloud.tesla.com";   // TESLA_API alleen om lokaal te testen
 const MIJL = 1.609344;
@@ -102,7 +103,7 @@ async function haal(ctx: Context, opties: { vers?: boolean; wakker?: boolean } =
 
   let d: Record<string, unknown>;
   try {
-    d = await tesla(ctx, token, `/api/1/vehicles/${encodeURIComponent(vin)}/vehicle_data?endpoints=${encodeURIComponent("charge_state;climate_state;vehicle_state")}`);
+    d = await tesla(ctx, token, `/api/1/vehicles/${encodeURIComponent(vin)}/vehicle_data?endpoints=${encodeURIComponent("charge_state;climate_state;vehicle_state;vehicle_config")}`);
   } catch (e) {
     if (e instanceof TeslaFout && e.status === 408) {           // net in slaap gevallen
       const s: Stand = { ...(vorige ?? { tijd: 0 }), naam, slaapt: true, gekeken: Date.now() };
@@ -111,7 +112,7 @@ async function haal(ctx: Context, opties: { vers?: boolean; wakker?: boolean } =
     }
     throw e;
   }
-  const c = obj(d.charge_state), k = obj(d.climate_state), v = obj(d.vehicle_state);
+  const c = obj(d.charge_state), k = obj(d.climate_state), v = obj(d.vehicle_state), cfg = obj(d.vehicle_config);
   const bereik = getal(c.battery_range), km = getal(v.odometer);
   const s: Stand = {
     tijd: Date.now(), gekeken: Date.now(), naam, slaapt: false,
@@ -127,10 +128,34 @@ async function haal(ctx: Context, opties: { vers?: boolean; wakker?: boolean } =
     buiten: getal(k.outside_temp),
     klimaat: typeof k.is_climate_on === "boolean" ? k.is_climate_on : undefined,
     km: km !== undefined ? Math.round(km * MIJL) : undefined,
+    carType: typeof cfg.car_type === "string" ? cfg.car_type.slice(0, 20) : vorige?.carType,
   };
   s.klaarSinds = klaarSinds(vorige, s);
   await bewaar(ctx, s);
+  await leerBij(ctx, s);
   return s;
+}
+
+// ---------------------------------------------------------------- verbruik leren (energie.ts)
+
+const leerGeheugen = new Map<string, Leer>();
+
+async function leerStand(ctx: Context): Promise<Leer | undefined> {
+  const g = leerGeheugen.get(ctx.installatie);
+  if (g) return g;
+  try {
+    const l = JSON.parse((await broker(ctx).opslag.lees("leer")) ?? "null") as Leer | null;
+    if (l) leerGeheugen.set(ctx.installatie, l);
+    return l ?? undefined;
+  } catch { return undefined; }
+}
+
+/** Na elke echte stand: accu-daling tegen gereden km, zonder laden ertussen. Geen extra aanvraag bij Tesla. */
+async function leerBij(ctx: Context, s: Stand): Promise<void> {
+  const oud = await leerStand(ctx);
+  const nieuw = leer(oud, s, typeGegevens(s)?.[0]);
+  leerGeheugen.set(ctx.installatie, nieuw);
+  try { await broker(ctx).opslag.zet("leer", JSON.stringify(nieuw)); } catch { /* alleen in het geheugen dan */ }
 }
 
 // ---------------------------------------------------------------- tekst
@@ -218,7 +243,8 @@ async function actie(ctx: Context, a: Actie): Promise<string> {
 }
 
 /**
- * Accu en bereik voor Bolle (recht voertuig:energie), zodat Bolle laadpalen voorstelt als de accu bijna leeg is.
+ * Accu en bereik voor Bolle en de openBolle-app (recht voertuig:energie): laadpalen voorstellen als de accu bijna
+ * leeg is, en de route met laadstops (accu in kWh, opgegeven bereik, geleerd verbruik, buitentemperatuur).
  * Bolle vraagt dit hooguit eens per minuut; dit antwoord komt uit dezelfde stand als de tegel (hooguit eens per
  * 20 minuten bij Tesla, een slapende auto wordt nooit gewekt). Lukt het niet: {} (Bolle waarschuwt dan niet).
  */
@@ -234,6 +260,7 @@ async function voertuig(ctx: Context, wil: VoertuigWil[]): Promise<Voertuig> {
       ...(s.bereikKm !== undefined ? { bereik_km: s.bereikKm } : {}),
       laadt: s.laden === "Charging" || s.laden === "Starting",
       energie_leeftijd_s: oud,
+      ...extraVelden(s, await leerStand(ctx)),      // accu in kWh, opgegeven bereik, laadvermogen, buiten, geleerd verbruik
     };
   } catch {
     return {};
