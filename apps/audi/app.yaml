@@ -1,0 +1,93 @@
+# Audi: accu, bereik en laden van je Audi, via Smartcar (gelicentieerde aggregator) en de officiële weg van de
+# Volkswagen Group. Geen wachtwoord bij openBolle, geen nagedane inlog van de Audi-app.
+# Staat uit tot openBolle een contract met Smartcar heeft: zonder SMARTCAR_CLIENT_ID/_SECRET op het platform toont de
+# broker deze app niet in de winkel. Zie README.md.
+manifest: 1
+id: audi
+naam: Audi
+versie: 0.1.0
+auteur:
+  naam: openBolle
+  email: plugins@openbolle.nl
+  github: openbolle
+  url: https://openbolle.nl
+licentie: MIT
+beschrijving:
+  kort: Accu, bereik en laden van je Audi
+  lang: >
+    Zie hoe vol je elektrische Audi is, hoe ver je nog komt en of hij laadt, op Bolle en in de openBolle-app. Je geeft
+    toestemming bij Smartcar met je Audi-account; openBolle ziet je wachtwoord nooit. De auto wordt er niet wakker van:
+    je ziet wat de auto het laatst aan Audi meldde.
+categorie: auto
+pictogram: auto
+voorbeelden:
+  - Hoe vol is mijn Audi?
+  - Laadt de auto nog?
+
+vereist:
+  bolleos: ">=1.2.0"
+  platform: ">=1.0 <2"
+  blokken: 1
+
+runtime:
+  taal: node
+  geheugen_mb: 64
+  cpu: 0.1
+  tijdslimiet_ms: 8000
+  opslag_kb: 4
+
+rechten:
+  - spraak:tools
+  - blokken:tonen
+  - netwerk:uitgaand
+  - opslag:klein
+  - vragen:stellen          # de knop Ververs op Bolle
+  - voertuig:energie        # accu, bereik en laden: laadpalen voorstellen en de route met laadstops
+
+netwerk:
+  uitgaand:
+    - api.smartcar.com:443
+
+oauth:
+  aanbieder: smartcar
+  autorisatie_url: https://connect.smartcar.com/oauth/authorize
+  token_url: https://auth.smartcar.com/oauth/token
+  scopes: [read_vehicle_info, read_battery, read_charge, read_odometer]    # geen plek
+  pkce: false                    # te bevestigen bij Smartcar; zonder PKCE beschermen state en de browserbinding
+  client_auth: client_secret_basic
+  extra_autorisatie_parameters:
+    mode: live
+    make: AUDI                   # meteen naar Audi, geen merkkeuze
+
+tools:
+  - naam: status
+    beschrijving: >
+      Hoe het met de Audi van de gebruiker staat: accu (procent), bereik in km en laden (vermogen, wanneer vol). Het is
+      de laatste stand die de auto zelf meldde; de auto wordt niet gewekt.
+    parameters:
+      type: object
+      properties: {}
+    rijden: true
+    max_tekens: 300
+
+blokken:
+  - id: accu
+    soort: tegel
+    titel: Audi
+    pictogram: auto
+    verversen_s: 900
+    rijden: eenregel
+    hoofdscherm: true
+
+privacy:
+  doel: De stand van je eigen Audi tonen en gebruiken voor de route met laadstops (accu, bereik, laden).
+  gegevens:
+    - Toegang tot je auto bij Smartcar (token), versleuteld bij de broker van openBolle
+    - De laatst bekende stand (accu, bereik, laden, laadlimiet, kilometerstand, model) en een teller van de aanvragen deze maand
+    - Niet je locatie
+  bewaartermijn: Tot je de app verwijdert; dan wordt alles gewist.
+  derden:
+    - naam: Smartcar
+      land: US
+      waarom: de gegevens van je auto ophalen bij de Volkswagen Group, met jouw toestemming
+      privacyverklaring: https://smartcar.com/privacy

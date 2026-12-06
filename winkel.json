@@ -5,6 +5,21 @@
  "website": "https://openbolle.nl",
  "plugins": [
   {
+   "id": "audi",
+   "naam": "Audi",
+   "versie": "0.1.0",
+   "soort": "server",
+   "kort": "Accu, bereik en laden van je Audi",
+   "lang": "Zie hoe vol je elektrische Audi is, hoe ver je nog komt en of hij laadt, op Bolle en in de openBolle-app. Je geeft toestemming bij Smartcar met je Audi-account; openBolle ziet je wachtwoord nooit. De auto wordt er niet wakker van: je ziet wat de auto het laatst aan Audi meldde.",
+   "categorie": "auto",
+   "auteur": "openBolle",
+   "voorbeelden": [
+    "Hoe vol is mijn Audi?",
+    "Laadt de auto nog?"
+   ],
+   "bron": "https://github.com/jolynstudios/openbolle-apps/tree/main/apps/audi"
+  },
+  {
    "id": "homey",
    "naam": "Homey",
    "versie": "1.3.2",
@@ -32,6 +47,21 @@
     "Is de voordeur op slot?"
    ],
    "bron": "https://github.com/jolynstudios/openbolle-apps/tree/main/apps/homey"
+  },
+  {
+   "id": "kia",
+   "naam": "Kia",
+   "versie": "0.1.0",
+   "soort": "server",
+   "kort": "Accu en laden van je Kia",
+   "lang": "Zie hoe vol je elektrische Kia is en of hij laadt, op Bolle en in de openBolle-app. Je logt in bij Kia en kiest zelf welke auto je deelt; openBolle ziet je wachtwoord nooit. De auto wordt er niet wakker van: je ziet wat de auto het laatst aan Kia meldde. Delen stoppen kan altijd, ook in de Kia-app.",
+   "categorie": "auto",
+   "auteur": "openBolle",
+   "voorbeelden": [
+    "Hoe vol is mijn Kia?",
+    "Laadt de auto nog?"
+   ],
+   "bron": "https://github.com/jolynstudios/openbolle-apps/tree/main/apps/kia"
   },
   {
    "id": "kilometers",

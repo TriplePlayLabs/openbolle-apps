@@ -1,0 +1,107 @@
+# Kia: accu en laden van je Kia, via de Pleos Vehicle Data API (de officiële weg van Hyundai Motor Group in Europa,
+# ook voor de EU Data Act). Geen wachtwoord bij openBolle.
+# Staat uit tot openBolle bij Pleos is goedgekeurd: zonder PLEOS_CLIENT_ID/_SECRET op het platform toont de broker
+# deze app niet in de winkel. Zie README.md.
+manifest: 1
+id: kia
+naam: Kia
+versie: 0.1.0
+auteur:
+  naam: openBolle
+  email: plugins@openbolle.nl
+  github: openbolle
+  url: https://openbolle.nl
+licentie: MIT
+beschrijving:
+  kort: Accu en laden van je Kia
+  lang: >
+    Zie hoe vol je elektrische Kia is en of hij laadt, op Bolle en in de openBolle-app. Je logt in bij Kia en kiest
+    zelf welke auto je deelt; openBolle ziet je wachtwoord nooit. De auto wordt er niet wakker van: je ziet wat de auto
+    het laatst aan Kia meldde. Delen stoppen kan altijd, ook in de Kia-app.
+categorie: auto
+pictogram: auto
+voorbeelden:
+  - Hoe vol is mijn Kia?
+  - Laadt de auto nog?
+
+vereist:
+  bolleos: ">=1.2.0"
+  platform: ">=1.0 <2"
+  blokken: 1
+
+runtime:
+  taal: node
+  geheugen_mb: 64
+  cpu: 0.1
+  tijdslimiet_ms: 8000
+  opslag_kb: 4
+
+rechten:
+  - spraak:tools
+  - blokken:tonen
+  - netwerk:uitgaand
+  - opslag:klein
+  - vragen:stellen          # de knop Ververs op Bolle
+  - voertuig:energie        # accu en laden: laadpalen voorstellen en de route met laadstops
+
+netwerk:
+  uitgaand:
+    - api.pleos.ai:443
+
+oauth:
+  aanbieder: pleos
+  autorisatie_url: https://api.pleos.ai/v1/auth/login
+  token_url: https://api.pleos.ai/v1/auth/token
+  scopes: []                     # Pleos kent geen scopes: de eigenaar kiest welke auto hij deelt
+  pkce: false                    # Pleos noemt geen PKCE; state en de browserbinding beschermen de koppeling
+  client_auth: client_secret_post
+  extra_autorisatie_parameters:
+    brand: kia
+  intrek_url: https://api.pleos.ai/v1/vehicles/consent     # delen stoppen bij ontkoppelen of verwijderen
+  vorm:                          # Pleos wijkt af van standaard-OAuth: andere namen, JSON, tokens onder "data"
+    namen: { client_id: clientId, client_secret: clientSecret, redirect_uri: redirectUrl, refresh_token: refreshToken }
+    zonder: [response_type, grant_type, scope]
+    token_als: json
+    token_headers: { Brand: kia }
+    antwoord_pad: data
+    antwoord_namen: { access_token: accessToken, refresh_token: refreshToken }
+    verloopt_s: 3600             # toegangstoken 1 uur; het refresh-token (90 dagen) werkt maar één keer
+    vernieuw_url: https://api.pleos.ai/v1/auth/token-refresh    # veldnamen te bevestigen bij Pleos
+    intrek_als: bearer_delete
+    na_toestemming:              # meteen door naar het scherm van Kia: welke auto deel je
+      url: https://api.pleos.ai/v1/vehicles/selections
+      body: { state: "{state}", lang: en }
+      link_pad: data.redirectUrl
+
+tools:
+  - naam: status
+    beschrijving: >
+      Hoe het met de Kia van de gebruiker staat: accu (procent) en of hij laadt. Het is de laatste stand die de auto
+      zelf meldde; de auto wordt niet gewekt.
+    parameters:
+      type: object
+      properties: {}
+    rijden: true
+    max_tekens: 300
+
+blokken:
+  - id: accu
+    soort: tegel
+    titel: Kia
+    pictogram: auto
+    verversen_s: 900
+    rijden: eenregel
+    hoofdscherm: true
+
+privacy:
+  doel: De stand van je eigen Kia tonen en gebruiken voor de route met laadstops (accu en laden).
+  gegevens:
+    - Toegang tot je auto bij Pleos (token), versleuteld bij de broker van openBolle
+    - De laatst bekende stand (accu, laden, VIN en model) en een teller van de aanvragen deze maand; van de VIN bewaart het platform alleen een hash
+    - Niet je locatie
+  bewaartermijn: Tot je de app verwijdert; dan wordt alles gewist en stopt het delen bij Kia.
+  derden:
+    - naam: Kia Connect GmbH (Pleos, Hyundai Motor Group)
+      land: DE
+      waarom: de gegevens van je auto ophalen, met jouw toestemming (EU Data Act)
+      privacyverklaring: https://connected-mobility.hyundai.com/data-rights-en
