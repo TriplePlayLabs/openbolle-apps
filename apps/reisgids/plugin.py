@@ -27,6 +27,17 @@ def haal(url, ttl=3600):
         _cache[url] = (time.time(), d)
     return d
 
+# Wikipedia-teksten zijn CC BY-SA 4.0: noem het artikel, link ernaar en noem de licentie.
+LICENTIE = "CC BY-SA 4.0"
+BRON = "Wikipedia, CC BY-SA 4.0"          # past in het bronveld van een kaart (24 tekens)
+
+def artikel_url(titel):
+    return f"{WIKI}/wiki/" + urllib.parse.quote(titel.replace(" ", "_"), safe="_(),'")
+
+def bronregel(titel):
+    """Volledige bronvermelding van één artikel, voor de regels (assistent, telefoon, oudere Bolle)."""
+    return f"Bron: Wikipedia, '{titel}' ({LICENTIE}), {artikel_url(titel)}"
+
 def api(**q): return haal(f"{WIKI}/w/api.php?" + urllib.parse.urlencode({"format": "json", "formatversion": 2, **q}))
 
 def plek(ctx):
@@ -61,7 +72,8 @@ def in_de_buurt(ctx, a):
     try: ps = buurt(ctx, max(1.0, min(float(a.get("km") or 5), 10)))
     except LookupError: return "Bolle weet nu niet waar hij is (geen GPS)."
     if not ps: return "Er staat niets bekends op Wikipedia binnen deze afstand."
-    return "; ".join(regel(p) for p in ps) + ". Hemelsbreed, vanaf je plek op ca. 1 km nauwkeurig. Noem er een paar kort."
+    return ("; ".join(regel(p) for p in ps) + ". Hemelsbreed, vanaf je plek op ca. 1 km nauwkeurig. Noem er een paar kort. "
+            f"Bron: Wikipedia ({LICENTIE}).")
 
 def samenvatting(titel):
     d = haal(f"{WIKI}/api/rest_v1/page/summary/" + urllib.parse.quote(titel.replace(" ", "_"), safe=""), 86400)
@@ -81,7 +93,8 @@ def vertel_over(ctx, a):
         titel = hits[0]["title"]
     titel, tekst = samenvatting(titel)
     if not tekst: return f"Over {titel} staat geen samenvatting op Wikipedia."
-    return f"{titel}: {tekst[:1200]} (Bron: Wikipedia.) Vertel het kort en in je eigen woorden, in twee of drie zinnen."
+    return (f"{titel}: {tekst[:1200]} (Bron: Wikipedia-artikel '{titel}', {artikel_url(titel)}, licentie {LICENTIE}.) "
+            "Vertel het kort en in je eigen woorden, in twee of drie zinnen, en zeg dat het van Wikipedia komt.")
 
 TOOLS = {"in_de_buurt": in_de_buurt, "vertel_over": vertel_over}
 
@@ -120,9 +133,11 @@ def verhaal(ctx):
     titel = titel_van(v[1])
     if not titel: return None
     titel, tekst = samenvatting(titel)
-    delen = stukjes(tekst) or ["Geen samenvatting op Wikipedia"]
-    kaarten = [{"titel": titel[:60], "tekst": d, "bron": "Wikipedia", "knop": TERUG} for d in delen]
-    return {"soort": "kaarten", "titel": titel[:24], "waarde": "", "kaarten": kaarten, "regels": [titel, "Bron: Wikipedia"]}
+    delen = stukjes(tekst, hooguit=7) or ["Geen samenvatting op Wikipedia"]
+    kaarten = [{"titel": titel[:60], "tekst": d, "bron": BRON, "knop": TERUG} for d in delen]
+    # laatste kaart: de volledige bronvermelding (artikel, waar het staat, licentie)
+    kaarten.append({"titel": "Bron", "tekst": f"Wikipedia: {titel}"[:44] + f", {LICENTIE}", "bron": "nl.wikipedia.org", "knop": TERUG})
+    return {"soort": "kaarten", "titel": titel[:24], "waarde": "", "kaarten": kaarten, "regels": [titel, bronregel(titel)]}
 
 def actie(ctx, a):
     """Een tik op Bolle (nooit tijdens het rijden: dat weigert de broker al). Geeft de korte tekst (max. 40 tekens).
@@ -149,12 +164,12 @@ def blok(ctx, bid):
     except LookupError: return {**een("Plek onbekend", "Bolle heeft nog geen GPS"), "waarde": "", "regels": ["Geen GPS: plek onbekend"]}
     if not ps: return {**een("Niets bekends binnen 5 km", "Bron: Wikipedia"), "waarde": "", "regels": ["Niets bekends binnen 5 km", "Bron: Wikipedia"]}
     kaarten = [{"titel": p["title"][:60], "tekst": (km(p["afstand"]) + (f" · {p['description']}" if p.get("description") else ""))[:70],
-                "bron": "Wikipedia", **({"knop": {"tekst": "Vertel", "actie": f"vertel-{p['pageid']}", "pictogram": "info"}}
+                "bron": BRON, **({"knop": {"tekst": "Vertel", "actie": f"vertel-{p['pageid']}", "pictogram": "info"}}
                                         if isinstance(p.get("pageid"), int) else {}),
                 # de plek zelf: de telefoon (en Bolle via de telefoon) toont Navigeer hierheen
                 "naar": {"lat": p["coordinates"][0]["lat"], "lon": p["coordinates"][0]["lon"], "naam": p["title"][:40]}} for p in ps]
     return {"soort": "kaarten", "titel": "In de buurt", "waarde": "", "kaarten": kaarten,
-            "regels": [f"{p['title']} · {km(p['afstand'])}" for p in ps] + ["Bron: Wikipedia"]}
+            "regels": [f"{p['title']} · {km(p['afstand'])}" for p in ps] + [f"Bron: Wikipedia ({LICENTIE}), {WIKI}"]}
 
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass                      # geen plekken of vragen in de log

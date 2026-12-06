@@ -42,6 +42,8 @@ Create the signing key once and keep it private. Sign again after each change to
 - [Homey](apps/homey/) connects an account and controls home devices.
 - [Tesla](apps/tesla/) shows battery level, range and charging status. It also passes the battery level and range to Bolle, so Bolle can suggest a fast charger when the battery runs low.
 
+The Audi app has been removed: it signed in through an unofficial myAudi login. Apps here only use official APIs and logins. Anyone may build their own plugin for their car.
+
 ## Apps for a car
 
 An app for a car brand can tell Bolle what the car itself knows. Every brand uses the same shape, so Bolle treats each car alike. Request `voertuig:energie` to pass on the battery or tank level, the range and whether the car is charging. Request `voertuig:snelheid` to pass on the speed the car measures. Bolle then asks your app with `POST /voertuig`, and you answer with the fields you know: `accu_pct`, `tank_pct`, `bereik_km`, `laadt` and `energie_leeftijd_s`, or `snelheid_kmh` and `leeftijd_ms`. Answer from your last known status and give its real age. Never wake the car for this request. When the battery or tank runs low, Bolle shows the nearest fast charger or fuel station. The energy part needs BolleOS 1.0.21. The [vehicle data reference](https://openbolle.nl/docs/ontwikkelen/naslag/voertuig) (Dutch) lists the fields and limits, and [Tesla](apps/tesla/) is a working example.

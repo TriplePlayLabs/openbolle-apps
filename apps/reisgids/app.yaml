@@ -3,7 +3,7 @@
 manifest: 1
 id: reisgids
 naam: Reisgids
-versie: 1.2.0
+versie: 1.2.1
 auteur:
   naam: openBolle
   email: plugins@openbolle.nl

@@ -60,7 +60,7 @@
   {
    "id": "reisgids",
    "naam": "Reisgids",
-   "versie": "1.2.0",
+   "versie": "1.2.1",
    "soort": "server",
    "kort": "Wat is er hier te zien?",
    "lang": "Bezienswaardigheden, gebouwen en plaatsen langs de weg, met een kort verhaal erbij. Open de app op Bolle en veeg door de plekken in de buurt; tik op Vertel voor het verhaal van een kerk, kasteel of dorp (als je stilstaat). Bron: Wikipedia (gratis, zonder account).",

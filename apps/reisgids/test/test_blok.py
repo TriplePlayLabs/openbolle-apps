@@ -22,14 +22,15 @@ class Blok(unittest.TestCase):
         self.assertEqual(b["waarde"], "")
         self.assertNotIn("meter", b)
         dom = dict(b["kaarten"][1]); naar = dom.pop("naar")
-        self.assertEqual(dom, {"titel": "Dom van Utrecht", "tekst": "dichtbij · kerk", "bron": "Wikipedia",
+        self.assertEqual(dom, {"titel": "Dom van Utrecht", "tekst": "dichtbij · kerk", "bron": "Wikipedia, CC BY-SA 4.0",
                                "knop": {"tekst": "Vertel", "actie": "vertel-42", "pictogram": "info"}})
         self.assertEqual(naar["naam"], "Dom van Utrecht")             # navigeren naar de plek
         self.assertIsInstance(naar["lat"], (int, float))
         self.assertNotIn("knop", b["kaarten"][0])                 # zonder pageid geen knop
         self.assertEqual([k["titel"] for k in b["kaarten"]], ["Utrecht (stad)", "Dom van Utrecht", "Kasteel de Haar"])
         for k in b["kaarten"]: self.assertTrue(len(k["titel"]) <= 60 and len(k.get("tekst", "")) <= 70 and len(k["bron"]) <= 24)
-        self.assertEqual(b["regels"], ["Utrecht (stad) · dichtbij", "Dom van Utrecht · dichtbij", "Kasteel de Haar · 10 km", "Bron: Wikipedia"])
+        self.assertEqual(b["regels"], ["Utrecht (stad) · dichtbij", "Dom van Utrecht · dichtbij", "Kasteel de Haar · 10 km",
+                                       "Bron: Wikipedia (CC BY-SA 4.0), https://nl.wikipedia.org"])
         self.assertLessEqual(len(b["regels"]), 5)
 
     def test_niets_en_geen_gps(self):
@@ -54,10 +55,16 @@ class Vertel(unittest.TestCase):
         self.assertEqual(b["soort"], "kaarten")
         self.assertEqual(len(b["kaarten"]), 8)
         for k in b["kaarten"]:
-            self.assertEqual(k["titel"], "Domtoren (Utrecht)")
             self.assertLessEqual(len(k["tekst"]), 70)
+            self.assertLessEqual(len(k["bron"]), 24)
             self.assertEqual(k["knop"], {"tekst": "Terug", "actie": "terug"})
-        self.assertTrue(b["kaarten"][-1]["tekst"].endswith("…"))
+        for k in b["kaarten"][:-1]: self.assertEqual(k["titel"], "Domtoren (Utrecht)")
+        self.assertTrue(b["kaarten"][-2]["tekst"].endswith("…"))
+        # CC BY-SA: het artikel, een link ernaar en de licentie
+        self.assertEqual(b["kaarten"][-1]["titel"], "Bron")
+        self.assertIn("Domtoren (Utrecht)", b["kaarten"][-1]["tekst"]); self.assertIn("CC BY-SA 4.0", b["kaarten"][-1]["tekst"])
+        self.assertEqual(b["regels"][1], "Bron: Wikipedia, 'Domtoren (Utrecht)' (CC BY-SA 4.0), https://nl.wikipedia.org/wiki/Domtoren_(Utrecht)")
+        self.assertLessEqual(len(b["regels"][1]), 120)
         self.assertTrue(b["kaarten"][0]["tekst"].startswith("De Domtoren is de klokkentoren"))
         self.assertEqual(plugin.actie(ctx, {"actie": "terug"}), "Plekken in de buurt")
         self.assertEqual(plugin.blok(ctx, "buurt")["kaarten"][1]["titel"], "Dom van Utrecht")
