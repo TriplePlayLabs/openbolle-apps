@@ -123,7 +123,13 @@ export interface Kaart {
   tekst?: string;
   /** Waar het vandaan komt, hooguit 24 tekens, bijvoorbeeld "Wikipedia". */
   bron?: string;
+  /** Link bij de bron (alleen https://, hooguit 300 tekens). De openBolle-app opent hem bij een tik op de bron. */
+  bron_url?: string;
+  /** Langere tekst, hooguit 400 tekens (twee tot vier zinnen). Alleen in de openBolle-app, direct zichtbaar. */
+  uitleg?: string;
   knop?: Knop;
+  /** Een plek om heen te rijden: de openBolle-app toont dan Navigeer hierheen. */
+  naar?: { lat: number; lon: number; naam?: string };
 }
 
 /** Een vraag, zoals "Nog er?": links ja (in je kleur), rechts nee. Het antwoord gaat naar POST /actie. */

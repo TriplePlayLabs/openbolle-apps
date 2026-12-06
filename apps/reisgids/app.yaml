@@ -1,9 +1,10 @@
-# Reisgids: app van openBolle zelf, en het voorbeeld van een app die een gratis dienst op internet gebruikt
+# Reisgids: app van openBolle zelf, en het voorbeeld van een app die een dienst op internet gebruikt
 # (netwerk:uitgaand, alleen naar de host hieronder; de uitgang van het platform laat niets anders door).
+# Wikipedia gedeeld en rustig: één cache en één tempo voor alle gebruikers samen (zie plugin.py).
 manifest: 1
 id: reisgids
 naam: Reisgids
-versie: 1.2.1
+versie: 1.3.0
 auteur:
   naam: openBolle
   email: plugins@openbolle.nl
@@ -13,16 +14,16 @@ licentie: MIT
 beschrijving:
   kort: Wat is er hier te zien?
   lang: >
-    Bezienswaardigheden, gebouwen en plaatsen langs de weg, met een kort verhaal erbij. Open de app op Bolle en veeg
-    door de plekken in de buurt; tik op Vertel voor het verhaal van een kerk, kasteel of dorp (als je stilstaat).
-    Bron: Wikipedia (gratis, zonder account).
+    Bezienswaardigheden, gebouwen en plaatsen in de buurt, elk met een kort stukje tekst erbij en een knop
+    Navigeer hierheen. Op Bolle veeg je door de plekken. Tijdens het rijden zie je alleen de naam en de afstand van
+    de eerste plek. Bron: Wikipedia, zonder account.
 categorie: onderweg
 pictogram: info
 logo: logo.png
 voorbeelden:
   - Wat is er hier te zien?
-  - Veeg door de plekken in de buurt
-  - Tik op Vertel voor het verhaal van een plek
+  - Een kort stukje over elke plek in de buurt
+  - Navigeer hierheen
 
 vereist:
   bolleos: ">=0.3.2"
@@ -39,7 +40,6 @@ rechten:
   - spraak:tools
   - blokken:tonen
   - locatie:afgerond      # 2 decimalen (ca. 1 km), alleen tijdens de vraag
-  - vragen:stellen        # de knop Vertel bij een plek en Terug (nooit tijdens het rijden)
   - netwerk:uitgaand
 
 netwerk:
@@ -55,7 +55,7 @@ tools:
     parameters:
       type: object
       properties:
-        km: { type: number, description: "Zoekstraal in km, standaard 5, hooguit 10" }
+        km: { type: number, description: "Zoekstraal in km, hooguit 5 (standaard)" }
     rijden: true
     max_tekens: 500
   - naam: vertel_over
@@ -76,24 +76,24 @@ blokken:
     titel: In de buurt
     pictogram: info
     verversen_s: 600
-    rijden: volledig
+    rijden: eenregel      # rijdend alleen de naam en de afstand van de eerste plek
     hoofdscherm: false
 
 privacy:
   doel: Vertellen wat er te zien is bij je plek.
   gegevens:
-    - Huidige plek, afgerond op ca. 1 km, alleen tijdens de vraag; naar Wikipedia om plekken in de buurt te zoeken (niet bewaard, niet gelogd)
-    - Op welke plek je op Vertel tikte, tien minuten in het geheugen van de app (niet op schijf, niet gelogd)
-  bewaartermijn: Er wordt niets bewaard; de gekozen plek valt na tien minuten weg.
+    - Huidige plek, afgerond op ca. 1 km, alleen tijdens de vraag; naar Wikipedia om plekken in de buurt te zoeken (niet gelogd)
+    - Wat Wikipedia antwoordt, per vakje van ca. 1 km en per artikel, in het geheugen van de app voor alle gebruikers samen (niet op schijf, zonder te weten wie erom vroeg)
+  bewaartermijn: Over jou wordt niets bewaard. De antwoorden van Wikipedia blijven hooguit veertien dagen in het geheugen van de app.
   derden:
     - naam: Wikimedia Foundation (Wikipedia)
       land: US
-      waarom: plekken in de buurt zoeken (plek afgerond op ca. 1 km) en samenvattingen ophalen
+      waarom: plekken in de buurt zoeken (plek afgerond op ca. 1 km, zonder iets over jou) en het begin van de artikelen ophalen
       privacyverklaring: https://foundation.wikimedia.org/wiki/Policy:Privacy_policy
 
 presentatie:
   afbeeldingen:
     - bestand: afbeeldingen/scherm.png
-      uitleg: "Wat is er hier te zien? Bezienswaardigheden in de buurt, dichtstbij eerst."
+      uitleg: "Wat is er hier te zien? Plekken in de buurt, elk met een kort stukje tekst."
     - bestand: afbeeldingen/toestemming.png
       uitleg: "Reisgids vraagt je plek, afgerond op ongeveer een kilometer."
