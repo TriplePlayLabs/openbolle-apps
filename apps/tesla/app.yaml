@@ -4,7 +4,7 @@
 manifest: 1
 id: tesla
 naam: Tesla
-versie: 1.4.0
+versie: 1.5.0
 auteur:
   naam: openBolle
   email: plugins@openbolle.nl
@@ -98,7 +98,7 @@ privacy:
   gegevens:
     - Toegang tot je Tesla (token), versleuteld bij de broker van openBolle; je eigen Client ID en Secret, ook versleuteld
     - De laatst bekende stand van je auto (accu, bereik, laden, slot, of er iemand in de auto is, temperatuur, kilometerstand, type, VIN) en een teller van de aanvragen deze maand
-    - Voor de route met laadstops geeft de app accu, bereik, laden, laadvermogen, kilometerstand, type en VIN door aan openBolle; het platform leert daaruit het verbruik en de laadsnelheid van deze auto en bewaart van de VIN alleen een hash
+    - Voor de route met laadstops geeft de app accu, bereik, laden, laadvermogen, tijd tot vol, kilometerstand, type en VIN door aan openBolle; het platform leert daaruit het verbruik en de laadsnelheid van deze auto en bewaart van de VIN alleen een hash
     - Niet je locatie
   bewaartermijn: Tot je de app verwijdert; dan wordt alles gewist.
   derden:

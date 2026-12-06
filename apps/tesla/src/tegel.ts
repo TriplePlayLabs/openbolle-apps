@@ -37,7 +37,10 @@ export interface Stand {
   buiten?: number;
   klimaat?: boolean;
   km?: number;
-  klaarSinds?: number;               // ms: wanneer we zagen dat het laden klaar was (na Charging)
+  klaarSinds?: number;
+  slaapReeks?: number;               // zoveel keer achter elkaar sliep hij toen we keken (src/peilen.ts)
+  rijdt?: boolean;                   // drive_state.shift_state D, R of N: dan vaker kijken
+  wachtTot?: number;                 // ms: Tesla zei 429; tot dan niets vragen               // ms: wanneer we zagen dat het laden klaar was (na Charging)
   carType?: string;                  // vehicle_config.car_type ("model3", "modely"): het model voor het platform
   vin?: string;                      // voor voertuig_id (het platform bewaart alleen een hash)
 }

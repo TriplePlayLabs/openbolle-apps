@@ -27,3 +27,8 @@ test("modelnaam voor het gemiddelde per model", () => {
 test("onzin valt weg", () => {
   assert.deepEqual(extraVelden({ km: -1, vermogenKw: -3, buiten: 99 }), {});
 });
+
+test("tijd tot vol alleen tijdens het laden", () => {
+  assert.equal(extraVelden({ ...stand, laden: "Charging", volOverMin: 95.4 }).vol_over_min, 95);
+  assert.equal("vol_over_min" in extraVelden({ ...stand, laden: "Complete", volOverMin: 0 }), false);
+});
