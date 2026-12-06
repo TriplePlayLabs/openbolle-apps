@@ -44,8 +44,7 @@ class Blok(unittest.TestCase):
         for k in b["kaarten"]:
             self.assertNotIn("knop", k)                                   # geen Vertel meer
             self.assertTrue(len(k["titel"]) <= 60 and len(k["tekst"]) <= 70 and len(k["bron"]) <= 24)
-        self.assertEqual(b["regel"], "Utrecht · hier")         # rijdend: één regel, naam en afstand
-        self.assertLessEqual(len(b["regel"]), 24)
+        self.assertEqual((b["waarde"], b["regel"]), ("Utrecht", "dichtbij"))   # rijdend: naam en afstand
         self.assertEqual(b["regels"][-1], "Bron: Wikipedia (CC BY-SA 4.0), https://nl.wikipedia.org")
 
     def test_niets_en_geen_gps(self):
@@ -100,10 +99,9 @@ class Samen(unittest.TestCase):
         with self.assertRaises(plugin.TeDruk):                            # plafond per uur
             with t: pass
 
-    def test_regel_past(self):
-        r = plugin.regel_van({"title": "Rijksmuseum van Oudheden en Volkenkunde", "afstand": 3.2})
-        self.assertEqual(r, "Rijksmuseum · 3 km"); self.assertLessEqual(len(r), 24)
-        self.assertEqual(plugin.regel_van({"title": "Dom van Utrecht", "afstand": 0.4}), "Dom van Utrecht · hier")
+    def test_naam_past(self):
+        self.assertEqual(plugin.naam_kort({"title": "Rijksmuseum van Oudheden en Volkenkunde"}, 18), "Rijksmuseum")
+        self.assertEqual(plugin.naam_kort({"title": "Sint-Salvatorkerk (Utrecht)"}), "Sint-Salvatorkerk")
 
     def test_kort_stuk(self):
         self.assertEqual(plugin.kort_stuk("Een korte tekst."), "Een korte tekst.")

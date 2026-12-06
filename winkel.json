@@ -60,7 +60,7 @@
   {
    "id": "reisgids",
    "naam": "Reisgids",
-   "versie": "1.3.0",
+   "versie": "1.3.1",
    "soort": "server",
    "kort": "Wat is er hier te zien?",
    "lang": "Bezienswaardigheden, gebouwen en plaatsen in de buurt, elk met een kort stukje tekst erbij en een knop Navigeer hierheen. Op Bolle veeg je door de plekken. Tijdens het rijden zie je alleen de naam en de afstand van de eerste plek. Bron: Wikipedia, zonder account.",
