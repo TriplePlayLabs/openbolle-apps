@@ -40,7 +40,8 @@ export interface Stand {
   klaarSinds?: number;
   slaapReeks?: number;               // zoveel keer achter elkaar sliep hij toen we keken (src/peilen.ts)
   rijdt?: boolean;                   // drive_state.shift_state D, R of N: dan vaker kijken
-  wachtTot?: number;                 // ms: Tesla zei 429; tot dan niets vragen               // ms: wanneer we zagen dat het laden klaar was (na Charging)
+  wachtTot?: number;                 // ms: Tesla zei 429; tot dan niets vragen
+  bezig?: boolean;                   // de lezing bij Tesla loopt nog (alleen in een antwoord, nooit bewaard)               // ms: wanneer we zagen dat het laden klaar was (na Charging)
   carType?: string;                  // vehicle_config.car_type ("model3", "modely"): het model voor het platform
   vin?: string;                      // voor voertuig_id (het platform bewaart alleen een hash)
 }
@@ -132,6 +133,10 @@ export function melding(s: Stand, nu = Date.now()): BlokMelding | undefined {
 
 /** Het scherm: de accu groot met de ring en het bereik, en de knoppen; de assistent leest ook laden, slot, temperatuur. */
 export function tegel(s: Stand, nu = Date.now()): Blok {
+  if (s.accu === undefined && s.bezig) {
+    return { titel: "Tesla", waarde: "", regels: ["Even geduld", "De stand komt zo binnen"], blok: "accu", kleur: KLEUR,
+      schermen: [kaarten("Tesla", [{ titel: "Even geduld", tekst: "Tesla wordt gelezen; de stand staat er zo." }]), KNOPPEN] };
+  }
   if (s.accu === undefined) {
     const regels = s.slaapt ? ["De auto slaapt", "Nog geen stand bekend", "Tik op Wekken voor de stand"] : ["Nog geen stand bekend"];
     const kaart = s.slaapt ? { titel: "De auto slaapt", tekst: "Nog geen stand. Tik op Wekken (kost een paar cent tegoed)." }

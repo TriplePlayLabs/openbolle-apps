@@ -51,7 +51,7 @@ function luister(behandel) {
 }
 
 async function opzet(t) {
-  const tesla = { online: true, telling: {}, antwoord429: false };
+  const tesla = { online: true, telling: {}, antwoord429: false, vertraging: 0 };
   const opslag = new Map();
   const broker = await luister((req, res) => {
     let body = "";
@@ -74,7 +74,7 @@ async function opzet(t) {
     }
     if (pad.endsWith("/wake_up")) { res.end(JSON.stringify({ response: { state: "waking" } })); return; }
     if (!tesla.online) { res.statusCode = 408; res.end("{}"); return; }
-    res.end(JSON.stringify({ response: {
+    setTimeout(() => res.end(JSON.stringify({ response: {
       display_name: "Rood",
       charge_state: { battery_level: 64, battery_range: 200, charging_state: "Charging", charger_power: 11,
         minutes_to_full_charge: 95, charge_limit_soc: 80 },
@@ -82,12 +82,12 @@ async function opzet(t) {
       drive_state: { shift_state: null, latitude: 52.1, longitude: 5.1 },
       vehicle_state: { odometer: 10000, locked: true },
       vehicle_config: { car_type: "modely" },
-    } }));
+    } })), tesla.vertraging);
   });
   const poort = 18000 + Math.floor(Math.random() * 2000);
   const app = spawn(process.execPath, ["dist/plugin.js"], {
     env: { ...process.env, POORT: String(poort), BROKER_URL: `http://127.0.0.1:${broker.address().port}`,
-      TESLA_API: `http://127.0.0.1:${api.address().port}` },
+      TESLA_API: `http://127.0.0.1:${api.address().port}`, TESLA_BUDGET_MS: "1000" },
     stdio: "ignore",
   });
   t.after(() => { app.kill(); broker.close(); api.close(); });
@@ -99,7 +99,9 @@ async function opzet(t) {
     method: "POST", body: JSON.stringify({ wil: ["energie"], context: ctx(n) }) })).json();
   const actie = async (a, n = 1) => (await fetch(`http://127.0.0.1:${poort}/actie`, {
     method: "POST", body: JSON.stringify({ actie: a, context: ctx(n) }) })).json();
-  return { tesla, voertuig, actie };
+  const blok = async (n = 1) => (await fetch(`http://127.0.0.1:${poort}/blok/accu`, {
+    method: "POST", body: JSON.stringify({ context: ctx(n) }) })).json();
+  return { tesla, voertuig, actie, blok };
 }
 
 test("voertuig: alle velden die Tesla geeft, geen plek, en daarna uit de cache", async (t) => {
@@ -144,4 +146,19 @@ test("429: daarna niets meer naar Tesla tot de Retry-After voorbij is", async (t
   await actie("ververs", 2);
   await voertuig(2);
   assert.equal(Object.values(tesla.telling).reduce((a, b) => a + b, 0), n);
+});
+
+test("trage eerste lezing: meteen even geduld, de stand komt in de achtergrond, één lezing tegelijk", async (t) => {
+  const { tesla, voertuig, blok } = await opzet(t);
+  tesla.vertraging = 2500;                                    // langer dan het budget (in deze test 1 s)
+  const t0 = Date.now();
+  const [b, v] = await Promise.all([blok(3), voertuig(3)]);
+  assert.ok(Date.now() - t0 < 2000, "antwoord binnen het budget");
+  assert.equal(b.regels[0], "Even geduld");
+  assert.deepEqual(v, {});
+  assert.equal(tesla.telling["/api/1/vehicles/VIN123/vehicle_data"], 1);   // samen één lezing
+  await new Promise((r) => setTimeout(r, 2000));
+  const na = await voertuig(3);
+  assert.equal(na.accu_pct, 64);                              // uit de achtergrond, zonder nieuwe aanvraag
+  assert.equal(tesla.telling["/api/1/vehicles/VIN123/vehicle_data"], 1);
 });
