@@ -72,6 +72,12 @@ oauth:
       url: https://api.pleos.ai/v1/vehicles/selections
       body: { state: "{state}", lang: en }
       link_pad: data.redirectUrl
+      terug: true                # Pleos stuurt de telefoon daarna naar https://openbolle.nl/v1/oauth/pleos/gedeeld
+    gestopt:                     # Pleos meldt op https://openbolle.nl/v1/oauth/pleos/gestopt dat het delen stopte
+      controle_url: https://api.pleos.ai/v1/vehicles/consent      # de broker vraagt dit zelf na, met het token
+      lijst_pad: data.vehicles
+      id_veld: vin
+      melding_id_pad: vin        # te bevestigen: de vorm van de melding staat niet leesbaar in de docs
 
 tools:
   - naam: status
