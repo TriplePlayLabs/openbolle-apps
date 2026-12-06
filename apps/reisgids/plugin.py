@@ -1,44 +1,107 @@
-"""App Reisgids (protocol 1.0 van het platform): wat er te zien is bij je plek, met een kort verhaal, uit Wikipedia.
+"""App Reisgids (protocol 1.0 van het platform): wat er te zien is bij je plek, met een kort stukje tekst, uit Wikipedia.
 
-Voorbeeld van een app die een gratis dienst op internet gebruikt. Het platform geeft de app alleen uitgaand
-verkeer via een proxy naar de hosts in app.yaml (netwerk.uitgaand); urllib gebruikt HTTPS_PROXY vanzelf.
+Voorbeeld van een app die een dienst op internet gebruikt. Het platform geeft de app alleen uitgaand verkeer via een
+proxy naar de hosts in app.yaml (netwerk.uitgaand); urllib gebruikt HTTPS_PROXY vanzelf.
+
+Wikipedia netjes behandelen (docs/BRONNEN.md van het platform, open punt 8). Er draait één container voor alle
+gebruikers, dus alles hieronder is gedeeld:
+  - een cache per afgeronde plek (2 decimalen, ca. 1 km) en per artikel, zeven en veertien dagen;
+  - één tempo voor alle gebruikers samen: één verzoek tegelijk, hooguit één per seconde, en een plafond per uur;
+  - dezelfde vraag tegelijk = één verzoek (de rest wacht op dat antwoord);
+  - hapert Wikipedia of is het te druk, dan het oude antwoord uit de cache;
+  - User-Agent openBolle/1.0 (+https://openbolle.nl), maxlag=5.
+Uitzetten op afstand: schakelaar apps:reisgids (platform/schakel.sh); dan roept de broker deze app niet meer aan.
 
 POST /mcp         tools/list | tools/call   (de broker zet "context" in het verzoek: locatie, afgerond op 2 decimalen)
-POST /blok/buurt  het scherm op Bolle (kaarten; met Vertel het verhaal van een plek, ook als kaarten)
-POST /actie       een tik op Bolle (recht vragen:stellen): Vertel of Terug
+POST /blok/buurt  het scherm: per plek een kaart met naam, afstand, een kort stukje tekst en Navigeer hierheen
 GET  /gezond
 """
 import json, math, os, re, threading, time, urllib.parse, urllib.request
+from collections import OrderedDict
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 WIKI = "https://nl.wikipedia.org"
-KOP = {"User-Agent": "openBolle-app-reisgids/1.0 (https://openbolle.nl; plugins@openbolle.nl)"}   # vraagt Wikimedia
-_cache, _slot = {}, threading.Lock()
+KOP = {"User-Agent": "openBolle/1.0 (+https://openbolle.nl)"}
 
-def haal(url, ttl=3600):
-    """Kleine cache in het geheugen (Wikipedia verandert niet per minuut); de app bewaart verder niets."""
-    with _slot:
-        t = _cache.get(url)
-        if t and time.time() - t[0] < ttl: return t[1]
-    with urllib.request.urlopen(urllib.request.Request(url, headers=KOP), timeout=3) as r:
+# Wikipedia-teksten zijn CC BY-SA 4.0: noem de bron, link naar het artikel en noem de licentie.
+LICENTIE = "CC BY-SA 4.0"
+BRON = "Bron: Wikipedia"
+
+class TeDruk(Exception):
+    """Het gezamenlijke tempo naar Wikipedia is op: dan niet nog een verzoek."""
+
+class Tempo:
+    """Eén tempo voor alle gebruikers samen: één verzoek tegelijk, hooguit per_s per seconde en per_uur per uur.
+    Wie langer dan max_wacht seconden zou moeten wachten, krijgt TeDruk (dan geeft de cache het oude antwoord)."""
+    def __init__(self, per_s=1.0, per_uur=1500, max_wacht=1.5):
+        self.tussen, self.per_uur, self.max_wacht = 1 / per_s, per_uur, max_wacht
+        self.slot, self.een = threading.Lock(), threading.Lock()
+        self.volgende, self.uur, self.in_uur = 0.0, 0, 0
+    def __enter__(self):
+        with self.slot:
+            nu = time.monotonic()
+            if int(nu // 3600) != self.uur: self.uur, self.in_uur = int(nu // 3600), 0
+            t = max(nu, self.volgende)
+            if t - nu > self.max_wacht or self.in_uur >= self.per_uur: raise TeDruk()
+            self.volgende, self.in_uur = t + self.tussen, self.in_uur + 1
+        time.sleep(t - nu)
+        if not self.een.acquire(timeout=self.max_wacht): raise TeDruk()
+        return self
+    def __exit__(self, *a):
+        self.een.release()
+
+TEMPO = Tempo()
+
+def wiki(**q):
+    """Eén verzoek naar de API van Wikipedia, binnen het gezamenlijke tempo."""
+    url = f"{WIKI}/w/api.php?" + urllib.parse.urlencode({"format": "json", "formatversion": 2, "maxlag": 5, **q})
+    with TEMPO, urllib.request.urlopen(urllib.request.Request(url, headers=KOP), timeout=2.5) as r:
         d = json.loads(r.read(400_000))
-    with _slot:
-        if len(_cache) > 300: _cache.clear()
-        _cache[url] = (time.time(), d)
+    if "error" in d: raise IOError((d["error"] or {}).get("code") or "fout")   # bv. maxlag: Wikipedia heeft het druk
     return d
 
-# Wikipedia-teksten zijn CC BY-SA 4.0: noem het artikel, link ernaar en noem de licentie.
-LICENTIE = "CC BY-SA 4.0"
-BRON = "Wikipedia, CC BY-SA 4.0"          # past in het bronveld van een kaart (24 tekens)
+class Gedeeld:
+    """Cache voor alle gebruikers samen, met een vaste houdbaarheid en hooguit max_n stuks (de oudste valt eraf).
+    krijg(sleutels, ophalen): wat vers is komt uit de cache; wat een ander verzoek al ophaalt, wacht daarop; de rest
+    haalt dit verzoek in één keer op met ophalen(sleutels) -> {sleutel: waarde}. Lukt dat niet, dan het oude antwoord
+    als dat er is, anders de fout."""
+    def __init__(self, ttl, max_n, wacht_s=3.0):
+        self.ttl, self.max_n, self.wacht_s = ttl, max_n, wacht_s
+        self.d, self.bezig, self.slot = OrderedDict(), {}, threading.Lock()
+    def krijg(self, sleutels, ophalen):
+        uit, mijn, wacht, fout = {}, [], {}, None
+        with self.slot:
+            nu = time.time()
+            for k in dict.fromkeys(sleutels):
+                t = self.d.get(k)
+                if t and nu - t[0] < self.ttl: uit[k] = t[1]; self.d.move_to_end(k)
+                elif k in self.bezig: wacht[k] = self.bezig[k]
+                else: self.bezig[k] = threading.Event(); mijn.append(k)
+        if mijn:
+            try: nieuw = ophalen(mijn)
+            except Exception as e: nieuw, fout = {}, e
+            with self.slot:
+                for k in mijn:
+                    if k in nieuw: self.d[k] = (time.time(), nieuw[k]); self.d.move_to_end(k)
+                    self.bezig.pop(k).set()
+                while len(self.d) > self.max_n: self.d.popitem(last=False)
+        for ev in wacht.values(): ev.wait(self.wacht_s)
+        with self.slot:
+            for k in mijn + list(wacht):
+                if k in self.d: uit[k] = self.d[k][1]          # vers, of oud als Wikipedia hapert
+        ontbreekt = [k for k in mijn + list(wacht) if k not in uit]
+        if ontbreekt: raise fout or TeDruk()
+        return uit
+    def een(self, k, ophalen):
+        return self.krijg([k], lambda ks: {k: ophalen()})[k]
+
+DAG = 86400
+PLEKKEN = Gedeeld(7 * DAG, 2000)       # per afgeronde plek: de belangrijkste artikelen binnen 5 km
+UITLEG = Gedeeld(14 * DAG, 4000)       # per artikel (pageid): de eerste zinnen
+ZOEK = Gedeeld(7 * DAG, 1000)          # per onderwerp (assistent): het artikel dat erbij hoort
 
 def artikel_url(titel):
     return f"{WIKI}/wiki/" + urllib.parse.quote(titel.replace(" ", "_"), safe="_(),'")
-
-def bronregel(titel):
-    """Volledige bronvermelding van één artikel, voor de regels (assistent, telefoon, oudere Bolle)."""
-    return f"Bron: Wikipedia, '{titel}' ({LICENTIE}), {artikel_url(titel)}"
-
-def api(**q): return haal(f"{WIKI}/w/api.php?" + urllib.parse.urlencode({"format": "json", "formatversion": 2, **q}))
 
 def plek(ctx):
     loc = ctx.get("locatie")
@@ -53,123 +116,104 @@ def km(x):                                       # de plek is op ca. 1 km afgero
     return "dichtbij" if x < 1.5 else f"{round(x)} km"
 
 ADRES = re.compile(r"\d+[a-z]?$|\(\d+\)$")      # "Zadelstraat 19": losse rijksmonumenten zijn zelden wat je zoekt
+STRAAL_KM = 5
 
-def buurt(ctx, straal_km=5.0, n=5):
-    """De belangrijkste artikelen met coördinaten in de buurt: uitgebreidste artikel eerst."""
+def plekken_bij(lat, lon):
+    """De tien uitgebreidste artikelen met coördinaten binnen 5 km van de afgeronde plek (alleen wat we tonen)."""
+    def ophalen():
+        d = wiki(action="query", generator="geosearch", ggscoord=f"{lat}|{lon}", ggsradius=STRAAL_KM * 1000, ggslimit=60,
+                 prop="info|description|coordinates", colimit="max")
+        ps = [p for p in (d.get("query") or {}).get("pages", []) if p.get("coordinates") and not ADRES.search(p["title"])]
+        ps.sort(key=lambda p: -p.get("length", 0))
+        return [{"pageid": p.get("pageid"), "title": p["title"], "description": p.get("description") or "",
+                 "lat": p["coordinates"][0]["lat"], "lon": p["coordinates"][0]["lon"]} for p in ps[:10]]
+    return PLEKKEN.een(f"{lat:.2f},{lon:.2f}", ophalen)
+
+def buurt(ctx, straal_km=STRAAL_KM, n=4):
     lat, lon = plek(ctx)
-    d = api(action="query", generator="geosearch", ggscoord=f"{lat}|{lon}", ggsradius=int(straal_km * 1000), ggslimit=60,
-            prop="info|description|coordinates")
-    ps = [p for p in (d.get("query") or {}).get("pages", []) if p.get("coordinates") and not ADRES.search(p["title"])]
-    for p in ps: p["afstand"] = afstand(lat, lon, p["coordinates"][0]["lat"], p["coordinates"][0]["lon"])
-    ps.sort(key=lambda p: -p.get("length", 0))
-    return ps[:n]
+    ps = [{**p, "afstand": afstand(lat, lon, p["lat"], p["lon"])} for p in plekken_bij(lat, lon)]
+    return [p for p in ps if p["afstand"] <= straal_km + 0.5][:n]
 
-def regel(p):
-    om = p.get("description") or ""
-    return f"{p['title']} ({km(p['afstand'])})" + (f": {om}" if om else "")
+def kort_stuk(tekst, n=400):
+    """Hooguit n tekens, afgebroken na een hele zin (twee tot vier zinnen uit het begin van het artikel)."""
+    tekst = re.sub(r"\s+", " ", tekst or "").strip()
+    if len(tekst) <= n: return tekst
+    stuk = tekst[:n]
+    eind = max(stuk.rfind(". "), stuk.rfind("! "), stuk.rfind("? "))
+    return stuk[:eind + 1] if eind > 80 else stuk[:stuk.rfind(" ")].rstrip(",;:") + "..."
 
+def uitleg(pageids):
+    """De eerste zinnen van een paar artikelen, in één verzoek voor wat nog niet in de cache staat."""
+    ids = [i for i in pageids if isinstance(i, int)]
+    def ophalen(missend):
+        d = wiki(action="query", pageids="|".join(map(str, missend)), prop="extracts", exintro=1, explaintext=1,
+                 exsentences=4, exlimit=len(missend))
+        tekst = {p.get("pageid"): kort_stuk(p.get("extract")) for p in (d.get("query") or {}).get("pages", [])}
+        return {i: tekst.get(i, "") for i in missend}
+    return UITLEG.krijg(ids, ophalen) if ids else {}
+
+# ---------------------------------------------------------------- het scherm
+def blok(ctx, bid):
+    """Per plek één kaart: de naam, de afstand en de omschrijving (dat ziet Bolle), het begin van het artikel (alleen
+    de telefoon, meteen zichtbaar), "Bron: Wikipedia" met de link naar het artikel, en Navigeer hierheen. Rijdend maakt
+    het platform er één regel van (rijden: eenregel in app.yaml): de naam en de afstand van de eerste plek."""
+    def een(titel, tekst):
+        return {"soort": "kaarten", "titel": "In de buurt", "waarde": "", "kaarten": [{"titel": titel, "tekst": tekst}],
+                "regel": titel[:24], "regels": [titel]}
+    try: ps = buurt(ctx)
+    except LookupError: return een("Plek onbekend", "Nog geen GPS")
+    if not ps: return een("Niets bekends binnen 5 km", BRON)
+    try: teksten = uitleg([p["pageid"] for p in ps])
+    except Exception: teksten = {}                      # dan alleen de namen; de volgende keer de tekst
+    kaarten = []
+    for p in ps:
+        k = {"titel": p["title"][:60], "tekst": (km(p["afstand"]) + (f" · {p['description']}" if p["description"] else ""))[:70],
+             "bron": BRON, "bron_url": artikel_url(p["title"]),
+             "naar": {"lat": p["lat"], "lon": p["lon"], "naam": p["title"][:40]}}
+        if teksten.get(p["pageid"]): k["uitleg"] = teksten[p["pageid"]]
+        kaarten.append(k)
+    return {"soort": "kaarten", "titel": "In de buurt", "waarde": "", "regel": regel_van(ps[0]), "kaarten": kaarten,
+            "regels": [f"{p['title']} · {km(p['afstand'])}" for p in ps] + [f"Bron: Wikipedia ({LICENTIE}), {WIKI}"]}
+
+def regel_van(p):
+    """Rijdend één regel van hooguit 24 tekens: de naam (zonder "(stad)" en dergelijke) en de afstand."""
+    afst, naam = km(p["afstand"]), re.sub(r"\s*\(.*?\)$", "", p["title"])
+    if afst == "dichtbij": afst = "hier"                # korter, zodat de naam vaker heel blijft
+    ruimte = 24 - len(afst) - 3
+    if len(naam) > ruimte:
+        naam = naam[:ruimte].rsplit(" ", 1)[0] if " " in naam[:ruimte] else naam[:ruimte]
+        naam = re.sub(r"(\s+(van|de|het|der|den|en|in|op|aan|bij|'t))+$", "", naam).rstrip(" ,-")
+    return f"{naam} · {afst}"
+
+# ---------------------------------------------------------------- tools voor de assistent (niet in beeld)
 def in_de_buurt(ctx, a):
-    try: ps = buurt(ctx, max(1.0, min(float(a.get("km") or 5), 10)))
+    try: ps = buurt(ctx, max(1.0, min(float(a.get("km") or STRAAL_KM), STRAAL_KM)), 5)
     except LookupError: return "Bolle weet nu niet waar hij is (geen GPS)."
     if not ps: return "Er staat niets bekends op Wikipedia binnen deze afstand."
-    return ("; ".join(regel(p) for p in ps) + ". Hemelsbreed, vanaf je plek op ca. 1 km nauwkeurig. Noem er een paar kort. "
+    regels = [f"{p['title']} ({km(p['afstand'])})" + (f": {p['description']}" if p["description"] else "") for p in ps]
+    return ("; ".join(regels) + ". Hemelsbreed, vanaf je plek op ca. 1 km nauwkeurig. Noem er een paar kort. "
             f"Bron: Wikipedia ({LICENTIE}).")
 
-def samenvatting(titel):
-    d = haal(f"{WIKI}/api/rest_v1/page/summary/" + urllib.parse.quote(titel.replace(" ", "_"), safe=""), 86400)
-    return d.get("title") or titel, (d.get("extract") or "").strip()
-
 def vertel_over(ctx, a):
-    onderwerp = str(a.get("onderwerp") or "").strip()[:120]
+    onderwerp = re.sub(r"\s+", " ", str(a.get("onderwerp") or "")).strip()[:120]
     if not onderwerp:
-        try: ps = buurt(ctx, 5, 1)
+        try: ps = buurt(ctx, STRAAL_KM, 1)
         except LookupError: return "Bolle weet nu niet waar hij is, en er is geen onderwerp genoemd. Vraag waarover."
         if not ps: return "Er staat niets bekends op Wikipedia in de buurt."
-        titel = ps[0]["title"]
+        pageid, titel = ps[0]["pageid"], ps[0]["title"]
     else:
-        r = api(action="query", list="search", srsearch=onderwerp, srlimit=1, srprop="")
-        hits = (r.get("query") or {}).get("search") or []
-        if not hits: return f"Op Wikipedia staat niets over '{onderwerp}'."
-        titel = hits[0]["title"]
-    titel, tekst = samenvatting(titel)
+        def zoek():
+            hits = (wiki(action="query", list="search", srsearch=onderwerp, srlimit=1, srprop="").get("query") or {}).get("search") or []
+            return [hits[0].get("pageid"), hits[0]["title"]] if hits else None
+        hit = ZOEK.een(onderwerp.lower(), zoek)
+        if not hit: return f"Op Wikipedia staat niets over '{onderwerp}'."
+        pageid, titel = hit
+    tekst = uitleg([pageid]).get(pageid, "")
     if not tekst: return f"Over {titel} staat geen samenvatting op Wikipedia."
-    return (f"{titel}: {tekst[:1200]} (Bron: Wikipedia-artikel '{titel}', {artikel_url(titel)}, licentie {LICENTIE}.) "
+    return (f"{titel}: {tekst} (Bron: Wikipedia-artikel '{titel}', {artikel_url(titel)}, licentie {LICENTIE}.) "
             "Vertel het kort en in je eigen woorden, in twee of drie zinnen, en zeg dat het van Wikipedia komt.")
 
 TOOLS = {"in_de_buurt": in_de_buurt, "vertel_over": vertel_over}
-
-VERHAAL_S = 600            # zo lang blijft een gekozen verhaal staan (alleen in het geheugen)
-_verhaal = {}              # installatie -> (tijd, pageid): op Vertel getikt
-
-def stukjes(tekst, n=70, hooguit=8):
-    """De tekst in stukjes van hooguit n tekens, op een spatie; is hij langer dan hooguit stukjes, dan eindigt de
-    laatste op een beletselteken."""
-    delen, nu = [], ""
-    for w in tekst.split():
-        if len(w) > n: w = w[:n]
-        if nu and len(nu) + 1 + len(w) > n:
-            delen.append(nu); nu = w
-            if len(delen) == hooguit: break
-        else: nu = f"{nu} {w}" if nu else w
-    else:
-        if nu: delen.append(nu)
-        return delen
-    laatste = delen[-1]
-    delen[-1] = (laatste if len(laatste) < n else laatste[:laatste.rfind(" ")] if " " in laatste else laatste[:n - 1]) + "…"
-    return delen
-
-def titel_van(pageid):
-    pages = (api(action="query", pageids=pageid, prop="info").get("query") or {}).get("pages") or []
-    return pages[0].get("title") if pages and not pages[0].get("missing") else None
-
-TERUG = {"tekst": "Terug", "actie": "terug"}
-
-def verhaal(ctx):
-    """Het verhaal van de gekozen plek als kaarten (samenvatting van Wikipedia, vegen om verder te lezen), of None."""
-    iid = str(ctx.get("installatie") or "")
-    v = _verhaal.get(iid)
-    if not v or time.time() - v[0] > VERHAAL_S:
-        _verhaal.pop(iid, None); return None
-    titel = titel_van(v[1])
-    if not titel: return None
-    titel, tekst = samenvatting(titel)
-    delen = stukjes(tekst, hooguit=7) or ["Geen samenvatting op Wikipedia"]
-    kaarten = [{"titel": titel[:60], "tekst": d, "bron": BRON, "knop": TERUG} for d in delen]
-    # laatste kaart: de volledige bronvermelding (artikel, waar het staat, licentie)
-    kaarten.append({"titel": "Bron", "tekst": f"Wikipedia: {titel}"[:44] + f", {LICENTIE}", "bron": "nl.wikipedia.org", "knop": TERUG})
-    return {"soort": "kaarten", "titel": titel[:24], "waarde": "", "kaarten": kaarten, "regels": [titel, bronregel(titel)]}
-
-def actie(ctx, a):
-    """Een tik op Bolle (nooit tijdens het rijden: dat weigert de broker al). Geeft de korte tekst (max. 40 tekens).
-      vertel-<pageid>  het verhaal van die plek tonen (in plaats van de lijst, tot Terug of 10 minuten)
-      terug            weer de plekken in de buurt"""
-    iid, w = str(ctx.get("installatie") or ""), a.get("actie") or ""
-    if w == "terug":
-        _verhaal.pop(iid, None); return "Plekken in de buurt"
-    if re.fullmatch(r"vertel-\d{1,12}", w):
-        if len(_verhaal) > 1000: _verhaal.clear()
-        _verhaal[iid] = (time.time(), int(w[7:])); return "Veeg om verder te lezen"
-    return "Dat ken ik niet"
-
-def blok(ctx, bid):
-    """Het scherm op Bolle (BolleOS 1.2): kaarten, zoals het nieuws. Eén plek per kaart (vegen voor de volgende), met
-    de afstand, een korte omschrijving, de bron en een knop Vertel. Na een tik op Vertel het verhaal van die plek als
-    kaarten, met Terug. De regels leest de assistent voor (en een oudere Bolle toont ze)."""
-    try: v = verhaal(ctx)
-    except Exception: v = None                          # Wikipedia hapert: dan gewoon de plekken
-    if v: return v
-    def een(titel, tekst=None):
-        return {"soort": "kaarten", "titel": "In de buurt", "kaarten": [{"titel": titel, **({"tekst": tekst} if tekst else {})}]}
-    try: ps = buurt(ctx, 5, 4)
-    except LookupError: return {**een("Plek onbekend", "Bolle heeft nog geen GPS"), "waarde": "", "regels": ["Geen GPS: plek onbekend"]}
-    if not ps: return {**een("Niets bekends binnen 5 km", "Bron: Wikipedia"), "waarde": "", "regels": ["Niets bekends binnen 5 km", "Bron: Wikipedia"]}
-    kaarten = [{"titel": p["title"][:60], "tekst": (km(p["afstand"]) + (f" · {p['description']}" if p.get("description") else ""))[:70],
-                "bron": BRON, **({"knop": {"tekst": "Vertel", "actie": f"vertel-{p['pageid']}", "pictogram": "info"}}
-                                        if isinstance(p.get("pageid"), int) else {}),
-                # de plek zelf: de telefoon (en Bolle via de telefoon) toont Navigeer hierheen
-                "naar": {"lat": p["coordinates"][0]["lat"], "lon": p["coordinates"][0]["lon"], "naam": p["title"][:40]}} for p in ps]
-    return {"soort": "kaarten", "titel": "In de buurt", "waarde": "", "kaarten": kaarten,
-            "regels": [f"{p['title']} · {km(p['afstand'])}" for p in ps] + [f"Bron: Wikipedia ({LICENTIE}), {WIKI}"]}
 
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass                      # geen plekken of vragen in de log
@@ -186,11 +230,8 @@ class H(BaseHTTPRequestHandler):
         except ValueError: return self.send(400, {})
         if self.path.startswith("/blok/"):
             try: return self.send(200, blok(rq.get("context") or {}, self.path[6:]))
+            except TeDruk: return self.send(200, {"titel": "In de buurt", "waarde": "", "regels": ["Even druk, zo weer."]})
             except Exception as e: return self.send(200, {"titel": "In de buurt", "waarde": "", "regels": [f"Nu niet op te halen ({type(e).__name__})."]})
-        if self.path == "/actie":
-            try: tekst = actie(rq.get("context") or {}, {k: str(rq.get(k) or "") for k in ("blok", "actie", "antwoord")})
-            except Exception: tekst = "Dat lukt nu niet"
-            return self.send(200, {"tekst": tekst})
         if self.path != "/mcp": return self.send(404, {})
         rid, p = rq.get("id"), rq.get("params") or {}
         if rq.get("method") == "tools/list":

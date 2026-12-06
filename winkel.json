@@ -60,17 +60,17 @@
   {
    "id": "reisgids",
    "naam": "Reisgids",
-   "versie": "1.2.1",
+   "versie": "1.3.0",
    "soort": "server",
    "kort": "Wat is er hier te zien?",
-   "lang": "Bezienswaardigheden, gebouwen en plaatsen langs de weg, met een kort verhaal erbij. Open de app op Bolle en veeg door de plekken in de buurt; tik op Vertel voor het verhaal van een kerk, kasteel of dorp (als je stilstaat). Bron: Wikipedia (gratis, zonder account).",
+   "lang": "Bezienswaardigheden, gebouwen en plaatsen in de buurt, elk met een kort stukje tekst erbij en een knop Navigeer hierheen. Op Bolle veeg je door de plekken. Tijdens het rijden zie je alleen de naam en de afstand van de eerste plek. Bron: Wikipedia, zonder account.",
    "categorie": "onderweg",
    "auteur": "openBolle",
    "logo": "apps/reisgids/logo.png",
    "afbeeldingen": [
     {
      "bestand": "apps/reisgids/afbeeldingen/scherm.png",
-     "uitleg": "Wat is er hier te zien? Bezienswaardigheden in de buurt, dichtstbij eerst."
+     "uitleg": "Wat is er hier te zien? Plekken in de buurt, elk met een kort stukje tekst."
     },
     {
      "bestand": "apps/reisgids/afbeeldingen/toestemming.png",
@@ -79,8 +79,8 @@
    ],
    "voorbeelden": [
     "Wat is er hier te zien?",
-    "Veeg door de plekken in de buurt",
-    "Tik op Vertel voor het verhaal van een plek"
+    "Een kort stukje over elke plek in de buurt",
+    "Navigeer hierheen"
    ],
    "bron": "https://github.com/jolynstudios/openbolle-apps/tree/main/apps/reisgids"
   },
