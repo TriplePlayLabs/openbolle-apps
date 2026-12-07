@@ -300,6 +300,9 @@ def rij(d):
     elif c.get("alarm_contact") is not None: r["waarde"] = "open" if c["alarm_contact"] else "dicht"
     return r
 
+KLEUR = "#7B3FE4"          # de eigen kleur van Homey (paars): de kaart in Mijn apps en de ring op Bolle
+
+
 def blok(ctx, bid):
     """Het scherm op Bolle. Tot vier schermen:
       vraag    als een garagedeur open staat: "Garage staat open. Dicht doen?" (alleen als je stilstaat, zoals de tool);
@@ -314,7 +317,7 @@ def blok(ctx, bid):
     try: devs = lees(ctx, 30)
     except NietGekoppeld:
         return {"titel": "Huis", "waarde": "", "regels": ["Nog niet gekoppeld", "Koppel eerst: Menu > Apps"],
-                "soort": "kaarten", "kaarten": [{"titel": "Nog niet gekoppeld", "tekst": "Koppel eerst: Menu > Apps > Homey"}]}
+                "soort": "kaarten", "kaarten": [{"titel": "Nog niet gekoppeld", "tekst": "Koppel eerst: Menu > Apps > Homey"}], "kleur": KLEUR}
     aan = [d for d in devs if d.get("class") == "light" and caps(d).get("onoff")]
     thermo = next((d for d in devs if d.get("class") == "thermostat" and caps(d).get("measure_temperature") is not None), None)
     temp = caps(thermo)["measure_temperature"] if thermo else None
@@ -331,7 +334,7 @@ def blok(ctx, bid):
     elif aan: waarde = f"{len(aan)} {'lamp' if len(aan) == 1 else 'lampen'}"
     else: waarde = ""
     naam = sessies.get(ctx.get("installatie"), (0, 0, "Huis"))[2]
-    uit = {"titel": "Thuis", "waarde": waarde, "regels": regels[:6], "blok": "huis"}
+    uit = {"titel": "Thuis", "waarde": waarde, "regels": regels[:6], "blok": "huis", "kleur": KLEUR}
 
     try: fav_d, fav_f = favorieten(ctx)
     except Exception: fav_d, fav_f = [], []
