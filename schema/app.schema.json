@@ -653,7 +653,7 @@
             "properties": {
               "bestand": {
                 "type": "string",
-                "pattern": "^[a-z0-9_/.-]{1,80}\\.png(?![\\s\\S])"
+                "pattern": "^(?![/.])(?!.*//)(?!.*/\\.)[a-z0-9_/.-]{1,80}\\.png(?![\\s\\S])"
               },
               "uitleg": {
                 "type": "string",
@@ -665,7 +665,7 @@
         "documentatie": {
           "description": "Handleiding in Markdown, in de map van de app. De winkel op de website toont hem als pagina.",
           "type": "string",
-          "pattern": "^[A-Za-z0-9_/.-]{1,80}\\.md(?![\\s\\S])"
+          "pattern": "^(?![/.])(?!.*//)(?!.*/\\.)[A-Za-z0-9_/.-]{1,80}\\.md(?![\\s\\S])"
         },
         "website": {
           "type": "string",
