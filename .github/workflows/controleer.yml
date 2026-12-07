@@ -36,6 +36,7 @@ jobs:
           node bin/openbolle.mjs controleer
           node bin/openbolle.mjs controleer sjabloon/mijnapp sjabloon/mijnapp-ts
           node bin/openbolle.mjs winkel --controleer
+          npm test
       - name: accessoire-app (nieuw, sleutel, onderteken, controleer, winkel)
         run: |
           B="$PWD/bin/openbolle.mjs"; T="$(mktemp -d)"; cd "$T"

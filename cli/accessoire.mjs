@@ -3,9 +3,9 @@
 // De grenzen hieronder zijn die van BolleOS (firmware/bolleos/main/accessoire/accessoire.h en winkels.c).
 import { execFileSync } from "node:child_process";
 import { createHash, createPublicKey, generateKeyPairSync, randomUUID, sign, verify } from "node:crypto";
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import YAML from "yaml";
 import { AANROEP, MANIFEST, appMappen, heeftAppMap, heeftManifest, leesManifest, leesNamen, manifestNaam } from "./gedeeld.mjs";
 
@@ -14,6 +14,8 @@ const MAX_PROFIEL = 16 * 1024;         // zo groot mag een profiel zijn dat Boll
 const MAX_INDEX = 48 * 1024;           // en zo groot winkel.json
 const MAX_IN_WINKEL = 16;              // accessoire-apps die Bolle uit alle winkels samen toont
 const ID = /^[a-z][a-z0-9_-]{1,30}$/;
+// De id van een (server-)app volgens schema/app.schema.json (properties.id.pattern). Een test houdt beide gelijk.
+export const SCHEMA_ID = /^[a-z][a-z0-9-]{2,31}$/;
 const STANDAARD_SLEUTEL = join(homedir(), ".openbolle", "winkel-sleutel.pem");
 
 const leesYaml = (pad) => YAML.parse(readFileSync(pad, "utf8")) ?? {};
@@ -105,6 +107,11 @@ export function accessoireFouten(map, m, { getekend = true } = {}) {
   else if (String(m.beschrijving.kort).length > 80) fout("beschrijving.kort te lang (hooguit 80 tekens)");
   for (const k of ["profiel", "handtekening"]) if (typeof m[k] !== "string" || !m[k]) fout(`'${k}' ontbreekt (het pad naar het ondertekende profiel, bijvoorbeeld dist/profiel.json)`);
   for (const k of ["rechten", "tools", "blokken", "runtime", "netwerk"]) if (m[k] !== undefined) fout(`'${k}' hoort bij een app, niet bij een accessoire-app`);
+  // een accessoire-app gaat niet langs het schema: de paden hier zelf nakijken (in de map van de app, geen '..')
+  const paden = [m.logo, m.profiel, m.handtekening, m.presentatie?.documentatie, ...(m.presentatie?.afbeeldingen ?? []).map((a) => a?.bestand)];
+  for (const pad of paden.filter((x) => x !== undefined && x !== null && x !== "")) {
+    try { binnen(map, pad); } catch (e) { fout(e.message); return f; }
+  }
   if (m.logo && !existsSync(join(map, m.logo))) fout(`logo ${m.logo} ontbreekt`);
   for (const a of m.presentatie?.afbeeldingen ?? []) if (!existsSync(join(map, a.bestand))) fout(`afbeelding ${a.bestand} ontbreekt`);
   if (m.presentatie?.documentatie && !existsSync(join(map, m.presentatie.documentatie))) fout(`documentatie ${m.presentatie.documentatie} ontbreekt`);
@@ -189,6 +196,41 @@ export async function onderteken(args) {
 
 /* ---------- winkel ---------- */
 
+/**
+ * Een relatief pad uit een manifest (dat van een bron komt en dus niet te vertrouwen is), als absoluut pad binnen
+ * `wortel`. Gooit bij een absoluut pad, een '..'-stuk, een backslash, een NUL-teken of alles wat buiten `wortel` uitkomt.
+ * Met `bron: true` moet het ook een gewoon bestand zijn en mag geen stuk van het pad (vanaf `wortel`) een symbolische
+ * link zijn: zo kan een bron geen bestand van buiten zijn eigen map de winkel in laten kopiëren.
+ */
+export function binnen(wortel, f, { wat = "pad", bron = false, map = false, hint = "" } = {}) {
+  if (typeof f !== "string" || !f) throw new Error(`${wat}: geen geldig pad (${JSON.stringify(f)})`);
+  if (f.includes("\0") || f.includes("\\")) throw new Error(`${wat}: ${JSON.stringify(f)} bevat een NUL-teken of backslash`);
+  if (isAbsolute(f) || f.startsWith("/")) throw new Error(`${wat}: ${JSON.stringify(f)} is een absoluut pad, alleen paden in de map zelf mogen`);
+  if (f.split("/").includes("..")) throw new Error(`${wat}: ${JSON.stringify(f)} wijst met '..' buiten de map`);
+  const w = resolve(wortel), p = resolve(w, f), r = relative(w, p);
+  if (r === ".." || r.startsWith(".." + sep) || isAbsolute(r) || (!r && !map)) throw new Error(`${wat}: ${JSON.stringify(f)} ligt buiten ${w}`);
+  if (bron) {
+    let hier = w;
+    for (const stuk of r ? r.split(sep) : []) {
+      hier = join(hier, stuk);
+      let st;
+      try { st = lstatSync(hier); } catch { throw new Error(`${wat}: ${f} ontbreekt in de bron${hint}`); }
+      if (st.isSymbolicLink()) throw new Error(`${wat}: ${f} is (of zit in) een symbolische link; een bron levert alleen gewone bestanden`);
+    }
+    if (!map && !lstatSync(p).isFile()) throw new Error(`${wat}: ${f} is geen gewoon bestand`);
+  }
+  return p;
+}
+
+/** Een id uit een manifest dat een mapnaam in de winkel wordt: dezelfde regel als het schema (accessoire-apps: ID). */
+function veiligeId(m) {
+  const regel = m?.soort === "accessoire" ? ID : SCHEMA_ID;
+  if (typeof m?.id !== "string" || !regel.test(m.id)) {
+    throw new Error(`id ${JSON.stringify(m?.id)} mag niet: kleine letters, cijfers en -${m?.soort === "accessoire" ? " of _" : ""}, beginnend met een letter (zie schema/app.schema.json)`);
+  }
+  return m.id;
+}
+
 const git = (args, cwd) => execFileSync("git", args, { cwd, stdio: ["ignore", "pipe", "pipe"], encoding: "utf8" }).trim();
 
 /** Haalt een bron op (repo op een vaste tag of commit) en geeft { map, commit } terug. */
@@ -263,14 +305,20 @@ export function bouwWinkel(root, { dev = false, log = () => {} } = {}) {
       const mappen = heeftManifest(map) ? [map] : appMappen(map).filter((d) => heeftManifest(d));
       if (!mappen.length) throw new Error(`${b.repo ?? b.pad}: geen ${MANIFEST} gevonden${b.map ? ` in ${b.map}` : ""}`);
       for (const d of mappen) {
+        // de map van de app moet echt in de bron liggen, zonder symbolische link ertussen
+        binnen(wortel, posix(relative(wortel, d)) || ".", { wat: `${b.repo ?? b.pad}: map`, bron: true, map: true });
+        binnen(d, manifestNaam(d), { wat: `${b.repo ?? b.pad}: manifest`, bron: true });   // ook het manifest zelf: geen link naar buiten
         const m = leesManifest(d);
-        if (vanBron.has(m.id)) throw new Error(`app '${m.id}' komt uit twee bronnen`);
-        const doel = join(root, uitMap, m.id);
+        // alles uit de bron is onbetrouwbaar: eerst id en paden nakijken, pas daarna iets wissen of kopiëren
+        const id = veiligeId(m);
+        if (vanBron.has(id)) throw new Error(`app '${id}' komt uit twee bronnen`);
+        const doel = binnen(join(root, uitMap), id, { wat: `${id}: doelmap` });
+        const hint = m.soort === "accessoire" ? " (is het profiel daar ondertekend en vastgelegd?)" : "";
+        const kopie = winkelBestanden(m, d).map((f) => [binnen(d, f, { wat: id, bron: true, hint }), binnen(doel, f, { wat: id })]);
         rmSync(doel, { recursive: true, force: true });
-        for (const f of winkelBestanden(m, d)) {
-          if (!existsSync(join(d, f))) throw new Error(`${m.id}: ${f} ontbreekt in de bron${m.soort === "accessoire" ? " (is het profiel daar ondertekend en vastgelegd?)" : ""}`);
-          mkdirSync(dirname(join(doel, f)), { recursive: true });
-          cpSync(join(d, f), join(doel, f));
+        for (const [van, naar] of kopie) {
+          mkdirSync(dirname(naar), { recursive: true });
+          cpSync(van, naar);
         }
         const pad = posix(relative(wortel, d));
         vanBron.set(m.id, b.repo ? `${b.repo.replace(/(\.git)?\/?$/, "")}/tree/${commit}${pad ? "/" + pad : ""}` : null);
@@ -287,14 +335,17 @@ export function bouwWinkel(root, { dev = false, log = () => {} } = {}) {
     gezien.add(m.id);
     const relMap = posix(relative(root, d));
     const bronUrl = vanBron.has(m.id) ? vanBron.get(m.id) : meta.bron ? String(meta.bron).replace(/\/$/, "") + (relMap ? "/" + relMap : "") : null;
+    veiligeId(m);
+    // de paden in het manifest blijven in de map van de app, en dus in de winkel
+    for (const f of winkelBestanden(m, d).slice(1)) binnen(d, f, { wat: m.id });
     const e = appRegel(m, d, root, bronUrl);
     for (const f of [e.logo, e.documentatie, e.profiel, e.handtekening, ...(e.afbeeldingen ?? []).map((a) => a.bestand)]) {
-      if (f && !existsSync(join(root, f))) throw new Error(`${m.id}: bestand ontbreekt: ${f}`);
+      if (f && !existsSync(binnen(root, f, { wat: m.id }))) throw new Error(`${m.id}: bestand ontbreekt: ${f}`);
     }
     if (e.soort === "accessoire") {
       if (!pem) throw new Error(`${m.id}: een winkel met accessoire-apps heeft een sleutel nodig (sleutel: in winkel.yaml)`);
-      const data = readFileSync(join(root, e.profiel));
-      if (!verify("sha256", data, pem, readFileSync(join(root, e.handtekening)))) {
+      const data = readFileSync(binnen(root, e.profiel, { wat: m.id }));
+      if (!verify("sha256", data, pem, readFileSync(binnen(root, e.handtekening, { wat: m.id })))) {
         throw new Error(`${m.id}: de handtekening klopt niet met de sleutel van deze winkel (${vinger(pem)}). Elk profiel in een winkel is ondertekend met de sleutel van die winkel.`);
       }
       const q = JSON.parse(data.toString("utf8"));
