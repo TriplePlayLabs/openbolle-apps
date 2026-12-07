@@ -6,6 +6,7 @@ import { Apparaat, startBroker } from "./broker.mjs";
 import { foutenVoor, waarschuwingenVoor } from "./controleer.mjs";
 import { antwoordVoorBolle, appVoorBolle, blokVoorBolle, hoofdblok } from "./bolle-usb.mjs";
 import { openBolle, png, zoekPoort } from "./usb-node.mjs";
+import { WAARSCHUWT, puntenVerzoek, puntenZeef } from "./punten.mjs";
 import { AANROEP, MANIFEST, PAKKET, actieProblemen, blokProblemen, controleerMelding, leesManifest, manifestNaam, postJson, startApp, vrijePoort, wachtOpGezond } from "./gedeeld.mjs";
 
 const WEB_POORT = 4660;
@@ -375,6 +376,18 @@ export async function dev(args) {
       if (req.method === "POST" && pad === "/api/tool") return stuur(...(await roepToolAan(await leesBody(req))));
       if (req.method === "POST" && pad.startsWith("/api/blok/")) {
         return stuur(...(await haalBlok(decodeURIComponent(pad.slice("/api/blok/".length)), await leesBody(req))));
+      }
+      if (req.method === "POST" && pad === "/api/punten") {
+        /* Plekken op de kaart, zoals de broker ze vraagt: alleen het vak van de plek (0,05 graden) en het gebied eromheen.
+         * body: { plek: "lat,lon" }. Antwoord: het verzoek, wat doorkomt (met of Bolle ervoor kan waarschuwen) en wat wegvalt. */
+        if (!(m.rechten ?? []).includes("kaart:punten")) return stuur(404, { fout: "deze app heeft het recht kaart:punten niet" });
+        const b = await leesBody(req);
+        const plek = leesPlek(b.plek === undefined ? o.plek : b.plek) ?? [52.0907, 5.1214];
+        const vraag = puntenVerzoek(plek[0], plek[1]);
+        const { status, json } = await postJson(`http://127.0.0.1:${appPoort}/punten`, { context: { plugin: m.id, taal: "nl", verzoek_id: "dev" }, ...vraag }, 5000);
+        const z = puntenZeef(m, json, vraag);
+        const mag = (m.rechten ?? []).includes("kaart:waarschuwen");
+        return stuur(200, { verzoek: vraag, status, punten: z.goed.map((p) => ({ ...p, waarschuwt: mag && WAARSCHUWT.includes(p.soort) })), weggevallen: z.weg, let_op: z.letOp });
       }
       if (req.method === "POST" && pad === "/api/melding/vergeet") { apparaat.vergeet(); return stuur(200, { ok: true }); }
       if (req.method === "POST" && pad === "/api/actie") { const [, j] = await doeActie(await leesBody(req)); return stuur(200, j); }

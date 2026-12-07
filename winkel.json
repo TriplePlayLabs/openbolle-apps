@@ -111,6 +111,17 @@
     "Staat de Tesla op slot?"
    ],
    "bron": "https://github.com/jolynstudios/openbolle-apps/tree/main/apps/tesla"
+  },
+  {
+   "id": "voorbeeld-punten",
+   "naam": "Proefpunten",
+   "versie": "0.1.0",
+   "soort": "server",
+   "kort": "Proefpunten op de kaart",
+   "lang": "Zet een paar vaste proefpunten op de kaart, van elke soort één: een controle, een gevaar, een afsluiting, een parkeerplek en een gewone plek. Voor de controle, het gevaar en de afsluiting kan Bolle onderweg waarschuwen. De punten zijn verzonnen en dienen alleen om te testen; er zit geen echte bron achter.",
+   "categorie": "onderweg",
+   "auteur": "openBolle",
+   "bron": "https://github.com/jolynstudios/openbolle-apps/tree/main/apps/voorbeeld-punten"
   }
  ]
 }

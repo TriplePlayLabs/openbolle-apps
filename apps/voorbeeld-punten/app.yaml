@@ -1,0 +1,45 @@
+# Voorbeeld: plekken op de kaart en waarschuwen onderweg (rechten kaart:punten en kaart:waarschuwen).
+# Vaste proefpunten, geen echte gegevens. Bedoeld om de kaart, de waarschuwing en "Staat het er nog?" mee te testen.
+manifest: 1
+id: voorbeeld-punten
+naam: Proefpunten
+versie: 0.1.0
+auteur:
+  naam: openBolle
+  email: plugins@openbolle.nl
+  github: openbolle
+  url: https://openbolle.nl
+licentie: MIT
+beschrijving:
+  kort: Proefpunten op de kaart
+  lang: >
+    Zet een paar vaste proefpunten op de kaart, van elke soort één: een controle, een gevaar, een afsluiting, een
+    parkeerplek en een gewone plek. Voor de controle, het gevaar en de afsluiting kan Bolle onderweg waarschuwen. De
+    punten zijn verzonnen en dienen alleen om te testen; er zit geen echte bron achter.
+categorie: onderweg
+pictogram: pin
+vereist:
+  bolleos: ">=1.2.0"
+  platform: ">=1.0 <2"
+  blokken: 1
+runtime:
+  taal: python
+  geheugen_mb: 32
+  cpu: 0.1
+  tijdslimiet_ms: 2000
+  opslag_kb: 0
+rechten:
+  - kaart:punten              # plekken tonen op de kaart
+  - kaart:waarschuwen         # laten waarschuwen voor controle, gevaar en afsluiting
+# geen internet, geen plek van de gebruiker: de broker vraagt per vak van ongeveer 5 km
+punten:
+  soorten: [controle, gevaar, afsluiting, parkeren, plek]
+  verversen_s: 120
+  antwoorden: true            # het antwoord op "Staat het er nog?" ontvangen, alleen van wie dat goedvindt
+privacy:
+  doel: Vaste proefpunten tonen om de kaart en de waarschuwingen te testen.
+  gegevens:
+    - De app krijgt alleen een vak van ongeveer 5 km waarvoor punten gevraagd worden, nooit wie het vraagt of waar die precies is
+    - Met jouw toestemming het antwoord ja of nee op "Staat het er nog?" bij een proefpunt, zonder verdere gegevens; de app telt alleen hoeveel
+  bewaartermijn: Niets wordt bewaard; de tellers verdwijnen als de app opnieuw start.
+  derden: []

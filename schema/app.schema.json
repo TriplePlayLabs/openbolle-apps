@@ -673,6 +673,41 @@
           "pattern": "^https://[^\\s\\x00-\\x1f\\x7f]+(?![\\s\\S])"
         }
       }
+    },
+    "punten": {
+      "description": "Plekken op de kaart (recht kaart:punten). De broker vraagt ze op met POST /punten, per vak van ongeveer 5 km; de app ziet nooit waar iemand precies is. Kleur, icoon en het moment van waarschuwen bepaalt openBolle.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "soorten"
+      ],
+      "properties": {
+        "soorten": {
+          "description": "Welke soorten plekken de app aanlevert. Een punt met een andere soort valt weg. Alleen controle, gevaar en afsluiting kunnen een waarschuwing geven (met het recht kaart:waarschuwen).",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "controle",
+              "gevaar",
+              "afsluiting",
+              "parkeren",
+              "plek"
+            ]
+          }
+        },
+        "verversen_s": {
+          "description": "Hoe lang de broker een antwoord per vak bewaart voor hij opnieuw vraagt (standaard 120).",
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 3600
+        },
+        "antwoorden": {
+          "description": "De app wil het antwoord op 'Staat het er nog?' ontvangen (POST /punten/antwoord). Alleen van gebruikers die dat goedvinden.",
+          "type": "boolean"
+        }
+      }
     }
   },
   "allOf": [
@@ -810,6 +845,71 @@
           "blokken"
         ]
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "rechten": {
+            "contains": {
+              "const": "kaart:waarschuwen"
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "rechten": {
+            "contains": {
+              "const": "kaart:punten"
+            }
+          },
+          "punten": {
+            "properties": {
+              "soorten": {
+                "contains": {
+                  "enum": [
+                    "controle",
+                    "gevaar",
+                    "afsluiting"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "punten"
+        ]
+      },
+      "then": {
+        "properties": {
+          "rechten": {
+            "contains": {
+              "const": "kaart:punten"
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "rechten": {
+            "contains": {
+              "const": "kaart:punten"
+            }
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "punten"
+        ]
+      }
     }
   ],
   "$defs": {
@@ -834,7 +934,9 @@
         "vragen:stellen",
         "voertuig:snelheid",
         "voertuig:energie",
-        "personen:ontmoeten"
+        "personen:ontmoeten",
+        "kaart:punten",
+        "kaart:waarschuwen"
       ]
     },
     "pictogram": {

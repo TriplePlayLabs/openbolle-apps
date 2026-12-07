@@ -1,0 +1,7 @@
+{
+  "_uitleg": "Rond elk anker komen vijf proefpunten, van elke soort één. Pas de ankers aan om op een andere plek te testen (naam: hooguit 10 tekens, komt in de titel). Met overal: true komt hetzelfde patroon ook in het midden van elk vak van 0,05 graad, zodat er overal in het land iets te zien is. Gebruik alleen openbare plekken, geen huisadres.",
+  "ankers": [
+    {"naam": "Utrecht", "lat": 52.0907, "lon": 5.1214}
+  ],
+  "overal": true
+}

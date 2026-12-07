@@ -5,6 +5,7 @@ import { isIP } from "node:net";
 import { basename, join, relative, resolve } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
 import { accessoireFouten } from "./accessoire.mjs";
+import { puntenManifestFouten, puntenVerzoek, puntenZeef } from "./punten.mjs";
 import { MANIFEST, appMappen, blokProblemen, heeftManifest, leesManifest, leesNamen, leesSchema, postJson, startApp, vrijePoort, wachtOpGezond } from "./gedeeld.mjs";
 
 const VERBODEN_WOORDEN = /(negeer|ignore|vergeet).{0,30}(instructie|instruction|regels|rules)|system prompt|systeemprompt/i;
@@ -108,6 +109,7 @@ export function foutenVoor(map) {
   if (tools.length && !r.has("spraak:tools")) f.push(`${pid}: tools zonder recht spraak:tools`);
   if (m.blokken?.length && !r.has("blokken:tonen")) f.push(`${pid}: blokken zonder recht blokken:tonen`);
   if (m.taken?.length && !r.has("achtergrond:taken")) f.push(`${pid}: taken zonder recht achtergrond:taken`);
+  for (const x of puntenManifestFouten(m)) f.push(`${pid}: ${x}`);   // plekken op de kaart (het schema dwingt dit ook af)
   const hosts = m.netwerk?.uitgaand ?? [];
   if (hosts.length && !r.has("netwerk:uitgaand")) f.push(`${pid}: netwerk.uitgaand zonder recht netwerk:uitgaand`);
   if (r.has("netwerk:uitgaand") && !hosts.length) f.push(`${pid}: recht netwerk:uitgaand zonder hosts`);
@@ -203,6 +205,15 @@ async function vergelijk(pid, m, poort, letOp = []) {
         f.push(`${pid}: blok ${b.id} geeft geen geldig blok`);
       } else for (const x of blokProblemen(j, rechten)) letOp.push(`${pid}: blok ${b.id}: ${x}`);
     } catch (e) { f.push(`${pid}: blok ${b.id}: ${e.message}`); }
+  }
+  if (rechten.has("kaart:punten")) { // POST /punten moet antwoorden met {"punten": [...]} binnen het gevraagde gebied
+    const vraag = puntenVerzoek(52.0907, 5.1214);
+    try {
+      const { json: j } = await postJson(`http://127.0.0.1:${poort}/punten`, { context: { plugin: pid, taal: "nl", verzoek_id: "test" }, ...vraag }, 5000);
+      const z = puntenZeef(m, j, vraag);
+      for (const x of z.weg) f.push(`${pid}: /punten: ${x}`);
+      for (const x of z.letOp) letOp.push(`${pid}: /punten: ${x}`);
+    } catch (e) { f.push(`${pid}: /punten: ${e.message}`); }
   }
   return f;
 }

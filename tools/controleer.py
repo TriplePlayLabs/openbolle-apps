@@ -11,6 +11,8 @@ Nodig: pip install pyyaml jsonschema
 """
 import ipaddress, json, os, re, subprocess, sys, time, urllib.request
 import yaml, jsonschema
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import punten
 
 HIER = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCHEMA = json.load(open(os.path.join(HIER, "schema", "app.schema.json")))
@@ -73,6 +75,12 @@ def fouten_voor(map_):
     if (m.get("tools")) and "spraak:tools" not in r: f.append(f"{pid}: tools zonder recht spraak:tools")
     if (m.get("blokken")) and "blokken:tonen" not in r: f.append(f"{pid}: blokken zonder recht blokken:tonen")
     if (m.get("taken")) and "achtergrond:taken" not in r: f.append(f"{pid}: taken zonder recht achtergrond:taken")
+    # plekken op de kaart: het schema dwingt dit ook af, hier in gewone taal
+    if "kaart:waarschuwen" in r and "kaart:punten" not in r: f.append(f"{pid}: recht kaart:waarschuwen kan niet zonder kaart:punten")
+    if m.get("punten") and "kaart:punten" not in r: f.append(f"{pid}: punten zonder recht kaart:punten")
+    if "kaart:punten" in r and not m.get("punten"): f.append(f"{pid}: recht kaart:punten zonder blok punten")
+    if "kaart:waarschuwen" in r and not set((m.get("punten") or {}).get("soorten") or []) & set(punten.WAARSCHUWT):
+        f.append(f"{pid}: recht kaart:waarschuwen zonder soort die kan waarschuwen ({', '.join(punten.WAARSCHUWT)})")
     hosts = (m.get("netwerk") or {}).get("uitgaand") or []
     if hosts and "netwerk:uitgaand" not in r: f.append(f"{pid}: netwerk.uitgaand zonder recht netwerk:uitgaand")
     if "netwerk:uitgaand" in r and not hosts: f.append(f"{pid}: recht netwerk:uitgaand zonder hosts")
@@ -114,6 +122,15 @@ def contract(map_):
                 j = json.load(urllib.request.urlopen(rq, timeout=5))
                 if not isinstance(j, dict) or not isinstance(j.get("regels", []), list): f.append(f"{pid}: blok {b['id']} geeft geen geldig blok")
             except Exception as e: f.append(f"{pid}: blok {b['id']}: {e}")
+        if "kaart:punten" in m["rechten"]:      # POST /punten moet antwoorden met {"punten": [...]} binnen het gevraagde gebied
+            vraag = punten.verzoek(52.0907, 5.1214)
+            rq = urllib.request.Request(f"http://127.0.0.1:{poort}/punten", headers={"Content-Type": "application/json"},
+                                        data=json.dumps({"context": {"plugin": pid, "taal": "nl", "verzoek_id": "test"}, **vraag}).encode())
+            try:
+                j = json.load(urllib.request.urlopen(rq, timeout=5))
+                if not isinstance(j, dict) or not isinstance(j.get("punten"), list): f.append(f"{pid}: /punten geeft geen {{\"punten\": [...]}}")
+                else: f += [f"{pid}: /punten: {x}" for x in punten.zeef(m, j, vraag)[1]]
+            except Exception as e: f.append(f"{pid}: /punten: {e}")
         return f
     finally:
         subprocess.run(["docker", "rm", "-f", cid], capture_output=True)

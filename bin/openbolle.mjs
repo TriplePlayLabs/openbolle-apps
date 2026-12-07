@@ -21,6 +21,8 @@ Gebruik: ${AANROEP} <opdracht>
       Start de app met een testbroker en opent "Bolle in de browser": tools aanroepen, het blok zien zoals
       Bolle het tekent (scherm of lijst, regel op het beginscherm, melding), plek, rijden en instellingen
       kiezen. --bolle: ook op je eigen Bolle via USB (debugstand). Stoppen: Ctrl-C.
+      Een app met het recht kaart:punten: POST /api/punten {"plek": "lat,lon"} op de dev-server laat zien welke
+      plekken doorkomen en welke wegvallen (de pagina tekent ze nog niet).
 
   controleer [map ...] [--contract] [--lokaal]
       Controleert ${MANIFEST} (schema en regels). Zonder map: de app hier, of alle mappen in apps/.

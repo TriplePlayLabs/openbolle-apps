@@ -3,6 +3,7 @@
 
     python3 apps/reisgids/plugin.py &                  # of: docker run -p 8080:8080 ...
     python3 tools/testbroker.py apps/reisgids vertel_over '{"onderwerp": "Dom van Utrecht"}'
+    python3 tools/testbroker.py apps/voorbeeld-punten --punten --plek 52.0907,5.1214    # plekken op de kaart
 
 De testbroker zet de omhulling (context) zoals de echte broker dat doet, en beantwoordt de terugroep-API zelf:
 opslag in het geheugen, en /plugin/v1/data/* met voorbeelddata uit tools/voorbeelddata.json.
@@ -10,6 +11,7 @@ opslag in het geheugen, en /plugin/v1/data/* met voorbeelddata uit tools/voorbee
 import argparse, json, os, secrets, threading, urllib.request
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 import yaml
+import punten
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 opslag, TOKEN = {}, secrets.token_urlsafe(16)
@@ -39,12 +41,26 @@ class Terug(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser()
-    a.add_argument("map"); a.add_argument("tool"); a.add_argument("args", nargs="?", default="{}")
+    a.add_argument("map"); a.add_argument("tool", nargs="?"); a.add_argument("args", nargs="?", default="{}")
+    a.add_argument("--punten", action="store_true", help="vraag POST /punten voor het vak van --plek en toon wat doorkomt")
     a.add_argument("--plek", help="lat,lon"); a.add_argument("--rijdt", action="store_true")
     a.add_argument("--app", "--plugin", dest="app", default="http://127.0.0.1:8080"); a.add_argument("--poort", type=int, default=8000)
     o = a.parse_args()
     pad = next((os.path.join(o.map, n) for n in ("app.yaml", "plugin.yaml") if os.path.isfile(os.path.join(o.map, n))), os.path.join(o.map, "app.yaml"))
     m = yaml.safe_load(open(pad))
+    if o.punten:
+        # Zoals de broker: alleen het vak (0,05 graden) en het gebied eromheen. Geen installatie, geen plek, geen token.
+        lat, lon = map(float, (o.plek or "52.0907,5.1214").split(","))
+        vraag = punten.verzoek(lat, lon)
+        r = urllib.request.Request(o.app + "/punten", data=json.dumps({"context": {"plugin": m["id"], "taal": "nl", "verzoek_id": "test"}, **vraag}).encode(),
+                                   headers={"Content-Type": "application/json"})
+        antwoord = json.load(urllib.request.urlopen(r, timeout=10))
+        goed, weg = punten.zeef(m, antwoord, vraag)
+        waarschuwen = "kaart:waarschuwen" in m["rechten"]
+        print(json.dumps({"verzoek": vraag, "doorgekomen": [{**p, "waarschuwt": waarschuwen and p["soort"] in punten.WAARSCHUWT} for p in goed],
+                          "weggevallen": weg, "let_op": punten.opmerkingen(goed)}, indent=2, ensure_ascii=False))
+        raise SystemExit(1 if weg else 0)
+    if not o.tool: a.error("geef een tool, of --punten")
     srv = ThreadingHTTPServer(("127.0.0.1", o.poort), Terug); threading.Thread(target=srv.serve_forever, daemon=True).start()
     inst = {i["sleutel"]: i["standaard"] for i in m.get("instellingen") or [] if "standaard" in i}
     ctx = {"installatie": "ins_test", "taal": "nl", "instellingen": inst, "aanroep_token": TOKEN, "verzoek_id": "test"}

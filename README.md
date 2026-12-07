@@ -38,6 +38,7 @@ Create the signing key once and keep it private. Sign again after each change to
 ## Examples
 
 - [Kilometers](apps/kilometers/) remembers trips for one installation.
+- [Proefpunten](apps/voorbeeld-punten/) puts test places on the map and lets Bolle warn for them.
 - [Reisgids](apps/reisgids/) looks up nearby sights with approximate location.
 - [Homey](apps/homey/) connects an account and controls home devices.
 - [Tesla](apps/tesla/) shows battery level, range and charging status. It also passes the battery level and range to Bolle, so Bolle can suggest a fast charger when the battery runs low.
