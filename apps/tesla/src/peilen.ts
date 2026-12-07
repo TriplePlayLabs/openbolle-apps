@@ -14,7 +14,8 @@
 const MIN = 60;
 
 export const PEIL = {
-  actiefS: 5 * MIN,          // rijden of laden: de auto is wakker, een vraag kost niets extra aan accu
+  actiefS: 5 * MIN,          // rijden: de auto is wakker, een vraag kost niets extra aan accu
+  ladenS: 1 * MIN,           // laden: elke minuut, zodat de openBolle-app "Genoeg geladen" op tijd zegt (wakker, ~30 vragen per laadbeurt)
   wakkerS: 30 * MIN,         // geparkeerd en wakker: met rust laten, zodat hij in slaap valt (Tesla raadt dat aan)
   slaapS: 20 * MIN,          // slaapt: eerst na 20 min weer kijken, dan steeds langer
   slaapMaxS: 60 * MIN,       // ... tot hooguit een uur
@@ -36,7 +37,8 @@ export const laadtNu = (laden?: string) => laden === "Charging" || laden === "St
 export function verversS(s: PeilStand, deel = 0): number {
   let t: number;
   if (s.slaapt) t = Math.min(PEIL.slaapMaxS, PEIL.slaapS * 2 ** Math.max(0, (s.slaapReeks ?? 1) - 1));
-  else if (s.rijdt || laadtNu(s.laden)) t = PEIL.actiefS;
+  else if (laadtNu(s.laden)) t = PEIL.ladenS;
+  else if (s.rijdt) t = PEIL.actiefS;
   else t = PEIL.wakkerS;
   if (deel >= 0.9) t *= 4;
   else if (deel >= 0.7) t *= 2;

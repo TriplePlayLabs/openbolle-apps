@@ -10,7 +10,8 @@ const MIN = 60_000;
 
 test("rijden of laden: vaak; wakker geparkeerd: met rust laten; slapend: steeds langer", () => {
   assert.equal(verversS({ tijd: 0, slaapt: false, rijdt: true }), PEIL.actiefS);
-  assert.equal(verversS({ tijd: 0, slaapt: false, laden: "Charging" }), PEIL.actiefS);
+  assert.equal(verversS({ tijd: 0, slaapt: false, laden: "Charging" }), PEIL.ladenS);
+  assert.equal(PEIL.ladenS, 60);                                     // laden: elke minuut (Genoeg geladen in de app)
   assert.equal(verversS({ tijd: 0, slaapt: false, laden: "Complete" }), PEIL.wakkerS);
   assert.equal(verversS({ tijd: 0, slaapt: true, slaapReeks: 1 }), 20 * 60);
   assert.equal(verversS({ tijd: 0, slaapt: true, slaapReeks: 2 }), 40 * 60);
