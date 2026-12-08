@@ -1,21 +1,21 @@
 # Tesla
 
-Met de app **Tesla** zie je op Bolle hoe vol je Tesla is, hoe ver je nog komt, of hij laadt en of hij op slot staat. Open de app op Bolle of zie de accu op je beginscherm.
+Met de app **Tesla** zie je op openBolle hoe vol je Tesla is, hoe ver je nog komt, of hij laadt en of hij op slot staat. Open de app op openBolle of in de openBolle-app, of zie de accu op je beginscherm.
 
 ## Zo werkt het
 
 Je gebruikt je **eigen app bij Tesla**. Tesla vraagt dat van iedereen die de gegevens van een auto wil lezen. Die app maak je één keer aan, gratis. openBolle maakt het koppelen mogelijk, maar betaalt niets en ziet je wachtwoord nooit.
 
 - **Kosten:** Tesla rekent per aanvraag, en je krijgt elke maand **$10 gratis tegoed** van Tesla. De app doet hooguit 3000 aanvragen per maand (ongeveer $6) en blijft dus binnen dat tegoed.
-- **Zuinig:** Bolle kijkt alleen bij Tesla als je Bolle of de app gebruikt: tijdens het rijden of laden hooguit eens per 5 minuten, als de auto geparkeerd en wakker is eens per half uur (zodat hij kan inslapen), en als hij slaapt eens per 20 minuten tot eens per uur. Vraagt Tesla om te wachten, dan wacht Bolle. Een slapende Tesla wordt **nooit vanzelf gewekt**. Bolle vraagt het eerst, want wakker maken kost een paar cent.
-- **Privacy:** de app leest geen locatie. Je Client ID, je Secret en de toegang tot je auto worden versleuteld bewaard bij je Bolle. Verwijder je de app, dan wordt alles gewist.
+- **Zuinig:** de app kijkt alleen bij Tesla als je openBolle of de openBolle-app gebruikt: tijdens het rijden of laden hooguit eens per 5 minuten, als de auto geparkeerd en wakker is eens per half uur (zodat hij kan inslapen), en als hij slaapt eens per 20 minuten tot eens per uur. Vraagt Tesla om te wachten, dan wacht de app. Een slapende Tesla wordt **nooit vanzelf gewekt**. openBolle vraagt het eerst, want wakker maken kost een paar cent.
+- **Privacy:** de app leest geen locatie. Je Client ID, je Secret en de toegang tot je auto worden versleuteld bewaard bij openBolle. Verwijder je de app, dan wordt alles gewist.
 
 Je hebt nodig: een Tesla-account met je auto erin, je telefoon en ongeveer een kwartier.
 
 ## Stap 1: je app bij Tesla
 
 1. Ga naar [developer.tesla.com](https://developer.tesla.com) en log in met je Tesla-account. Kies **Fleet API-toepassing aanmaken**.
-2. **Gegevens applicatie:** een naam, bijvoorbeeld *Bolle van Sam*, en bij het doel: *mijn eigen auto uitlezen op mijn Bolle*.
+2. **Gegevens applicatie:** een naam, bijvoorbeeld *openBolle van Sam*, en bij het doel: *mijn eigen auto uitlezen op mijn openBolle*.
 3. **Client-gegevens:**
 
    | Veld | Invullen |
@@ -31,25 +31,27 @@ Je hebt nodig: een Tesla-account met je auto erin, je telefoon en ongeveer een k
 
 Deel je Client Secret met niemand, ook niet in een chat of e-mail. Je vult hem alleen in op het formulier van stap 3.
 
-## Stap 2: de app op Bolle
+## Stap 2: de app op openBolle
 
-1. Op Bolle: **Menu > Systeem > Apps > Nieuwe app > Tesla > Toestaan**.
-2. Kies bij **Menu > Systeem > Apps** de app Tesla en tik op **Koppelen**. Bolle toont een QR-code.
+1. Op openBolle: **Menu > Systeem > Apps > Nieuwe app > Tesla > Toestaan**.
+2. Kies bij **Menu > Systeem > Apps** de app Tesla en tik op **Koppelen**. openBolle toont een QR-code.
 3. Scan die met je telefoon.
+
+Heb je de openBolle-app, dan kan het ook daar: open Tesla bij **Apps** en tik op **Koppelen**. Daarna gaat het verder zoals in stap 3.
 
 ## Stap 3: koppelen op je telefoon
 
 1. Je ziet het formulier van openBolle. Vul je **Client ID** en **Client Secret** in en tik op **Opslaan en inloggen bij Tesla**.
 2. openBolle meldt je app aan bij Tesla. Dat is een eis van Tesla; daarvoor staat een publieke sleutel op de site van openBolle.
 3. Je komt bij Tesla zelf. Log in en geef toestemming.
-4. Klaar: *Tesla is gekoppeld aan je Bolle*. Binnen een paar minuten zie je je accu op Bolle.
+4. Klaar: Tesla is gekoppeld. Binnen een paar minuten zie je je accu op openBolle.
 
 ## Wat je ziet
 
-- **De app op Bolle:** de accu groot in het midden, bijvoorbeeld *78%*, met een rode ring langs de rand en het bereik eronder. Veeg naar het tweede scherm voor twee knoppen: **Ververs** kijkt nu bij Tesla, **Wekken** maakt een slapende auto wakker (dat kost een paar cent). De knoppen werken alleen als je stilstaat. Tik twee keer op je beginscherm en kies **Apps** (boven).
+- **De app op openBolle:** de accu groot in het midden, bijvoorbeeld *78%*, met een petrolkleurige ring langs de rand en het bereik eronder. Veeg naar het tweede scherm voor twee knoppen: **Ververs** kijkt nu bij Tesla, **Wekken** maakt een slapende auto wakker (dat kost een paar cent). De knoppen werken alleen als je stilstaat. Tik twee keer op je beginscherm en kies **Apps** (boven).
 - **Op het beginscherm:** om de beurt met de temperatuur onder de klok, bijvoorbeeld *Tesla 78%*.
-- **Meldingen:** Bolle meldt het als je Tesla **klaar is met laden**, of **niet op slot** staat terwijl er niemand in of bij de auto is. Omdat Bolle niet steeds bij Tesla kijkt (zie *Zuinig*), kan een melding wat later komen.
-- **Accu bijna leeg:** de app geeft de accu en het bereik door aan Bolle (vanaf versie 1.3.0 van de app en BolleOS 1.0.21). Bij 20% accu, of als je nog hooguit 60 km komt, zet Bolle vanzelf de dichtstbijzijnde snellader in beeld. Eén tik op **Rij erheen** en hij navigeert erheen. Bij 10%, of nog hooguit 30 km, doet hij dat nog een keer. Laadt je Tesla, dan waarschuwt Bolle niet. Bolle gebruikt hiervoor dezelfde stand als het scherm: je Tesla wordt er niet voor gewekt.
+- **Meldingen:** openBolle meldt het als je Tesla **klaar is met laden**, of **niet op slot** staat terwijl er niemand in of bij de auto is. Omdat de app niet steeds bij Tesla kijkt (zie *Zuinig*), kan een melding wat later komen.
+- **Accu bijna leeg:** de app geeft de accu en het bereik door aan openBolle (vanaf versie 1.3.0 van de app en BolleOS 1.0.21). Bij 20% accu, of als je nog hooguit 60 km komt, zet openBolle vanzelf de dichtstbijzijnde snellader in beeld. Eén tik op **Rij erheen** en hij navigeert erheen. Bij 10%, of nog hooguit 30 km, doet hij dat nog een keer. Laadt je Tesla, dan waarschuwt openBolle niet. openBolle gebruikt hiervoor dezelfde stand als het scherm: je Tesla wordt er niet voor gewekt.
 - **Vragen:** *"Hoe vol is mijn Tesla?"*, *"Laadt de auto nog?"*, *"Staat de Tesla op slot?"*
 - **Slaapt je auto?** Dan zie je de laatst bekende stand, met de tijd erbij. Tik op **Wekken** (tweede scherm, als je stilstaat) als je de stand van nu wilt.
 

@@ -2,7 +2,7 @@
 // Draaien: npm test   (bouwt eerst met tsc, test dan dist/)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { klaarSinds, laadTekst, melding, tegel, zin } from "../dist/tegel.js";
+import { KLEUR, klaarSinds, laadTekst, melding, nietGekoppeld, tegel, zin } from "../dist/tegel.js";
 
 const NU = Date.parse("2026-11-24T15:00:00Z");          // 16:00 in Nederland
 const MIN = 60_000;
@@ -47,9 +47,27 @@ test("nog geen stand: geen waarde, een kaart en de knoppen", () => {
   assert.equal(b.schermen[0].kaarten[0].titel, "De auto slaapt");
 });
 
+test("niet gekoppeld: alleen een regel (openBolle maakt er een kaart van), geen kaart of knoppen naast het koppelvak van de app", () => {
+  const b = nietGekoppeld();
+  assert.deepEqual([b.titel, b.waarde, b.regels, b.kleur], ["Tesla", "", ["Koppel eerst: Menu > Apps > Tesla"], KLEUR]);
+  assert.equal(b.schermen, undefined);
+  assert.equal(b.kaarten, undefined);
+  assert.equal(b.soort, undefined);
+});
+
+test("de eigen kleur: geen rood (ernstig) of een andere meldingskleur, en wit leesbaar erop (zoals kit_on in BolleOS)", () => {
+  const n = parseInt(KLEUR.slice(1), 16), rgb = [n >> 16, (n >> 8) & 255, n & 255];
+  const lin = (c) => (c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  const lum = 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
+  assert.ok(lum <= 0.38, "BolleOS zet er wit op");
+  assert.ok(0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2] <= 150, "de openBolle-app zet er wit op");
+  assert.ok(1.05 / (lum + 0.05) >= 4.3, "wit leest goed");
+  for (const m of ["#E5484D", "#FF8A1F", "#3CC8F0", "#3477F5", "#34C759", "#B58CFF", "#FFD23F", "#7B3FE4", "#E31937"]) assert.notEqual(KLEUR, m);
+});
+
 test("twee schermen in de kleur van Tesla: de accu en de knoppen die de app echt kan", () => {
   const b = tegel(wakker, NU);
-  assert.equal(b.kleur, "#E31937");
+  assert.equal(b.kleur, "#00897B");
   assert.equal(b.blok, "accu");
   const [accu, kn] = b.schermen;
   assert.deepEqual([accu.soort, accu.waarde, accu.meter, accu.regel], ["waarde", "52%", 52, "266 km bereik"]);

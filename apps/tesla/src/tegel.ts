@@ -1,5 +1,5 @@
 /**
- * De stand van een Tesla als tekst en als scherm op Bolle. Alleen rekenen en tekst, geen netwerk: zo is dit te testen
+ * De stand van een Tesla als tekst en als scherm op openBolle. Alleen rekenen en tekst, geen netwerk: zo is dit te testen
  * (zie test/). plugin.ts haalt de stand op bij Tesla.
  *
  * Het scherm van Bolle (BolleOS 1.2) heeft twee schermen, in de kleur van Tesla:
@@ -11,8 +11,15 @@
  */
 import { alarm, kaarten, knoppen, waarde, type Blok, type BlokMelding, type Scherm } from "./openbolle.js";
 
-/** De eigen kleur van de app: de ring, de knoppen en de bevestiging. */
-export const KLEUR = "#E31937";
+/**
+ * De eigen kleur van de app (petrol, elektrisch rijden): de ring, de knoppen en de bevestiging op openBolle, en de kaart
+ * in Mijn apps en de kop in de openBolle-app. Geen rood: dat is in openBolle alleen voor ernstig (ook geen oranje,
+ * cyaan, blauw, groen, geel of lila: meldingskleuren; geen paars: dat is Homey). Donker genoeg voor witte tekst.
+ */
+export const KLEUR = "#00897B";
+
+/** Wat openBolle zelf toont zolang Tesla niet gekoppeld is (een regel wordt daar een kaart). */
+export const KOPPEL_REGEL = "Koppel eerst: Menu > Apps > Tesla";
 
 /** Wat deze app echt kan na een tik op Bolle (zie actie in plugin.ts). */
 export const KNOPPEN: Scherm = knoppen("Tesla", [
@@ -129,6 +136,15 @@ export function melding(s: Stand, nu = Date.now()): BlokMelding | undefined {
     return alarm("Tesla klaar met laden", "bolt", { kleur: "ok", geluid: "SFX_MSG", id: `laden-klaar-${Math.floor(s.klaarSinds / 1000)}` });
   }
   return undefined;
+}
+
+/**
+ * Nog niet gekoppeld: alleen een regel, geen kaart en geen knoppen (Ververs en Wekken kunnen dan niets). De
+ * openBolle-app zet zelf al een vak "Koppel Tesla" boven het scherm (het platform zegt koppelen: true) en toont geen
+ * regels, dus daar staat het niet dubbel; openBolle heeft geen koppelvak en maakt van de regel een kaart.
+ */
+export function nietGekoppeld(): Blok {
+  return { titel: "Tesla", waarde: "", regels: [KOPPEL_REGEL], blok: "accu", kleur: KLEUR };
 }
 
 /** Het scherm: de accu groot met de ring en het bereik, en de knoppen; de assistent leest ook laden, slot, temperatuur. */

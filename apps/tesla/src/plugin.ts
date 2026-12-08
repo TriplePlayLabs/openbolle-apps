@@ -13,7 +13,7 @@
  * - Tesla geeft afstanden in mijlen; Bolle toont kilometers.
  */
 import { broker, BrokerFout, kaarten, maakPlugin, schermen, type Actie, type Argumenten, type Blok, type Context, type Voertuig, type VoertuigWil } from "./openbolle.js";
-import { KLEUR, KNOPPEN, klaarSinds, tegel, wanneer, zin, type Stand } from "./tegel.js";
+import { KLEUR, KNOPPEN, KOPPEL_REGEL, klaarSinds, nietGekoppeld, tegel, wanneer, zin, type Stand } from "./tegel.js";
 import { extraVelden } from "./energie.js";
 import { laadtNu, magKijken, wachtMs } from "./peilen.js";
 
@@ -196,10 +196,10 @@ async function stand(ctx: Context, d: Record<string, unknown>, vorige: Stand | n
 // ---------------------------------------------------------------- tekst
 
 function foutTekst(e: unknown): string {
-  if (e instanceof NietGekoppeld) return "De app Tesla is nog niet gekoppeld. Koppel hem op Bolle: Menu, Apps, Tesla, Koppelen, en scan de QR-code.";
+  if (e instanceof NietGekoppeld) return "De app Tesla is nog niet gekoppeld. Koppel hem in de openBolle-app, of op openBolle: Menu, Apps, Tesla, Koppelen, en scan de QR-code.";
   if (e instanceof TegoedOp) return `Deze maand zijn al ${MAAND_MAX} aanvragen bij Tesla gedaan. Om je Tesla-tegoed te sparen wacht ik tot volgende maand.`;
   if (e instanceof TeslaFout) {
-    if (e.status === 401) return "Tesla accepteert de koppeling niet meer. Koppel de app opnieuw op Bolle (Menu, Apps, Tesla).";
+    if (e.status === 401) return "Tesla accepteert de koppeling niet meer. Koppel de app opnieuw in de openBolle-app, of op openBolle (Menu, Apps, Tesla).";
     if (e.status === 403) return "Tesla geeft geen toegang. Heb je bij het inloggen toestemming gegeven voor de gegevens van je auto?";
     if (e.status === 404) return "Ik vind geen Tesla bij dit account.";
     if (e.status === 412) return "Tesla vraagt eerst om de app bij hen in orde te maken (domein of betaalgegevens). Zie de uitleg van de app Tesla.";
@@ -210,9 +210,9 @@ function foutTekst(e: unknown): string {
   return "Tesla is nu niet bereikbaar.";
 }
 
-/** Kort, voor het scherm: elke regel past op één regel van Bolle. */
+/** Kort, voor het scherm: elke regel past op één regel van openBolle. */
 function foutRegels(e: unknown): string[] {
-  if (e instanceof NietGekoppeld) return ["Nog niet gekoppeld", "Koppel eerst: Menu > Apps"];
+  if (e instanceof NietGekoppeld) return [KOPPEL_REGEL];
   if (e instanceof TegoedOp) return [`${MAAND_MAX} aanvragen deze maand`, "Tegoed bij Tesla gespaard", "Volgende maand weer"];
   if (e instanceof TeslaFout) {
     if (e.status === 401) return ["Koppeling verlopen", "Koppel opnieuw: Menu > Apps"];
@@ -251,6 +251,7 @@ async function accu(ctx: Context): Promise<Blok> {
   try {
     return tegel(await haal(ctx));
   } catch (e) {
+    if (e instanceof NietGekoppeld) return nietGekoppeld();       // geen kaart: de openBolle-app heeft al een koppelvak
     const r = foutRegels(e);
     return { ...schermen("Tesla", [kaarten("Tesla", [{ titel: r[0]!, ...(r[1] ? { tekst: r[1] } : {}) }]), KNOPPEN], { blok: "accu", kleur: KLEUR }),
       waarde: "", regels: r };
