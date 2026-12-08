@@ -114,7 +114,7 @@
       "$ref": "#/$defs/pictogram"
     },
     "logo": {
-      "description": "Eigen logo: een PNG in de map van de app (vierkant, minstens 256 × 256 px, hooguit 100 KB). Bolle en de winkel tonen het rond bijgesneden; zonder logo het pictogram.",
+      "description": "Eigen logo: een PNG in de map van de app (vierkant, minstens 256 × 256 px, hooguit 100 KB). openBolle en de winkel tonen het rond bijgesneden; zonder logo het pictogram.",
       "type": "string",
       "pattern": "^[a-z0-9_-]{1,40}\\.png(?![\\s\\S])"
     },
@@ -627,7 +627,7 @@
     "voorbeelden": {
       "type": "array",
       "maxItems": 5,
-      "description": "Zinnen die je aan Bolle kunt vragen. Geen vaste commando's: het taalmodel kiest de tool op de beschrijving; deze zinnen staan in de winkel, op het toestemmingsscherm en bij de app.",
+      "description": "Zinnen die je aan openBolle kunt vragen. Geen vaste commando's: het taalmodel kiest de tool op de beschrijving; deze zinnen staan in de winkel, op het toestemmingsscherm en bij de app.",
       "items": {
         "type": "string",
         "minLength": 4,
@@ -635,12 +635,12 @@
       }
     },
     "presentatie": {
-      "description": "Voor de winkel op de website en in het portaal: afbeeldingen, een handleiding en een website. Bolle zelf toont alleen naam, logo en beschrijving.kort.",
+      "description": "Voor de winkel op de website en in het portaal: afbeeldingen, een handleiding en een website. openBolle zelf toont alleen naam, logo en beschrijving.kort.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "afbeeldingen": {
-          "description": "Schermen van Bolle met je app (PNG, 466 × 466 of kleiner, hooguit 200 KB per stuk), in de map van de app.",
+          "description": "Schermen van openBolle met je app (PNG, 466 × 466 of kleiner, hooguit 200 KB per stuk), in de map van de app.",
           "type": "array",
           "maxItems": 8,
           "items": {
