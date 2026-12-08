@@ -1,9 +1,9 @@
-# Kilometers: zakelijke en privéritten bijhouden door te tikken (kilometerregistratie voor de auto van de zaak).
-# Geen internet: alles staat in de opslag van de broker, per installatie (opslag:klein).
+# Kilometers: een rittenregistratie, zakelijk en privé, vanzelf of met tikken (auto van de zaak, eigen auto, ondernemer).
+# Geen internet: alles staat in de opslag van de broker, per installatie (opslag:klein), alleen van deze gebruiker.
 manifest: 1
 id: kilometers
 naam: Kilometers
-versie: 1.2.1
+versie: 2.0.0
 auteur:
   naam: openBolle
   email: plugins@openbolle.nl
@@ -11,20 +11,23 @@ auteur:
   url: https://openbolle.nl
 licentie: MIT
 beschrijving:
-  kort: Zakelijke en privéritten bijhouden
+  kort: Rittenregistratie, zakelijk en privé
   lang: >
-    Houd je zakelijke en privékilometers bij, handig voor een lease- of bedrijfsauto. Tik bij vertrek op Zakelijk of
-    Privé en bij aankomst op Klaar. De app meet de afstand ongeveer met de plek van openBolle; die pas je daarna aan met
-    +1 km of -1 km en je tikt op Bewaar. De app telt per maand en per jaar op, zakelijk en privé apart. Hij bewaart de laatste 100 ritten
-    en de totalen per maand; het is een hulpmiddel, geen volledige rittenadministratie voor de Belastingdienst.
+    Houdt je ritten vanzelf bij: rijd je weg, dan begint een rit, en sta je vijf minuten stil, dan is hij klaar. Elke rit
+    is zakelijk of privé (kies wat standaard is) en wissel je met één tik. Bij stilstand kijk je een rit na: de afstand,
+    het doel en zakelijk of privé. Voor een auto van de zaak zie je je privékilometers tegen de grens van 500 km per
+    jaar, voor een eigen auto je zakelijke kilometers met de vergoeding of aftrek (0,25 euro per km in 2026). In de
+    openBolle-app exporteer je de rittenlijst van een jaar als CSV, met datum, kilometerstanden, vertrek- en
+    aankomstadres en doel, zoals de Belastingdienst die vraagt. De afstand is een schatting met de plek van openBolle;
+    vul je kilometerstand in en kijk de ritten na.
 categorie: auto
 pictogram: route
 logo: logo.png
 voorbeelden:
-  - Tik op Zakelijk als je vertrekt
-  - Tik op Klaar als je er bent, en dan op Bewaar
-  - Zie je zakelijke kilometers van deze maand
-  - Wis de laatste rit met Wis rit
+  - Rijd weg, en de rit begint vanzelf
+  - Zet een rit met één tik op privé
+  - Zie hoeveel privékilometers je dit jaar nog hebt tot 500
+  - Exporteer de rittenlijst van dit jaar als CSV
 
 vereist:
   bolleos: ">=0.3.5"
@@ -35,16 +38,16 @@ runtime:
   taal: python
   geheugen_mb: 48
   cpu: 0.1
-  tijdslimiet_ms: 3000
-  opslag_kb: 16           # één sleutel 'ritten': hooguit 100 ritten + totalen van 25 maanden, ruim onder 16 KB
+  tijdslimiet_ms: 4000
+  opslag_kb: 256          # de ritten van dit en vorig jaar (ritten-JJJJ) en de staat; ruim 1000 ritten per jaar
 
 rechten:
   - spraak:tools
   - blokken:tonen
   - opslag:klein
-  - vragen:stellen          # de knoppen op Bolle: Zakelijk, Privé, Klaar, +1 km, Bewaar, Wis rit (nooit tijdens het rijden)
-  - locatie:afgerond        # de afstand van een lopende rit ongeveer meten (plek op ca. 1 km); alleen de laatste plek tijdens de rit
-  - rit:status              # alleen meten terwijl de auto rijdt, zodat een stilstaande auto geen kilometers maakt
+  - vragen:stellen          # de knoppen: Zakelijk, Privé, Klaar, zakelijk aan/uit, km bijstellen, doel, wissen (nooit tijdens het rijden)
+  - locatie:afgerond        # de afstand schatten en thuis of werk herkennen (plek op ca. 1 km)
+  - rit:status              # vanzelf beginnen bij wegrijden en stoppen bij stilstaan; stilstaand telt niets mee
 # geen internet
 
 tools:
@@ -114,23 +117,80 @@ tools:
     rijden: true
     max_tekens: 200
 
+instellingen:
+  - sleutel: situatie
+    type: keuze
+    label: Welke auto
+    uitleg: Bepaalt wat de app optelt. Auto van de zaak telt je privékilometers tegen de grens van 500 km per jaar; een eigen auto telt je zakelijke kilometers met de vergoeding of aftrek per km.
+    opties:
+      - { waarde: zaak, label: Auto van de zaak }
+      - { waarde: eigen, label: "Eigen auto, werkgever vergoedt" }
+      - { waarde: ondernemer, label: "Eigen auto, als ondernemer" }
+    standaard: zaak
+  - sleutel: standaard
+    type: keuze
+    label: Een nieuwe rit is
+    uitleg: Wat een rit is als hij vanzelf begint. Je zet hem daarna met één tik om. Woon-werkverkeer is bij een auto van de zaak zakelijk.
+    opties:
+      - { waarde: zakelijk, label: Zakelijk }
+      - { waarde: prive, label: Privé }
+    standaard: zakelijk
+  - sleutel: automatisch
+    type: schakelaar
+    label: Ritten vanzelf bijhouden
+    uitleg: Een rit begint als je wegrijdt en is klaar als je vijf minuten stilstaat. Uit = alleen ritten die je zelf begint met Zakelijk of Privé.
+    standaard: true
+  - sleutel: kmstand
+    type: getal
+    label: Kilometerstand nu
+    uitleg: Vul in wat de teller nu aangeeft. Daarna rekent de app de begin- en eindstand van elke rit uit. Vul hem af en toe opnieuw in; een verschil staat in de rittenlijst als niet geregistreerd.
+    min: 0
+    max: 2000000
+  - sleutel: kenteken
+    type: tekst
+    label: Kenteken
+    uitleg: Voor bovenaan de rittenlijst.
+    patroon: "^[A-Za-z0-9 -]{0,12}$"
+  - sleutel: auto
+    type: tekst
+    label: Merk en type
+    uitleg: Voor bovenaan de rittenlijst, bijvoorbeeld Skoda Enyaq.
+    patroon: "^.{0,40}$"
+  - sleutel: thuis
+    type: tekst
+    label: Thuisadres
+    uitleg: Komt in de rittenlijst bij ritten die thuis beginnen of eindigen. Welke plek thuis is, leg je vast met Thuis/werk in de app.
+    patroon: "^.{0,80}$"
+  - sleutel: werk
+    type: tekst
+    label: Werkadres
+    uitleg: Zoals het thuisadres, voor je werk.
+    patroon: "^.{0,80}$"
+  - sleutel: doelen
+    type: tekst
+    label: Vaste doelen
+    uitleg: Gescheiden door komma's, bijvoorbeeld Kantoor, Klant Jansen. Met de knop Doel kies je er een bij een rit.
+    patroon: "^.{0,300}$"
+
 blokken:
   - id: kilometers
     soort: tegel
     titel: Kilometers
     pictogram: route
-    verversen_s: 60         # tijdens een rit vaker een plek, voor de afstand
+    verversen_s: 60         # elke keer een plek en of de auto rijdt: daarmee houdt de app de rit vanzelf bij
     rijden: eenregel
     hoofdscherm: true
 
 privacy:
-  doel: Je zakelijke en privéritten bijhouden en optellen, voor je eigen kilometerregistratie.
+  doel: Je ritten bijhouden en optellen, zakelijk en privé, voor je eigen kilometerregistratie en de rittenlijst die je zelf exporteert.
   gegevens:
-    - Per rit - datum, zakelijk of privé, de afstand, en als je die noemt de begin- en eindstand en het doel - bewaard in de opslag van de broker van openBolle (hooguit de laatste 100 ritten)
-    - Totalen per maand (zakelijk en privé), van de laatste 25 maanden
-    - Tijdens een lopende rit de laatste plek, afgerond op ongeveer 1 km, om de afstand te meten; gewist zodra je de rit bewaart of wist. Bewaarde ritten hebben geen plek
-    - De app heeft geen internet
-  bewaartermijn: Tot je de rit wist, hij als oudste uit de laatste 100 valt, of je de app verwijdert; dan wordt alles gewist.
+    - Per rit - begin- en eindtijd, zakelijk of privé, de afstand, de begin- en eindstand en het doel - in de opslag van de broker van openBolle, alleen voor jou
+    - Per rit waar hij begon en eindigde - thuis, werk of een plek afgerond op ongeveer 1 km - zodat de rittenlijst een vertrek- en aankomstadres heeft
+    - Tijdens een rit de laatste plek (afgerond op ongeveer 1 km), en zonder rit de plek waar de auto stilstaat, als vertrekpunt van de volgende rit
+    - Je instellingen - welke auto, kenteken, merk en type, thuis- en werkadres, vaste doelen en de kilometerstand
+    - De plek van thuis en werk, als je die vastlegt (afgerond op ongeveer 1 km)
+    - De app heeft geen internet en deelt niets; de rittenlijst gaat alleen naar je telefoon als je zelf op exporteren tikt
+  bewaartermijn: De ritten van dit en vorig kalenderjaar; oudere ritten gaan weg (exporteer de rittenlijst op tijd). Alles gaat weg als je de app verwijdert of een rit wist.
   derden: []
 presentatie:
   afbeeldingen:
