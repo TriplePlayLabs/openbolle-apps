@@ -47,6 +47,8 @@ class H(BaseHTTPRequestHandler):
         try: rq = json.loads(self.rfile.read(n) or b"{}")
         except ValueError: return self.stuur({}, 400)
         ctx = rq.get("context") if isinstance(rq.get("context"), dict) else {}
+        if self.path == "/mcp":                          # geen tools meer (3.0.0), wel een geldig antwoord voor het contract
+            return self.stuur({"jsonrpc": "2.0", "id": rq.get("id"), "result": {"tools": []}})
         if self.path == "/blok/kilometers":
             try: return self.stuur(blok_kilometers(ctx))
             except Exception as e: return self.stuur({"titel": "Kilometers", "waarde": "", "regels": [f"{UITLEG}. ({type(e).__name__})"]})
