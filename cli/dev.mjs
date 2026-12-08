@@ -68,8 +68,8 @@ export async function dev(args) {
   const rechten = new Set(m.rechten ?? []);
   const tools = new Map((m.tools ?? []).map((t) => [t.naam, t]));
   const blokken = new Map((m.blokken ?? []).map((b) => [b.id, b]));
-  const hoofd = hoofdblok(m);                           /* alleen dit blok toont Bolle (net als de broker) */
-  const apparaat = new Apparaat(m);                     /* wat de broker voor Bolle doet: lijst, beginscherm, melding één keer */
+  const hoofd = hoofdblok(m);                           /* alleen dit blok toont openBolle (net als de broker) */
+  const apparaat = new Apparaat(m);                     /* wat de broker voor openBolle doet: lijst, beginscherm, melding één keer */
   const standaardInstellingen = Object.fromEntries((m.instellingen ?? []).filter((i) => "standaard" in i).map((i) => [i.sleutel, i.standaard]));
 
   const brokerPoort = await vrijePoort();
@@ -83,7 +83,7 @@ export async function dev(args) {
     if (stoppen) return;
     stoppen = true;
     console.log("\nStoppen ...");
-    try { if (bolle) { await bolle.usb.uit(); bolle.stop(); } } catch { /* Bolle al weg */ }
+    try { if (bolle) { await bolle.usb.uit(); bolle.stop(); } } catch { /* openBolle al weg */ }
     await kind?.stop();
     for (const s of servers) { s.closeAllConnections?.(); s.close(); }
     process.exit(code);
@@ -125,7 +125,7 @@ export async function dev(args) {
 
   let teller = 0;
   /** De context zoals de broker hem zou sturen, met alleen wat de rechten toestaan. */
-  let laatsteStaat = {};                                /* wat de pagina het laatst meegaf; voor tegels die Bolle zelf vraagt */
+  let laatsteStaat = {};                                /* wat de pagina het laatst meegaf; voor tegels die openBolle zelf vraagt */
   function maakContext(staat) {
     if (staat && Object.keys(staat).some((k) => ["plek", "rijdt", "instellingen"].includes(k))) laatsteStaat = { plek: staat.plek, rijdt: staat.rijdt, instellingen: staat.instellingen };
     else staat = laatsteStaat;
@@ -159,7 +159,7 @@ export async function dev(args) {
     if (rijdt && t.rijden === false) {
       return [200, { tekst: "Deze functie kan niet tijdens het rijden.", isError: true, door_broker: true, context: ctx, notities }];
     }
-    if (t.bevestigen) notities.push("bevestigen: true. Op Bolle vraagt de assistent eerst \"Zal ik ...?\"; hier voer ik hem meteen uit.");
+    if (t.bevestigen) notities.push("bevestigen: true. Op openBolle vraagt de assistent eerst \"Zal ik ...?\"; hier voer ik hem meteen uit.");
     const start = Date.now();
     const rq = { jsonrpc: "2.0", id: teller, method: "tools/call", params: { name: naam, arguments: args }, context: ctx };
     const { json } = await postJson(`http://127.0.0.1:${appPoort}/mcp`, rq, Math.max(10_000, (m.runtime?.tijdslimiet_ms ?? 4000) * 3));
@@ -173,15 +173,15 @@ export async function dev(args) {
     let melding;
     if (json?.result?.melding !== undefined && !json.result.isError) {
       const k = controleerMelding(json.result.melding, rechten, undefined, { bericht: false });
-      if (k.melding) { melding = k.melding; notities.push(`Met melding "${melding.titel}" (icoon ${melding.icoon}${melding.kleur ? `, kleur ${melding.kleur}` : ""}${melding.geluid ? `, geluid ${melding.geluid}` : ", stil"}): Bolle toont hem zodra het antwoord is uitgesproken.`); }
+      if (k.melding) { melding = k.melding; notities.push(`Met melding "${melding.titel}" (icoon ${melding.icoon}${melding.kleur ? `, kleur ${melding.kleur}` : ""}${melding.geluid ? `, geluid ${melding.geluid}` : ", stil"}): openBolle toont hem zodra het antwoord is uitgesproken.`); }
       else notities.push(`De melding vervalt: ${k.reden}.`);
     }
     if (bolle && body.op_bolle !== false) {
       try {
         await bolle.usb.stuurJson("antwoord", antwoordVoorBolle(tekst.slice(0, max)));
         if (melding) await bolle.usb.stuurJson("melding", melding);
-        notities.push("Ook op je Bolle getoond (berichten" + (melding ? " en melding" : "") + ").");
-      } catch (e) { notities.push(`Niet op je Bolle: ${e.message}`); }
+        notities.push("Ook op je openBolle getoond (berichten" + (melding ? " en melding" : "") + ").");
+      } catch (e) { notities.push(`Niet op je openBolle: ${e.message}`); }
     }
     return [200, { tekst, isError: Boolean(json?.result?.isError), voor_het_model: tekst.slice(0, max), melding, antwoord: json, context: ctx, notities, ms }];
   }
@@ -206,31 +206,31 @@ export async function dev(args) {
     if (!goed) return [200, { fout: `de app gaf HTTP ${status} en geen geldig blok`, antwoord: json, context: ctx, notities, ms }];
     for (const n of blokProblemen(json, rechten)) notities.push(n);
     const limiet = m.runtime?.tijdslimiet_ms ?? 4000;
-    if (ms > limiet) notities.push(`Duurde ${ms} ms; op het platform is de tijdslimiet ${limiet} ms (daarna toont Bolle de vorige tegel).`);
+    if (ms > limiet) notities.push(`Duurde ${ms} ms; op het platform is de tijdslimiet ${limiet} ms (daarna toont openBolle de vorige tegel).`);
     const isHoofd = b === hoofd;
     const uit = apparaat.blok(b, json, { rijdt, meld: meld && isHoofd });
-    if (!uit.blok) notities.push("Zonder het recht blokken:tonen toont Bolle geen blok.");
+    if (!uit.blok) notities.push("Zonder het recht blokken:tonen toont openBolle geen blok.");
     const blok = uit.blok ?? { titel: String(json.titel || b.titel), waarde: "", regels: [] };
-    if (rijdt && (b.rijden ?? "volledig") === "verborgen") notities.push("De auto rijdt en dit blok heeft rijden: verborgen: Bolle toont alleen de titel.");
-    else if (rijdt && b.rijden === "eenregel") notities.push("De auto rijdt en dit blok heeft rijden: eenregel: Bolle toont één regel.");
-    if (!isHoofd) notities.push(`Dit is niet het hoofdblok (${hoofd?.id}): Bolle toont alleen het hoofdblok (hoofdscherm: true, anders het eerste).`);
+    if (rijdt && (b.rijden ?? "volledig") === "verborgen") notities.push("De auto rijdt en dit blok heeft rijden: verborgen: openBolle toont alleen de titel.");
+    else if (rijdt && b.rijden === "eenregel") notities.push("De auto rijdt en dit blok heeft rijden: eenregel: openBolle toont één regel.");
+    if (!isHoofd) notities.push(`Dit is niet het hoofdblok (${hoofd?.id}): openBolle toont alleen het hoofdblok (hoofdscherm: true, anders het eerste).`);
     /* de melding: voor de voorbeeldweergave altijd, naar Bolle alleen de eerste keer (zoals de broker) */
     let melding = uit.melding.melding ?? undefined, naarBolle = uit.melding.nieuw;
     if (json.melding !== undefined && json.melding !== null) {
       if (!melding) { const k = controleerMelding(json.melding, rechten); if (k.melding) melding = k.melding; }
       if (!melding) notities.push(`De melding vervalt: ${uit.melding.reden ?? controleerMelding(json.melding, rechten).reden}.`);
-      else if (!isHoofd) notities.push("De melding gaat niet naar Bolle: alleen een melding uit het hoofdblok gaat mee in de lijst.");
-      else if (!meld) notities.push(`Met melding "${melding.titel}": die gaat alleen mee als Bolle de lijst ophaalt (elke 2 minuten), niet bij dit blok.`);
-      else if (naarBolle) notities.push(`Met melding "${melding.titel}": de broker stuurt hem nu één keer naar Bolle, ook tijdens het rijden. Een nieuwe komt pas als "id" (of zonder id de titel) verandert, of als de melding er eerst even uit was.`);
-      else notities.push(`Melding "${melding.titel}" is ${uit.melding.reden ?? "al gestuurd"}: Bolle krijgt hem niet nog eens. Verander "id", haal hem even uit het blok, of kies "Vergeet gestuurde melding".`);
+      else if (!isHoofd) notities.push("De melding gaat niet naar openBolle: alleen een melding uit het hoofdblok gaat mee in de lijst.");
+      else if (!meld) notities.push(`Met melding "${melding.titel}": die gaat alleen mee als openBolle de lijst ophaalt (elke 2 minuten), niet bij dit blok.`);
+      else if (naarBolle) notities.push(`Met melding "${melding.titel}": de broker stuurt hem nu één keer naar openBolle, ook tijdens het rijden. Een nieuwe komt pas als "id" (of zonder id de titel) verandert, of als de melding er eerst even uit was.`);
+      else notities.push(`Melding "${melding.titel}" is ${uit.melding.reden ?? "al gestuurd"}: openBolle krijgt hem niet nog eens. Verander "id", haal hem even uit het blok, of kies "Vergeet gestuurde melding".`);
     }
     const lijst = isHoofd && uit.blok ? apparaat.lijstItem(uit.blok, naarBolle ? melding : null) : null;
     if (bolle && body.op_bolle !== false && isHoofd && uit.blok) {
       try {
         await bolle.usb.stuurJson("blok", blokVoorBolle(blok));
         if (melding && naarBolle) await bolle.usb.stuurJson("melding", melding);
-        notities.push("Ook op je Bolle gezet" + (melding && naarBolle ? ", met de melding." : "."));
-      } catch (e) { notities.push(`Niet op je Bolle: ${e.message}`); }
+        notities.push("Ook op je openBolle gezet" + (melding && naarBolle ? ", met de melding." : "."));
+      } catch (e) { notities.push(`Niet op je openBolle: ${e.message}`); }
     }
     return [200, { blok, hoofdblok: isHoofd, lijst, thuis: lijst ? apparaat.thuisRegel(lijst) : null, melding, melding_naar_bolle: naarBolle,
       antwoord: json, context: ctx, notities, ms }];
@@ -245,9 +245,9 @@ export async function dev(args) {
     const { ctx, notities, rijdt } = maakContext(body);
     const a = { blok: String(body.blok ?? ""), actie: String(body.actie ?? ""), antwoord: String(body.antwoord ?? "") };
     if (rijdt) return [409, { status: 409, fout: "Kan alleen als je stilstaat", tekst: "Kan alleen als je stilstaat",
-      notities: ["De auto rijdt: de broker weigert elk antwoord (409) en Bolle toont \"Kan alleen als je stilstaat\". Op Bolle zelf kun je dan ook niet tikken."] }];
+      notities: ["De auto rijdt: de broker weigert elk antwoord (409) en openBolle toont \"Kan alleen als je stilstaat\". Op openBolle zelf kun je dan ook niet tikken."] }];
     if (!rechten.has("vragen:stellen")) return [403, { status: 403, fout: "Dat lukte niet", tekst: "Dat lukte niet",
-      notities: [`De app heeft het recht vragen:stellen niet: de broker weigert het antwoord (403) en Bolle toont "Dat lukte niet". Zet vragen:stellen bij rechten in ${MANIFEST}.`] }];
+      notities: [`De app heeft het recht vragen:stellen niet: de broker weigert het antwoord (403) en openBolle toont "Dat lukte niet". Zet vragen:stellen bij rechten in ${MANIFEST}.`] }];
     if (!["ja", "nee", "tik", "aan", "uit"].includes(a.antwoord)) return [400, { status: 400, fout: "antwoord: ja, nee, tik, aan of uit", tekst: "Dat lukte niet", notities: [] }];
     if (!/^[a-z0-9-]{1,32}$/.test(a.actie)) a.actie = "";
     if (!/^[A-Za-z0-9_-]{1,32}$/.test(a.blok)) a.blok = "";
@@ -263,14 +263,14 @@ export async function dev(args) {
     }
     for (const n of actieProblemen(json, rechten)) notities.push(n);
     const limiet = m.runtime?.tijdslimiet_ms ?? 4000;
-    if (ms > limiet) notities.push(`Duurde ${ms} ms; op het platform is de tijdslimiet ${limiet} ms (daarna toont Bolle "Dat lukte niet").`);
+    if (ms > limiet) notities.push(`Duurde ${ms} ms; op het platform is de tijdslimiet ${limiet} ms (daarna toont openBolle "Dat lukte niet").`);
     const { antwoord, melding } = apparaat.actieAntwoord(json);
-    if (melding.reden && !melding.nieuw && melding.melding) notities.push(`Melding "${melding.melding.titel}" is al gestuurd: Bolle krijgt hem niet nog eens.`);
+    if (melding.reden && !melding.nieuw && melding.melding) notities.push(`Melding "${melding.melding.titel}" is al gestuurd: openBolle krijgt hem niet nog eens.`);
     else if (melding.reden) notities.push(`De melding vervalt: ${melding.reden}.`);
     if (bolle && body.op_bolle !== false) {
-      try { if (melding.nieuw) await bolle.usb.stuurJson("melding", melding.melding); } catch (e) { notities.push(`Niet op je Bolle: ${e.message}`); }
+      try { if (melding.nieuw) await bolle.usb.stuurJson("melding", melding.melding); } catch (e) { notities.push(`Niet op je openBolle: ${e.message}`); }
     }
-    if (hoofd) haalBlok(hoofd.id, { meld: false, op_bolle: body.op_bolle }).catch(() => {});   /* Bolle haalt daarna het blok opnieuw */
+    if (hoofd) haalBlok(hoofd.id, { meld: false, op_bolle: body.op_bolle }).catch(() => {});   /* openBolle haalt daarna het blok opnieuw */
     return [200, { status: 200, tekst: antwoord.tekst || "Doorgegeven", naar_bolle: antwoord, antwoord: json,
       melding: melding.melding ?? undefined, melding_naar_bolle: melding.nieuw, context: ctx, notities, ms }];
   }
@@ -302,16 +302,16 @@ export async function dev(args) {
   let bolle = null, bolleFout = "";
   async function zetOpBolle() {
     const st = await bolle.usb.stand();
-    if (!st.debug) throw new Error("de debugstand van Bolle staat uit: Menu -> Systeem -> Debug (of de knop op de pagina)");
+    if (!st.debug) throw new Error("de debugstand van openBolle staat uit: Menu -> Systeem -> Debug (of de knop op de pagina)");
     await bolle.usb.stuurJson("plugin", appVoorBolle(m));
     if (hoofd) await haalBlok(hoofd.id, { meld: false });
     return st;
   }
-  async function verbindBolle() {                       /* ook opnieuw, na een herstart van Bolle (debugstand aan) */
+  async function verbindBolle() {                       /* ook opnieuw, na een herstart van openBolle (debugstand aan) */
     try { bolle?.stop(); } catch { /* al dicht */ }
     bolle = null; bolleFout = "";
     const poort = o.bolle === "auto" ? zoekPoort() : o.bolle;
-    if (!poort) { bolleFout = "geen Bolle gevonden op USB"; return; }
+    if (!poort) { bolleFout = "geen openBolle gevonden op USB"; return; }
     try {
       const b = openBolle(poort, { log: (soort, r) => { if (soort === "bolle" && /^DEV (VRAAG|UIT|fout)/.test(r)) console.log(`[bolle] ${r}`); } });
       bolle = b;
@@ -323,8 +323,8 @@ export async function dev(args) {
       });
       b.usb.on("fout", (e) => { if (bolle === b) { bolleFout = e.message; console.log(`[bolle] ${e.message}`); } });
       const st = await zetOpBolle();
-      console.log(`Je Bolle (${poort}, BolleOS ${st.versie}): ${m.naam} staat bovenaan in Menu -> Apps.`);
-    } catch (e) { bolleFout = e.message; console.log(`Je Bolle: ${e.message}`); }
+      console.log(`Je openBolle (${poort}, BolleOS ${st.versie}): ${m.naam} staat bovenaan in Menu -> Apps.`);
+    } catch (e) { bolleFout = e.message; console.log(`Je openBolle: ${e.message}`); }
   }
   if (o.bolle) await verbindBolle();
   const UI_MAG = /^(UI menu( plugins| plugin [a-z0-9_-]+)?|UI home|UI open (klok|overzicht|menu|ogen))$/;
@@ -363,7 +363,7 @@ export async function dev(args) {
       }
       if (req.method === "GET" && pad === "/bolle-usb.mjs") return stuur(200, usbModule, "text/javascript; charset=utf-8");
       if (req.method === "GET" && pad === "/api/bolle") return stuur(200, { aan: Boolean(o.bolle), verbonden: Boolean(bolle) && !bolleFout, poort: bolle?.poort ?? null, fout: bolleFout, debug: bolle?.usb.debug ?? null, plugin: bolle?.usb.plugin ?? null, versie: bolle?.usb.versie ?? "" });
-      if (pad.startsWith("/api/bolle/") && pad !== "/api/bolle/opnieuw" && !bolle) return stuur(409, { fout: bolleFout || "start dev met --bolle om je Bolle via USB te gebruiken" });
+      if (pad.startsWith("/api/bolle/") && pad !== "/api/bolle/opnieuw" && !bolle) return stuur(409, { fout: bolleFout || "start dev met --bolle om je openBolle via USB te gebruiken" });
       if (req.method === "GET" && pad === "/api/bolle/scherm") return stuur(200, png(await bolle.usb.scherm(Math.min(4, Math.max(1, Number(new URLSearchParams((req.url ?? "").split("?")[1] ?? "").get("n")) || 2)))), "image/png");
       if (req.method === "POST" && pad === "/api/bolle/tik") { const b = await leesBody(req); await bolle.usb.tik(Number(b.x), Number(b.y)); return stuur(200, { ok: true }); }
       if (req.method === "POST" && pad === "/api/bolle/opdracht") {
@@ -399,10 +399,10 @@ export async function dev(args) {
   const webPoort = await vrijePoort(o.poort);
   await new Promise((ok) => web.listen(webPoort, "127.0.0.1", ok));
   console.log(`
-Bolle in de browser: http://127.0.0.1:${webPoort}/
-  app      http://127.0.0.1:${appPoort}  (${m.id})${o.bolle ? `\n  bolle    ${bolle ? bolle.poort : "-"}  ${bolleFout || "op je eigen Bolle (debugstand)"}` : ""}
+openBolle in de browser: http://127.0.0.1:${webPoort}/
+  app      http://127.0.0.1:${appPoort}  (${m.id})${o.bolle ? `\n  bolle    ${bolle ? bolle.poort : "-"}  ${bolleFout || "op je eigen openBolle (debugstand)"}` : ""}
   broker   http://127.0.0.1:${brokerPoort}  (testbroker: opslag in het geheugen, voorbeelddata)
-  lijst    http://127.0.0.1:${webPoort}/api/v1/apps  (zoals Bolle hem van de broker krijgt)
+  lijst    http://127.0.0.1:${webPoort}/api/v1/apps  (zoals openBolle hem van de broker krijgt)
   actie    POST http://127.0.0.1:${webPoort}/api/v1/apps/${m.id}/actie?rijdt=0  {"blok", "actie", "antwoord"}
 Pas je je code aan, start dan opnieuw. Stoppen: Ctrl-C.
 `);

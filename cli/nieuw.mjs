@@ -61,7 +61,7 @@ Zo ga je verder:
   ${AANROEP} sleutel       één keer: je sleutel en de code van je winkel
   ${AANROEP} onderteken    na elke wijziging van profiel.json
   ${AANROEP} controleer    controleer het profiel en de handtekening
-  ${AANROEP} winkel        maak winkel.json: dat adres voegen mensen toe op Bolle
+  ${AANROEP} winkel        maak winkel.json: dat adres voegen mensen toe op openBolle
 
 Pas profiel.json aan (de app, de woorden en de meldingen) en probeer het in de simulator:
 https://openbolle.nl/simulator, tab Accessoire-apps.`);
@@ -109,12 +109,12 @@ https://openbolle.nl/simulator, tab Accessoire-apps.`);
 
 Zo ga je verder:
   cd ${rel}
-  ${AANROEP} dev           probeer hem in de browser (Bolle in de browser)
+  ${AANROEP} dev           probeer hem in de browser (openBolle in de browser)
   ${AANROEP} controleer    kijk of het manifest klopt
 
 Pas ${MANIFEST} aan (auteur, beschrijving, tools, rechten) en schrijf je code in ${t.code}.
 De namen van de tools in de code moeten precies gelijk zijn aan de tools in ${MANIFEST}.
-Het blok laat zien wat Bolle tekent: een korte waarde, een meter als ring, regels, en een melding uit zichzelf
+Het blok laat zien wat openBolle tekent: een korte waarde, een meter als ring, regels, en een melding uit zichzelf
 (zet in dev bij Instellingen {"proefmelding": true}). Meer in README.md.
 Indienen: zet de map in apps/${id}/ van een fork van ${AANROEP.replace(/^npx github:/, "github.com/")} en open een pull request.`);
   return 0;

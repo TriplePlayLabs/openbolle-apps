@@ -5,7 +5,7 @@
 // Meekijken: "SHOTK <n>" geeft het huidige scherm n keer kleiner, in dezelfde regels als SHOT.
 
 const DEEL = 72;                       // bytes per DEV DEEL (base64: 96 tekens)
-const MAX_JSON = 2048;                 // zo groot mag een JSON-bericht op Bolle zijn
+const MAX_JSON = 2048;                 // zo groot mag een JSON-bericht op openBolle zijn
 
 const naarB64 = (bytes) => { let s = ""; for (const b of bytes) s += String.fromCharCode(b); return btoa(s); };
 
@@ -38,7 +38,7 @@ export class BolleUsb {
     r = r.replace(/\r$/, "");
     if (r.startsWith("SHOT:")) return this.#shotRegel(r);
     if (r.startsWith("DEV VRAAG ")) { this.log("bolle", r); this.op.vraag?.(r.slice(10)); return; }
-    if (r.startsWith("DEV ACTIE ")) {                 // op Bolle getikt: "DEV ACTIE <actie|-> <antwoord> <blok|->"
+    if (r.startsWith("DEV ACTIE ")) {                 // op openBolle getikt: "DEV ACTIE <actie|-> <antwoord> <blok|->"
       const [actie, antwoord, blok] = r.slice(10).split(" ").map((x) => (x === "-" ? "" : x));
       this.log("bolle", r); this.op.actie?.({ actie, antwoord, blok }); return;
     }
@@ -54,7 +54,7 @@ export class BolleUsb {
     const w = this.wacht;
     if (!w || w.soort !== "shot") return;
     if (r.startsWith("SHOT:BEGIN")) { const [, b, h, st] = r.split(" ").map(Number); this.shot = { b, h, st, delen: [] }; return; }
-    if (r === "SHOT:FAIL") { this.wacht = null; clearTimeout(w.timer); w.mis(new Error("Bolle kon geen foto maken")); return; }
+    if (r === "SHOT:FAIL") { this.wacht = null; clearTimeout(w.timer); w.mis(new Error("openBolle kon geen foto maken")); return; }
     if (r === "SHOT:END") {
       this.wacht = null; clearTimeout(w.timer);
       const x = this.shot; this.shot = null;
@@ -76,7 +76,7 @@ export class BolleUsb {
   #inRij(f) { const p = this.rij.then(f, f); this.rij = p.catch(() => {}); return p; }
   #verwacht(soort, regel, ms) {
     return new Promise((klaar, mis) => {
-      const timer = setTimeout(() => { this.wacht = null; mis(new Error(`Bolle antwoordt niet op "${regel.slice(0, 20)}"`)); }, ms);
+      const timer = setTimeout(() => { this.wacht = null; mis(new Error(`openBolle antwoordt niet op "${regel.slice(0, 20)}"`)); }, ms);
       this.wacht = { soort, klaar, mis, timer };
       this.schrijf(regel);
     });
@@ -90,7 +90,7 @@ export class BolleUsb {
     return this.#inRij(async () => {
       this.schrijf("INFO");
       const r = await this.#verwacht("dev", "DEV", 3000);
-      if (!r.startsWith("DEV debug=")) throw new Error("Deze Bolle kent DEV nog niet: werk BolleOS bij (1.1.0 of nieuwer).");
+      if (!r.startsWith("DEV debug=")) throw new Error("Deze openBolle kent DEV nog niet: werk BolleOS bij (1.1.0 of nieuwer).");
       return { debug: this.debug, plugin: this.plugin, versie: this.versie };
     });
   }
@@ -99,7 +99,7 @@ export class BolleUsb {
   stuurJson(soort, obj) {
     return this.#inRij(async () => {
       const data = new TextEncoder().encode(JSON.stringify(obj));
-      if (data.length > MAX_JSON) throw new Error(`${soort} is te groot voor Bolle (${data.length} van ${MAX_JSON} bytes)`);
+      if (data.length > MAX_JSON) throw new Error(`${soort} is te groot voor openBolle (${data.length} van ${MAX_JSON} bytes)`);
       this.log("naar bolle", `${soort} ${JSON.stringify(obj)}`);
       let r = await this.#verwacht("dev", `DEV BEGIN ${soort} ${data.length}`, 3000);
       for (let i = 0; i < data.length && r === "DEV ok"; i += DEEL) r = await this.#verwacht("dev", "DEV DEEL " + naarB64(data.slice(i, i + DEEL)), 3000);

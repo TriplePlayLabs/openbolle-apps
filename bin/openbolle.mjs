@@ -9,18 +9,18 @@ if (major < 22) {
 
 const { AANROEP, MANIFEST } = await import("../cli/gedeeld.mjs");
 
-const HULP = `openBolle: een app voor Bolle maken, lokaal proberen en controleren.
+const HULP = `openBolle: een app voor openBolle maken, lokaal proberen en controleren.
 
 Gebruik: ${AANROEP} <opdracht>
 
   nieuw <id> [--taal python|typescript] [--soort server|accessoire]
       Maakt de map ./<id>/ vanuit het sjabloon. Een app (standaard) is code die op het platform draait;
-      een accessoire-app is een ondertekend profiel dat op Bolle zelf draait, via Bluetooth.
+      een accessoire-app is een ondertekend profiel dat op openBolle zelf draait, via Bluetooth.
 
   dev [map] [--plek lat,lon] [--rijdt] [--poort 4660] [--bolle [poort]] [--site https://…]
-      Start de app met een testbroker en opent "Bolle in de browser": tools aanroepen, het blok zien zoals
-      Bolle het tekent (scherm of lijst, regel op het beginscherm, melding), plek, rijden en instellingen
-      kiezen. --bolle: ook op je eigen Bolle via USB (debugstand). Stoppen: Ctrl-C.
+      Start de app met een testbroker en opent "openBolle in de browser": tools aanroepen, het blok zien zoals
+      openBolle het tekent (scherm of lijst, regel op het beginscherm, melding), plek, rijden en instellingen
+      kiezen. --bolle: ook op je eigen openBolle via USB (debugstand). Stoppen: Ctrl-C.
 
   controleer [map ...] [--contract] [--lokaal]
       Controleert ${MANIFEST} (schema en regels). Zonder map: de app hier, of alle mappen in apps/.
@@ -32,7 +32,7 @@ Accessoire-apps en je eigen winkel:
 
   sleutel [publiek.pem] [--sleutel pad]
       Maakt één keer je sleutel (~/.openbolle/winkel-sleutel.pem) en schrijft de publieke sleutel. Toont de code
-      van je winkel: die laat Bolle zien bij het toevoegen.
+      van je winkel: die laat openBolle zien bij het toevoegen.
 
   onderteken [map ...] [--sleutel pad]
       Maakt van profiel.json het ondertekende profiel (dist/profiel.json en .sig). Na elke wijziging.
@@ -45,7 +45,7 @@ Accessoire-apps en je eigen winkel:
       vaste tag of commit). Zo heeft één maker één winkel. --controleer kijkt alleen of winkel.json bijgewerkt is.
 
   installeer [map] [--poort pad] [--zonder-handtekening]
-      Zet het profiel via USB op je eigen Bolle. Zonder handtekening kan alleen in de debugstand.
+      Zet het profiel via USB op je eigen openBolle. Zonder handtekening kan alleen in de debugstand.
 
 De sleutel staat ergens anders? Geef --sleutel pad of zet BOLLE_SLEUTEL.
 

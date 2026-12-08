@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bolle in de browser</title>
+<title>openBolle in de browser</title>
 <style>
   :root { --bg: #f4f2ee; --kaart: #fff; --tekst: #1d1d1b; --zacht: #6b6a66; --lijn: #e2dfd8; --accent: #e8590c; --fout: #c92a2a; --goed: #2b8a3e; }
   * { box-sizing: border-box; }
@@ -112,7 +112,7 @@
 </head>
 <body>
 <header>
-  <h1>Bolle in de browser</h1>
+  <h1>openBolle in de browser</h1>
   <span class="plugin" id="plugin">laden ...</span>
   <span id="rechten"></span>
 </header>
@@ -131,11 +131,11 @@
       <p class="uitleg" id="instellingen-uitleg"></p>
     </section>
     <section>
-      <h2>Je eigen Bolle</h2>
-      <p class="uitleg">Sluit Bolle met USB aan en zet hem in de debugstand. Je app staat dan ook op Bolle zelf, bovenaan in Menu → Apps: kies Openen voor zijn scherm. Ook het antwoord en de melding van elke tool komen op Bolle, en een melding uit je blok (één keer, zoals de broker).</p>
+      <h2>Je eigen openBolle</h2>
+      <p class="uitleg">Sluit openBolle met USB aan en zet hem in de debugstand. Je app staat dan ook op openBolle zelf, bovenaan in Menu → Apps: kies Openen voor zijn scherm. Ook het antwoord en de melding van elke tool komen op openBolle, en een melding uit je blok (één keer, zoals de broker).</p>
       <p class="bolle-stand" id="bolle-stand">Niet verbonden.</p>
       <div class="knoppen">
-        <button id="bolle-verbind">Verbind je Bolle</button>
+        <button id="bolle-verbind">Verbind je openBolle</button>
         <button class="licht" id="bolle-debug" hidden>Debugstand aan</button>
         <button class="licht" id="bolle-live" hidden>Live meekijken</button>
       </div>
@@ -149,13 +149,13 @@
     </section>
     <section>
       <h2>Blokken</h2>
-      <p class="uitleg">Bolle tekent je blok zelf, in een van vijf soorten scherm (waarde, kaarten, vraag, lijst, knoppen; tot 4 schermen), als regel op het beginscherm ("naam waarde") en als melding (alarm of bericht). Tik op een knop, rij of helft: dat gaat als antwoord naar je app (POST /actie), en Bolle toont wat je app terugzegt. Alleen het hoofdblok komt op Bolle (hoofdscherm: true, anders het eerste). Verversen doet wat Bolle elke 2 minuten doet: de lijst ophalen, met de melding als die nieuw is.</p>
+      <p class="uitleg">openBolle tekent je blok zelf, in een van vijf soorten scherm (waarde, kaarten, vraag, lijst, knoppen; tot 4 schermen), als regel op het beginscherm ("naam waarde") en als melding (alarm of bericht). Tik op een knop, rij of helft: dat gaat als antwoord naar je app (POST /actie), en openBolle toont wat je app terugzegt. Alleen het hoofdblok komt op openBolle (hoofdscherm: true, anders het eerste). Verversen doet wat openBolle elke 2 minuten doet: de lijst ophalen, met de melding als die nieuw is.</p>
       <div class="blokken" id="blokken"></div>
     </section>
   </div>
 </main>
 <dialog id="live">
-  <div class="kop"><h2>Je Bolle, live</h2><button class="licht" id="live-dicht">Sluiten</button></div>
+  <div class="kop"><h2>Je openBolle, live</h2><button class="licht" id="live-dicht">Sluiten</button></div>
   <canvas id="live-scherm" width="233" height="233"></canvas>
   <p class="klein" id="live-stand">Even kijken ...</p>
   <div class="onder">
@@ -164,7 +164,7 @@
     <button class="licht" data-ui="UI home">Beginscherm</button>
     <button class="licht" id="live-pauze">Pauze</button>
   </div>
-  <p class="klein">Tik op het scherm om op Bolle te tikken.</p>
+  <p class="klein">Tik op het scherm om op openBolle te tikken.</p>
 </dialog>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -221,8 +221,8 @@ function toolKaart(t) {
         try {
           await bolle.usb.stuurJson("antwoord", bolle.lib.antwoordVoorBolle(j.voor_het_model ?? j.tekst));
           if (j.melding) await bolle.usb.stuurJson("melding", j.melding);
-          (j.notities ??= []).push("Ook op je Bolle getoond (berichten" + (j.melding ? " en melding" : "") + ").");
-        } catch (e) { (j.notities ??= []).push("Niet op je Bolle: " + e.message); }
+          (j.notities ??= []).push("Ook op je openBolle getoond (berichten" + (j.melding ? " en melding" : "") + ").");
+        } catch (e) { (j.notities ??= []).push("Niet op je openBolle: " + e.message); }
       }
       toonAntwoord(uit, j);
     } catch (e) { toonAntwoord(uit, { fout: e.message }); }
@@ -241,7 +241,7 @@ function toolKaart(t) {
 
 /* de kleuren van BolleOS voor een alarm (schema/bolleos.json; de waarden uit de naslag) */
 const KLEUREN = { controle: "#19D3F3", mobiel: "#2F6BFF", traject: "#6A5CFF", gevaar: "#FF8A1F", ernstig: "#E5352B", info: "#5AC8FA", telefoon: "#34C759", agenda: "#B58CFF", ok: "#34C759" };
-const BOLLE = "#FF6A13";                                    /* de kleur van Bolle (standaard) */
+const BOLLE = "#FF6A13";                                    /* de kleur van openBolle (standaard) */
 const meet = document.createElement("canvas").getContext("2d");
 function breedte(t, px, gewicht = 800) { meet.font = `${gewicht} ${px}px system-ui, -apple-system, "Segoe UI", sans-serif`; return meet.measureText(t).width; }
 /* tekst op een kleur: zwart of wit, zoals ui_on_color() */
@@ -385,9 +385,9 @@ function berichtScherm(m, appKleur) {
 
 function meldingVoorbeeld(j, ververs, kop = "Melding uit zichzelf") {
   const m = j.melding;
-  const stand = j.hoofdblok === false ? ["al", "Geen hoofdblok: deze melding gaat niet naar Bolle."]
-    : j.melding_naar_bolle ? ["goed", "Gaat nu naar Bolle (de eerste keer), ook tijdens het rijden."]
-    : ["al", "Al gestuurd: Bolle krijgt hem niet nog eens. Een nieuwe id (of titel) is een nieuwe melding."];
+  const stand = j.hoofdblok === false ? ["al", "Geen hoofdblok: deze melding gaat niet naar openBolle."]
+    : j.melding_naar_bolle ? ["goed", "Gaat nu naar openBolle (de eerste keer), ook tijdens het rijden."]
+    : ["al", "Al gestuurd: openBolle krijgt hem niet nog eens. Een nieuwe id (of titel) is een nieuwe melding."];
   const vergeet = el("button", { class: "licht", onclick: async () => { await post("/api/melding/vergeet", {}); ververs?.(); } }, "Vergeet gestuurde melding");
   const bericht = m.vorm === "bericht";
   return el("div", {},
@@ -440,7 +440,7 @@ function blokKaart(b) {
     tekenPagina(scherm, ps[pagina], doe, pagina, ps.length);
     const p = ps[pagina];
     onder.textContent = `Pagina ${pagina + 1} van ${ps.length}: ${p.soort}${laatste.blok.schermen?.length ? ` (${laatste.blok.schermen.length} schermen)` : ""}. `
-      + ({ waarde: "Tik = Bolle leest de waarde en de regels voor.", kaarten: "Vegen = volgende kaart; tik = voorlezen.", vraag: "Tik op een helft om te antwoorden.",
+      + ({ waarde: "Tik = openBolle leest de waarde en de regels voor.", kaarten: "Vegen = volgende kaart; tik = voorlezen.", vraag: "Tik op een helft om te antwoorden.",
            lijst: "Tik op een rij met een actie (een schakelaar gaat meteen om).", knoppen: "Tik op een knop." }[p.soort] ?? "");
     if (ps.length > 1) {
       bladeren.append(el("button", { class: "licht", onclick: () => { pagina = pagina > 0 ? pagina - 1 : pagina; teken(); } }, "‹ terug"),
@@ -466,7 +466,7 @@ function blokKaart(b) {
       if (ctx.rijdt) return;
       if (a.schakelaar && j.status === 200) toast(j.tekst);                 /* een schakelaar: een korte regel */
       else { bevestiging = j.tekst; teken(); await new Promise((r) => setTimeout(r, 2600)); bevestiging = null; }
-      await ververs({ meld: false });                                       /* Bolle haalt daarna het blok opnieuw */
+      await ververs({ meld: false });                                       /* openBolle haalt daarna het blok opnieuw */
     } catch (e) { toast(e.message); }
     finally { bezig = false; }
   }
@@ -480,15 +480,15 @@ function blokKaart(b) {
         try {
           await bolle.usb.stuurJson("blok", bolle.lib.blokVoorBolle(j.blok));
           if (j.melding && j.melding_naar_bolle) await bolle.usb.stuurJson("melding", j.melding);
-          (j.notities ??= []).push("Ook op je Bolle gezet" + (j.melding && j.melding_naar_bolle ? ", met de melding." : "."));
-        } catch (e) { (j.notities ??= []).push("Niet op je Bolle: " + e.message); }
+          (j.notities ??= []).push("Ook op je openBolle gezet" + (j.melding && j.melding_naar_bolle ? ", met de melding." : "."));
+        } catch (e) { (j.notities ??= []).push("Niet op je openBolle: " + e.message); }
       }
       extra.replaceChildren(); zij.replaceChildren();
       if (j.fout) { laatste = null; scherm.replaceChildren(el("div", { class: "leeg" }, j.fout)); onder.textContent = ""; }
       else { laatste = j; teken(); zij.append(...elders(j, () => ververs())); }
       for (const n of j.notities ?? []) extra.append(el("p", { class: "notitie" }, n));
-      if (j.lijst) extra.append(details("item in /v1/apps (wat Bolle van de broker krijgt)", j.lijst));
-      if (j.blok) extra.append(details("blok zoals Bolle het krijgt (GET /v1/apps/<id>/blok)", j.blok));
+      if (j.lijst) extra.append(details("item in /v1/apps (wat openBolle van de broker krijgt)", j.lijst));
+      if (j.blok) extra.append(details("blok zoals openBolle het krijgt (GET /v1/apps/<id>/blok)", j.blok));
       if (j.antwoord) extra.append(details("ruw antwoord van de app", j.antwoord));
     } catch (e) {
       laatste = null; scherm.replaceChildren(el("div", { class: "leeg" }, e.message));
@@ -500,7 +500,7 @@ function blokKaart(b) {
   verversers.set(b.id, ververs);
   return el("div", { class: "blok" },
     el("div", { class: "rij" }, el("strong", {}, b.id), el("span", { class: "chip" }, b.soort),
-      el("span", { class: "chip" + (hoofd ? "" : " let-op") }, hoofd ? "hoofdblok: dit toont Bolle" : "niet op Bolle (geen hoofdblok)"),
+      el("span", { class: "chip" + (hoofd ? "" : " let-op") }, hoofd ? "hoofdblok: dit toont openBolle" : "niet op openBolle (geen hoofdblok)"),
       b.rijden ? el("span", { class: "chip" }, "rijden: " + b.rijden) : null, knop),
     el("div", { class: "blok-rij" }, el("div", { style: "display:flex;flex-direction:column;gap:10px;align-items:center" }, vak, bladeren, onder), zij), antwoorden, extra);
 }
@@ -513,8 +513,8 @@ function bolleStand(tekst, soort = "") { const e = $("bolle-stand"); e.textConte
 async function bolleNaVerbinden(st) {
   $("bolle-live").hidden = false;
   $("bolle-debug").hidden = !!st.debug;
-  if (!st.debug) return bolleStand(`Verbonden (BolleOS ${st.versie || "?"}), maar de debugstand staat uit. Zet hem aan: Bolle start opnieuw op.`, "fout");
-  bolleStand(`Verbonden (BolleOS ${st.versie || "?"}, debugstand). ${manifest.naam} staat op je Bolle, bovenaan in Menu → Apps.`, "goed");
+  if (!st.debug) return bolleStand(`Verbonden (BolleOS ${st.versie || "?"}), maar de debugstand staat uit. Zet hem aan: openBolle start opnieuw op.`, "fout");
+  bolleStand(`Verbonden (BolleOS ${st.versie || "?"}, debugstand). ${manifest.naam} staat op je openBolle, bovenaan in Menu → Apps.`, "goed");
 }
 async function verbindBrowser() {
   if (!("serial" in navigator)) return bolleStand("Deze browser kent geen Web Serial. Gebruik Chrome of Edge, of start dev met --bolle.", "fout");
@@ -532,7 +532,7 @@ async function verbindBrowser() {
     try {
       const j = await post("/api/actie", { ...context(), ...a, op_bolle: false });
       if (j.melding && j.melding_naar_bolle) await bolle.usb.stuurJson("melding", j.melding);
-    } catch { /* de pagina toont het niet; Bolle zegt zelf "Doorgegeven" */ }
+    } catch { /* de pagina toont het niet; openBolle zegt zelf "Doorgegeven" */ }
     verversers.get(hoofdId)?.({ meld: false });
   });
   bolle.modus = "browser";
@@ -540,7 +540,7 @@ async function verbindBrowser() {
     const lezer = poort.readable.pipeThrough(new TextDecoderStream()).getReader(); let rest = "";
     try { for (;;) { const { value, done } = await lezer.read(); if (done) break; rest += value; let i; while ((i = rest.indexOf("\n")) >= 0) { bolle.usb.regel(rest.slice(0, i)); rest = rest.slice(i + 1); } } }
     catch { /* weg */ }
-    bolle.modus = null; bolleStand("De verbinding met Bolle is weg. Start hij opnieuw op? Kies dan weer Verbind je Bolle.", "fout"); $("bolle-verbind").hidden = false;
+    bolle.modus = null; bolleStand("De verbinding met openBolle is weg. Start hij opnieuw op? Kies dan weer Verbind je openBolle.", "fout"); $("bolle-verbind").hidden = false;
     try { await poort.close(); } catch { /* al dicht */ }
   })();
   try {
@@ -550,10 +550,10 @@ async function verbindBrowser() {
     await bolleNaVerbinden(st);
   } catch (e) { bolleStand(e.message, "fout"); }
 }
-async function bolleServer() {                            /* dev --bolle: de server praat met Bolle */
+async function bolleServer() {                            /* dev --bolle: de server praat met openBolle */
   const st = await (await fetch("/api/bolle")).json();
   if (!st.aan) return false;
-  bolle.modus = "server"; $("bolle-verbind").textContent = "Opnieuw verbinden"; $("bolle-uitleg").textContent = "dev --bolle: de server praat via USB met je Bolle.";
+  bolle.modus = "server"; $("bolle-verbind").textContent = "Opnieuw verbinden"; $("bolle-uitleg").textContent = "dev --bolle: de server praat via USB met je openBolle.";
   if (!st.verbonden) { bolleStand(st.fout || "Niet verbonden.", "fout"); $("bolle-debug").hidden = !/debugstand/.test(st.fout); return true; }
   await bolleNaVerbinden(st);
   return true;
@@ -575,7 +575,7 @@ $("bolle-verbind").onclick = async () => {
 };
 $("bolle-debug").onclick = async () => {
   await bolleDo.opdracht("DEBUG 1");
-  bolleStand("Bolle start opnieuw op in de debugstand. Wacht een paar tellen en kies dan Verbind je Bolle / Opnieuw verbinden.");
+  bolleStand("openBolle start opnieuw op in de debugstand. Wacht een paar tellen en kies dan Verbind je openBolle / Opnieuw verbinden.");
   $("bolle-debug").hidden = true; $("bolle-verbind").hidden = false;
 };
 

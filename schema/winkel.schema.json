@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://openbolle.nl/schema/winkel.schema.json",
   "title": "openBolle-winkel (winkel.json)",
-  "description": "Een winkel is een plek op internet met een winkel.json. Bolle en de website lezen hem. Paden zijn relatief aan winkel.json. Maak hem met tools/maak_winkel.py.",
+  "description": "Een winkel is een plek op internet met een winkel.json. openBolle en de website lezen hem. Paden zijn relatief aan winkel.json. Maak hem met tools/maak_winkel.py.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -27,7 +27,7 @@
       "pattern": "^https://"
     },
     "sleutel": {
-      "description": "Publieke sleutel (PEM, EC P-256) waarmee accessoireprofielen van deze winkel ondertekend zijn. Bolle vraagt de gebruiker deze sleutel te vertrouwen bij het toevoegen van de winkel.",
+      "description": "Publieke sleutel (PEM, EC P-256) waarmee accessoireprofielen van deze winkel ondertekend zijn. openBolle vraagt de gebruiker deze sleutel te vertrouwen bij het toevoegen van de winkel.",
       "type": "string"
     },
     "plugins": {
@@ -59,7 +59,7 @@
               "server",
               "accessoire"
             ],
-            "description": "server: draait op een platform (zoals openBolle). accessoire: een ondertekend profiel dat op Bolle zelf draait."
+            "description": "server: draait op een platform (zoals openBolle). accessoire: een ondertekend profiel dat op openBolle zelf draait."
           },
           "categorie": {
             "type": "string"

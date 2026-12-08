@@ -136,7 +136,7 @@ function lang(p, waar, veld, x, max, extra = "") {
 function schermProblemen(s, waar, p, acties, metRegels) {
   if (s.soort !== undefined && !SOORTEN.includes(s.soort)) p.push(`${waar}onbekende soort ${JSON.stringify(s.soort)} (${SOORTEN.join(", ")}).`);
   const soort = soortVan(s);
-  if (s.soort && SOORTEN.includes(s.soort) && s.soort !== soort) p.push(`${waar}soort ${s.soort} zonder de velden ervan; Bolle toont het als ${soort}.`);
+  if (s.soort && SOORTEN.includes(s.soort) && s.soort !== soort) p.push(`${waar}soort ${s.soort} zonder de velden ervan; openBolle toont het als ${soort}.`);
   if (s.titel && tekens(s.titel) > GRENS.titel) p.push(`${waar}titel is ${tekens(s.titel)} tekens; op het scherm passen er ${GRENS.titel}.`);
   for (const [k, m] of [["meter", "de buitenste ring"], ["meter2", "de binnenste ring"]]) {
     if (s[k] !== undefined && s[k] !== null && !(typeof s[k] === "number" && Number.isFinite(s[k]) && s[k] >= 0 && s[k] <= 100)) {
@@ -149,23 +149,23 @@ function schermProblemen(s, waar, p, acties, metRegels) {
     if (tekens(w) > max) p.push(`${waar}waarde "${w}" is ${tekens(w)} tekens; groot passen er ${max}${isGetal(w) ? " cijfers" : ""} (daarna kleiner).`);
     lang(p, waar, "eenheid", s.eenheid, GRENS.eenheid);
     lang(p, waar, "regel", s.regel, GRENS.regel, " (één regel, daarna puntjes)");
-    if (typeof s.meter2 === "number" && typeof s.meter !== "number") p.push(`${waar}meter2 zonder meter: Bolle tekent die ring dan als de buitenste.`);
-    if (!w && typeof s.meter !== "number" && typeof s.meter2 !== "number" && !metRegels) p.push(`${waar}een waarde-scherm zonder waarde of meter is leeg; Bolle slaat het over.`);
+    if (typeof s.meter2 === "number" && typeof s.meter !== "number") p.push(`${waar}meter2 zonder meter: openBolle tekent die ring dan als de buitenste.`);
+    if (!w && typeof s.meter !== "number" && typeof s.meter2 !== "number" && !metRegels) p.push(`${waar}een waarde-scherm zonder waarde of meter is leeg; openBolle slaat het over.`);
     knopProblemen(s.knop, `${waar}knop`, GRENS.knop, p, acties);
-  } else if (s.knop !== undefined) p.push(`${waar}een knop hoort bij een waarde-scherm of een kaart; bij ${soort} tekent Bolle hem niet.`);
+  } else if (s.knop !== undefined) p.push(`${waar}een knop hoort bij een waarde-scherm of een kaart; bij ${soort} tekent openBolle hem niet.`);
   if (soort === "kaarten") {
     const k = Array.isArray(s.kaarten) ? s.kaarten : [];
     if (s.kaarten !== undefined && !Array.isArray(s.kaarten)) p.push(`${waar}kaarten moet een lijst zijn.`);
-    if (k.length > GRENS.kaarten) p.push(`${waar}${k.length} kaarten; Bolle toont er ${GRENS.kaarten}.`);
+    if (k.length > GRENS.kaarten) p.push(`${waar}${k.length} kaarten; openBolle toont er ${GRENS.kaarten}.`);
     k.slice(0, GRENS.kaarten).forEach((x, i) => {
       const w2 = `${waar}kaart ${i + 1}: `;
-      if (!x || typeof x !== "object" || !x.titel) return void p.push(`${w2}geen titel; Bolle slaat de kaart over.`);
+      if (!x || typeof x !== "object" || !x.titel) return void p.push(`${w2}geen titel; openBolle slaat de kaart over.`);
       lang(p, w2, "titel", x.titel, GRENS.kaartTitel);
       lang(p, w2, "tekst", x.tekst, GRENS.kaartTekst, " (twee regels)");
       lang(p, w2, "bron", x.bron, GRENS.bron);
       knopProblemen(x.knop, `${w2}knop`, GRENS.knop, p, acties);
     });
-    if (!k.length && !metRegels) p.push(`${waar}geen kaarten en geen regels: Bolle toont "Deze app laat hier niets zien".`);
+    if (!k.length && !metRegels) p.push(`${waar}geen kaarten en geen regels: openBolle toont "Deze app laat hier niets zien".`);
     if (!k.length && metRegels && s.soort === undefined) p.push(`${waar}zonder soort worden de regels kaarten (één per kaart, BolleOS 1.2). Kies liever een soort, bijvoorbeeld waarde of kaarten.`);
   }
   if (soort === "vraag") {
@@ -179,10 +179,10 @@ function schermProblemen(s, waar, p, acties, metRegels) {
   }
   if (soort === "lijst") {
     const r = s.rijen;
-    if (r.length > GRENS.rijen) p.push(`${waar}${r.length} rijen; Bolle toont er ${GRENS.rijen}.`);
+    if (r.length > GRENS.rijen) p.push(`${waar}${r.length} rijen; openBolle toont er ${GRENS.rijen}.`);
     r.slice(0, GRENS.rijen).forEach((x, i) => {
       const w2 = `${waar}rij ${i + 1}: `;
-      if (!x || typeof x !== "object" || !x.tekst) return void p.push(`${w2}geen tekst; Bolle slaat de rij over.`);
+      if (!x || typeof x !== "object" || !x.tekst) return void p.push(`${w2}geen tekst; openBolle slaat de rij over.`);
       const schakelaar = typeof x.aan === "boolean";
       lang(p, w2, "tekst", x.tekst, schakelaar ? GRENS.rijSchakelaar : GRENS.rijTekst, schakelaar ? " naast een schakelaar (daarna puntjes)" : "");
       lang(p, w2, "waarde", x.waarde, GRENS.rijWaarde);
@@ -195,8 +195,8 @@ function schermProblemen(s, waar, p, acties, metRegels) {
   }
   if (soort === "knoppen" || (s.knoppen !== undefined && soort !== "knoppen")) {
     const k = Array.isArray(s.knoppen) ? s.knoppen : [];
-    if (soort !== "knoppen") p.push(`${waar}knoppen: Bolle tekent er 2 tot 4; met ${k.length} wordt het geen knoppen-scherm.`);
-    if (k.length > GRENS.knoppen) p.push(`${waar}${k.length} knoppen; Bolle toont er ${GRENS.knoppen}.`);
+    if (soort !== "knoppen") p.push(`${waar}knoppen: openBolle tekent er 2 tot 4; met ${k.length} wordt het geen knoppen-scherm.`);
+    if (k.length > GRENS.knoppen) p.push(`${waar}${k.length} knoppen; openBolle toont er ${GRENS.knoppen}.`);
     k.slice(0, GRENS.knoppen).forEach((x, i) => knopProblemen(x, `${waar}knop ${i + 1}`, GRENS.knoppenTekst, p, acties));
   }
 }
@@ -214,13 +214,13 @@ export function blokProblemen(j, rechten, namen = leesNamen()) {
   if (regels.length > 6) p.push(`${regels.length} regels; de broker geeft er 6 door (de assistent leest ze voor).`);
   const lng = regels.filter((r) => tekens(r) > 120).length;
   if (lng) p.push(`${lng} regel${lng > 1 ? "s zijn" : " is"} langer dan 120 tekens; de broker kapt af.`);
-  if (j.kleur !== undefined && !(typeof j.kleur === "string" && HEX.test(j.kleur))) p.push(`kleur ${JSON.stringify(j.kleur)} moet #RRGGBB zijn; de broker laat hem weg (dan de kleur van Bolle).`);
+  if (j.kleur !== undefined && !(typeof j.kleur === "string" && HEX.test(j.kleur))) p.push(`kleur ${JSON.stringify(j.kleur)} moet #RRGGBB zijn; de broker laat hem weg (dan de kleur van openBolle).`);
   if (j.blok !== undefined && !/^[A-Za-z0-9_-]{1,32}$/.test(String(j.blok))) p.push(`blok ${JSON.stringify(j.blok)} moet a-z, 0-9, _ en - zijn (hooguit 32); de broker laat het weg.`);
   if (j.titel && tekens(j.titel) > GRENS.titel) p.push(`titel is ${tekens(j.titel)} tekens; op het scherm passen er ${GRENS.titel} (de broker kapt af bij 24).`);
   if (j.schermen !== undefined) {
     if (!Array.isArray(j.schermen)) p.push("schermen moet een lijst zijn.");
     else {
-      if (j.schermen.length > GRENS.schermen) p.push(`${j.schermen.length} schermen; Bolle toont er ${GRENS.schermen}.`);
+      if (j.schermen.length > GRENS.schermen) p.push(`${j.schermen.length} schermen; openBolle toont er ${GRENS.schermen}.`);
       j.schermen.slice(0, GRENS.schermen).forEach((s, i) => {
         if (!s || typeof s !== "object" || Array.isArray(s)) return void p.push(`scherm ${i + 1} is geen object.`);
         for (const k of ["blok", "kleur", "regels", "melding", "schermen"]) if (k in s) p.push(`scherm ${i + 1}: ${k} hoort bij het blok, niet bij een scherm.`);
@@ -228,7 +228,7 @@ export function blokProblemen(j, rechten, namen = leesNamen()) {
       });
       // waarde, meter en regels naast schermen mogen: die gebruikt een oudere Bolle (1.1) en het beginscherm
       for (const k of ["kaarten", "vraag", "rijen", "knoppen", "knop"]) {
-        if (k in j) p.push(`${k} staat naast schermen; met schermen toont Bolle alleen de schermen: zet ${k} in een scherm.`);
+        if (k in j) p.push(`${k} staat naast schermen; met schermen toont openBolle alleen de schermen: zet ${k} in een scherm.`);
       }
     }
   } else schermProblemen(j, "", p, acties, regels.length > 0);
@@ -247,7 +247,7 @@ export function blokProblemen(j, rechten, namen = leesNamen()) {
 export function actieProblemen(j, rechten, namen = leesNamen()) {
   if (!j || typeof j !== "object" || Array.isArray(j)) return ["het antwoord op /actie is geen object {\"tekst\": ...}"];
   const p = [];
-  if (!j.tekst) p.push("geen tekst: Bolle toont dan \"Doorgegeven\".");
+  if (!j.tekst) p.push("geen tekst: openBolle toont dan \"Doorgegeven\".");
   else if (tekens(j.tekst) > GRENS.actieTekst) p.push(`tekst is ${tekens(j.tekst)} tekens; de broker kort in tot ${GRENS.actieTekst}.`);
   if (j.melding !== undefined && j.melding !== null) {
     for (const x of meldingProblemen(j.melding, rechten, namen)) p.push(`melding: ${x}; de broker laat de melding vallen.`);

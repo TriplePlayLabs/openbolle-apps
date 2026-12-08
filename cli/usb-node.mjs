@@ -23,7 +23,7 @@ export function openBolle(poort, { log } = {}) {
     while ((i = rest.indexOf("\n")) >= 0) { usb.regel(Buffer.from(rest.slice(0, i), "latin1").toString("utf8")); rest = rest.slice(i + 1); }
   });
   lees.on("error", (e) => usb.op.fout?.(e));
-  lees.on("end", () => usb.op.fout?.(new Error("de verbinding met Bolle is weg")));
+  lees.on("end", () => usb.op.fout?.(new Error("de verbinding met openBolle is weg")));
   return { usb, poort, stop: () => { lees.destroy(); try { closeSync(fd); } catch { /* al dicht */ } } };
 }
 

@@ -10,9 +10,9 @@ import YAML from "yaml";
 import { AANROEP, MANIFEST, appMappen, heeftAppMap, heeftManifest, leesManifest, leesNamen, manifestNaam } from "./gedeeld.mjs";
 
 const MAX = { regels: 16, negeer: 8, bevat: 4, varianten: 4, kenmerken: 12, kleuren: 24, demo: 16, btNaam: 20 };
-const MAX_PROFIEL = 16 * 1024;         // zo groot mag een profiel zijn dat Bolle uit een winkel haalt
+const MAX_PROFIEL = 16 * 1024;         // zo groot mag een profiel zijn dat openBolle uit een winkel haalt
 const MAX_INDEX = 48 * 1024;           // en zo groot winkel.json
-const MAX_IN_WINKEL = 16;              // accessoire-apps die Bolle uit alle winkels samen toont
+const MAX_IN_WINKEL = 16;              // accessoire-apps die openBolle uit alle winkels samen toont
 const ID = /^[a-z][a-z0-9_-]{1,30}$/;
 // De id van een (server-)app volgens schema/app.schema.json (properties.id.pattern). Een test houdt beide gelijk.
 export const SCHEMA_ID = /^[a-z][a-z0-9-]{2,31}$/;
@@ -58,7 +58,7 @@ export function profielFouten(p, namen = leesNamen()) {
   if (p.profiel !== 1) f.push("profiel moet 1 zijn (de versie van het formaat)");
   if (typeof p.id !== "string" || !ID.test(p.id)) f.push("id: kleine letters, cijfers, - en _, hooguit 31 tekens");
   for (const k of ["naam", "versie"]) tekst(p, k, "");
-  if (typeof p.versie === "string" && !/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(p.versie)) f.push(`versie '${p.versie}': gebruik groot.klein.reparatie, bijvoorbeeld 1.0.0 (Bolle vergelijkt de getallen en gaat nooit terug naar een lagere)`);
+  if (typeof p.versie === "string" && !/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(p.versie)) f.push(`versie '${p.versie}': gebruik groot.klein.reparatie, bijvoorbeeld 1.0.0 (openBolle vergelijkt de getallen en gaat nooit terug naar een lagere)`);
   const bt = p.bluetooth;
   if (!bt || typeof bt !== "object") f.push("bluetooth ontbreekt");
   else {
@@ -159,7 +159,7 @@ export async function sleutel(args) {
   console.log(`Publieke sleutel: ${relative(process.cwd(), doel) || doel}  (zet dit pad bij 'sleutel:' in winkel.yaml)
 
 Code van je winkel: ${vinger(publiek)}
-Zet deze code op de plek waar mensen je winkel vinden. Bolle laat hem zien bij het toevoegen, en zij vergelijken.
+Zet deze code op de plek waar mensen je winkel vinden. openBolle laat hem zien bij het toevoegen, en zij vergelijken.
 
 Bewaar ${pad} goed en geef hem nooit weg: wie hem heeft, kan apps uitbrengen onder jouw naam.
 Zet hem niet in een repo. Raak je hem kwijt, dan moet iedereen je winkel opnieuw toevoegen.`);
@@ -357,8 +357,8 @@ export function bouwWinkel(root, { dev = false, log = () => {} } = {}) {
   }
   const tekst = JSON.stringify(w, null, 1) + "\n";
   const acc = w.plugins.filter((p) => p.soort === "accessoire").length;
-  if (acc && Buffer.byteLength(tekst) > MAX_INDEX) throw new Error(`winkel.json is te groot voor Bolle (${Buffer.byteLength(tekst)} bytes, hooguit ${MAX_INDEX}): kort de lange beschrijvingen in`);
-  if (acc > MAX_IN_WINKEL) throw new Error(`te veel accessoire-apps (${acc}): Bolle toont er hooguit ${MAX_IN_WINKEL}`);
+  if (acc && Buffer.byteLength(tekst) > MAX_INDEX) throw new Error(`winkel.json is te groot voor openBolle (${Buffer.byteLength(tekst)} bytes, hooguit ${MAX_INDEX}): kort de lange beschrijvingen in`);
+  if (acc > MAX_IN_WINKEL) throw new Error(`te veel accessoire-apps (${acc}): openBolle toont er hooguit ${MAX_IN_WINKEL}`);
   return { tekst, winkel: w, vinger: pem ? vinger(pem) : null };
 }
 
@@ -396,13 +396,13 @@ export async function installeer(args) {
   const zonder = args.includes("--zonder-handtekening");
   const f = accessoireFouten(map, m, { getekend: !zonder });
   if (f.length) { for (const x of f) console.error("  - " + x); return 1; }
-  if (!poort) { console.error("Geen Bolle gevonden op USB. Sluit hem aan, of geef de poort op met --poort."); return 1; }
+  if (!poort) { console.error("Geen openBolle gevonden op USB. Sluit hem aan, of geef de poort op met --poort."); return 1; }
   const data = zonder ? compact(JSON.parse(readFileSync(join(map, "profiel.json"), "utf8"))) : readFileSync(join(map, m.profiel));
   const sig = zonder ? Buffer.alloc(0) : readFileSync(join(map, m.handtekening));
   let wacht = null;
   const b = openBolle(poort, { log: (soort, regel) => { if (soort === "bolle" && regel.startsWith("PROFIEL") && wacht) { const w = wacht; wacht = null; w(regel); } } });
   const zeg = (regel, ms = 8000) => new Promise((klaar) => {
-    const t = setTimeout(() => { wacht = null; klaar("PROFIEL fout Bolle antwoordt niet"); }, ms);
+    const t = setTimeout(() => { wacht = null; klaar("PROFIEL fout openBolle antwoordt niet"); }, ms);
     wacht = (r) => { clearTimeout(t); klaar(r); };
     b.usb.opdracht(regel);
   });
@@ -412,9 +412,9 @@ export async function installeer(args) {
     for (let k = 0; k < alles.length && r.startsWith("PROFIEL ok"); k += 72) r = await zeg("PROFIEL DEEL " + alles.subarray(k, k + 72).toString("base64"));
     if (r.startsWith("PROFIEL ok")) r = await zeg("PROFIEL EINDE", 12000);
     const goed = r.startsWith("PROFIEL bewaard") || r.startsWith("PROFIEL herstart");
-    console.log(goed ? `${m.id} ${m.versie} staat op Bolle (${poort}).` : `Bolle weigert: ${r.replace(/^PROFIEL (fout )?/, "")}`);
+    console.log(goed ? `${m.id} ${m.versie} staat op openBolle (${poort}).` : `openBolle weigert: ${r.replace(/^PROFIEL (fout )?/, "")}`);
     if (!goed && /handtekening|debugstand/.test(r)) {
-      console.log(zonder ? "Zet eerst de debugstand aan: Menu → Systeem → Debug." : "Voeg eerst de winkel van deze app toe op Bolle (Instellen → Apps → Andere winkels), zodat hij de sleutel vertrouwt.");
+      console.log(zonder ? "Zet eerst de debugstand aan: Menu → Systeem → Debug." : "Voeg eerst de winkel van deze app toe op openBolle (Instellen → Apps → Andere winkels), zodat hij de sleutel vertrouwt.");
     }
     return goed ? 0 : 1;
   } finally { b.stop(); }

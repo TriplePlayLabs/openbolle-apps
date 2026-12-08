@@ -2,7 +2,7 @@
 
 Start with the [TypeScript starter](../../sjabloon/mijnapp-ts/). It includes a copy of `src/openbolle.ts`, so you can build an app without installing a separate SDK package.
 
-Use `maakPlugin` to register tools, screen blocks and tap handlers. A tool answers a question. A block describes a screen. Bolle draws the screen and sends permitted taps to the action handler. The file provides helpers for values, cards, questions, lists, buttons, alarms and messages. The [starter source](../../sjabloon/mijnapp-ts/src/plugin.ts) shows a working example.
+Use `maakPlugin` to register tools, screen blocks and tap handlers. A tool answers a question. A block describes a screen. openBolle draws the screen and sends permitted taps to the action handler. The file provides helpers for values, cards, questions, lists, buttons, alarms and messages. The [starter source](../../sjabloon/mijnapp-ts/src/plugin.ts) shows a working example.
 
 | Request sent to the app | Purpose |
 | --- | --- |
