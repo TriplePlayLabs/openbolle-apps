@@ -41,7 +41,7 @@ Welke plek thuis en welke plek werk is, leg je vast op het scherm van de app: ti
 
 In de openBolle-app staat onderaan het scherm van Kilometers **Rittenlijst (CSV)**, voor dit jaar en vorig jaar. Je deelt het bestand met je telefoon, bijvoorbeeld naar je mail of je boekhouder. Het opent in Excel en Numbers.
 
-Erin staan de kolommen uit het model van de Belastingdienst: datum, vertrek- en aankomsttijd, begin- en eindstand, afstand, zakelijk of privé, vertrek- en aankomstadres en het doel of de route. Bovenaan staan je kenteken, merk en type en de periode. Onderaan de totalen en, bij een eigen auto, de vergoeding of aftrek.
+In de rittenlijst staan de kolommen uit het model van de Belastingdienst: datum, vertrek- en aankomsttijd, begin- en eindstand, afstand, zakelijk of privé, vertrek- en aankomstadres en het doel of de route. Bovenaan staan je kenteken, merk en type en de periode. Onderaan de totalen en, bij een eigen auto, de vergoeding of aftrek.
 
 Kijk de lijst na voordat je hem gebruikt. De app is een hulpmiddel bij je kilometerregistratie, geen goedgekeurd systeem voor ritregistratie. Rij je een andere route dan de gewone, zet dat dan bij het doel.
 
