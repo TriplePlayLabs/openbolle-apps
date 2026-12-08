@@ -36,7 +36,7 @@ instellingen:
   - sleutel: proefmelding       # alleen voor het sjabloon: haal dit weg als je de melding niet meer wilt proberen
     type: schakelaar
     label: Proefmelding
-    uitleg: Laat het blok een melding uit zichzelf geven, om te zien hoe Bolle die toont.
+    uitleg: Laat het blok een melding uit zichzelf geven, om te zien hoe openBolle die toont.
     standaard: false
 tools:
   - naam: hallo

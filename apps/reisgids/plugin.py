@@ -192,7 +192,7 @@ def naam_kort(p, n=24):
 # ---------------------------------------------------------------- tools voor de assistent (niet in beeld)
 def in_de_buurt(ctx, a):
     try: ps = buurt(ctx, max(1.0, min(float(a.get("km") or STRAAL_KM), STRAAL_KM)), 5)
-    except LookupError: return "Bolle weet nu niet waar hij is (geen GPS)."
+    except LookupError: return "Ik weet nu niet waar je bent (geen GPS)."
     if not ps: return "Er staat niets bekends op Wikipedia binnen deze afstand."
     regels = [f"{p['title']} ({km(p['afstand'])})" + (f": {p['description']}" if p["description"] else "") for p in ps]
     return ("; ".join(regels) + ". Hemelsbreed, vanaf je plek op ca. 1 km nauwkeurig. Noem er een paar kort. "
@@ -202,7 +202,7 @@ def vertel_over(ctx, a):
     onderwerp = re.sub(r"\s+", " ", str(a.get("onderwerp") or "")).strip()[:120]
     if not onderwerp:
         try: ps = buurt(ctx, STRAAL_KM, 1)
-        except LookupError: return "Bolle weet nu niet waar hij is, en er is geen onderwerp genoemd. Vraag waarover."
+        except LookupError: return "Ik weet nu niet waar je bent, en er is geen onderwerp genoemd. Vraag waarover."
         if not ps: return "Er staat niets bekends op Wikipedia in de buurt."
         pageid, titel = ps[0]["pageid"], ps[0]["title"]
     else:

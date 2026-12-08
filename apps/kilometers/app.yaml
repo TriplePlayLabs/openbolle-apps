@@ -3,7 +3,7 @@
 manifest: 1
 id: kilometers
 naam: Kilometers
-versie: 1.2.0
+versie: 1.2.1
 auteur:
   naam: openBolle
   email: plugins@openbolle.nl
@@ -14,8 +14,8 @@ beschrijving:
   kort: Zakelijke en privéritten bijhouden
   lang: >
     Houd je zakelijke en privékilometers bij, handig voor een lease- of bedrijfsauto. Tik bij vertrek op Zakelijk of
-    Privé en bij aankomst op Klaar. De app meet de afstand ongeveer met de plek van Bolle; die pas je daarna aan met
-    +1 km of -1 km en je tikt op Bewaar. Bolle telt per maand en per jaar op, zakelijk en privé apart. De app bewaart de laatste 100 ritten
+    Privé en bij aankomst op Klaar. De app meet de afstand ongeveer met de plek van openBolle; die pas je daarna aan met
+    +1 km of -1 km en je tikt op Bewaar. De app telt per maand en per jaar op, zakelijk en privé apart. Hij bewaart de laatste 100 ritten
     en de totalen per maand; het is een hulpmiddel, geen volledige rittenadministratie voor de Belastingdienst.
 categorie: auto
 pictogram: route

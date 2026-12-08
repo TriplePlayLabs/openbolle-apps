@@ -1,6 +1,6 @@
 # Reisgids
 
-What is there to see nearby? Every place gets a card with its name, the distance, a short piece of text from Wikipedia (two to four sentences, visible right away) and one button: **Navigeer hierheen**. On Bolle you swipe through the places and see the short line. While driving you see only the name and distance of the first place. You do not need a Wikipedia account.
+What is there to see nearby? Every place gets a card with its name, the distance, a short piece of text from Wikipedia (two to four sentences, visible right away) and one button: **Navigeer hierheen**. On openBolle you swipe through the places and see the short line. While driving you see only the name and distance of the first place. You do not need a Wikipedia account.
 
 ## For developers
 
@@ -16,4 +16,4 @@ One container serves every user, so the app shares its Wikipedia load:
 
 The platform switch `apps:reisgids` turns the app off; the broker then stops calling it.
 
-Each card uses `tekst` (shown on Bolle), `uitleg` (the longer text, shown in the openBolle app), `bron` with `bron_url` (the article link, for CC BY-SA 4.0 attribution) and `naar` (Navigeer hierheen). The tools `in_de_buurt` and `vertel_over` remain for the voice assistant and are not shown on screen. Run `python3 -m unittest discover -s test` from this folder.
+Each card uses `tekst` (shown on openBolle), `uitleg` (the longer text, shown in the openBolle app), `bron` with `bron_url` (the article link, for CC BY-SA 4.0 attribution) and `naar` (Navigeer hierheen). The tools `in_de_buurt` and `vertel_over` remain for the voice assistant and are not shown on screen. Run `python3 -m unittest discover -s test` from this folder.

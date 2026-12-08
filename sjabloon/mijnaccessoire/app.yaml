@@ -9,9 +9,9 @@ auteur:
 soort: accessoire
 categorie: onderweg
 beschrijving:
-  kort: De meldingen van een app op je telefoon op Bolle
+  kort: De meldingen van een app op je telefoon op openBolle
   lang: >
-    Bolle laat de pushmeldingen van een app op je telefoon zien als zijn eigen meldingen, groot en in kleur.
+    openBolle laat de pushmeldingen van een app op je telefoon zien als zijn eigen meldingen, groot en in kleur.
     Werkt via Bluetooth met je iPhone, ook zonder wifi.
 profiel: dist/profiel.json                # maakt `onderteken` uit profiel.json
 handtekening: dist/profiel.json.sig

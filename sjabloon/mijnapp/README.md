@@ -1,6 +1,6 @@
 # Your first Python server app
 
-This starter gives Bolle one tool and one screen, both called `hallo`. Open a terminal in this folder. Install Node.js 22 or newer and Python 3, then run:
+This starter gives openBolle one tool and one screen, both called `hallo`. Open a terminal in this folder. Install Node.js 22 or newer and Python 3, then run:
 
 ```sh
 npx github:jolynstudios/openbolle-apps controleer

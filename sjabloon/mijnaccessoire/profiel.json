@@ -3,9 +3,9 @@
   "id": "mijn-accessoire",
   "naam": "Mijn accessoire",
   "versie": "1.0.0",
-  "kort": "De meldingen van een app op je telefoon op Bolle",
-  "rechten": "Bolle leest de pushmeldingen van deze app en toont ze als melding.",
-  "koppel_uitleg": "Koppel je iPhone met Bolle in Instellingen > Bluetooth en sta meldingen toe.",
+  "kort": "De meldingen van een app op je telefoon op openBolle",
+  "rechten": "openBolle leest de pushmeldingen van deze app en toont ze als melding.",
+  "koppel_uitleg": "Koppel je iPhone met openBolle in Instellingen > Bluetooth en sta meldingen toe.",
   "bluetooth": {
     "naam": "BOLLE",
     "fabrikant": "Jouw naam",
