@@ -65,7 +65,7 @@ def schermen_plekken(data, nu_label):
              "knoppen": [{"tekst": "Hier thuis", "actie": "plek-thuis", "pictogram": "huis"},
                          {"tekst": "Hier werk", "actie": "plek-werk", "pictogram": "pin"},
                          {"tekst": "Vergeet", "actie": "plek-wis", "pictogram": "kruis"},
-                         {"tekst": "Terug", "actie": "terug"}]},
+                         {"tekst": "Klaar", "actie": "terug", "pictogram": "vink"}]},
             {"soort": "lijst", "titel": "Plekken", "rijen": [
                 {"tekst": "Thuis", "waarde": "bewaard" if pl.get("thuis") else "nog niet", "pictogram": "huis"},
                 {"tekst": "Werk", "waarde": "bewaard" if pl.get("werk") else "nog niet", "pictogram": "pin"},
@@ -84,10 +84,10 @@ def schermen_rit(r):
                          {"tekst": "Klaar", "actie": "terug", "pictogram": "vink"}]},
             {"soort": "waarde", "titel": f"Rit {rit_kort(r)}", "waarde": f"{round(r[R.KM], 1):g}".replace(".", ","),
              "eenheid": "km", "regel": kort(f"{R.SOORT_NAAM[r[R.SOORT]].capitalize()}, {lbl(r[R.VAN])} - {lbl(r[R.NAAR])}", 24)},
-            {"soort": "lijst", "titel": "Rit (aan = zakelijk)", "rijen": [
+            {"soort": "lijst", "titel": "Zakelijk?", "rijen": [
                 {"tekst": "Zakelijk", "aan": r[R.SOORT] == "z", "actie": f"soort-{i}"},
                 {"tekst": "Doel", "waarde": kort(r[R.DOEL], 10) or "geen", "actie": f"doel-{i}"},
-                {"tekst": "Kilometerstand", "waarde": str(r[R.ESTAND]) if r[R.ESTAND] is not None else "onbekend"},
+                {"tekst": "Km-stand", "waarde": str(r[R.ESTAND]) if r[R.ESTAND] is not None else "onbekend"},
                 {"tekst": "Vastgelegd", "waarde": HOE.get(r[R.HOE], "")}]}]
 
 def schermen_loopt(l):
@@ -97,7 +97,7 @@ def schermen_loopt(l):
              "knoppen": [{"tekst": "Klaar", "actie": "klaar", "pictogram": "vink"},
                          {"tekst": "Wis rit", "actie": "wisvraag-loopt", "pictogram": "kruis"}]},
             {"soort": "waarde", "titel": R.Naam(l["s"]), "waarde": str(km), "eenheid": "km", "regel": sinds},
-            {"soort": "lijst", "titel": "Rit (aan = zakelijk)", "rijen": [
+            {"soort": "lijst", "titel": "Zakelijk?", "rijen": [
                 {"tekst": "Zakelijk", "aan": l["s"] == "z", "actie": "soort-loopt"},
                 {"tekst": "Doel", "waarde": kort(l.get("d") or "", 10) or "geen", "actie": "doel-loopt"}]}]
 
@@ -110,13 +110,14 @@ def schermen_rust(data, ins, k):
             "knoppen": [{"tekst": "Zakelijk", "actie": "start-z", "pictogram": "auto"},
                         {"tekst": "Privé", "actie": "start-p", "pictogram": "huis"},
                         {"tekst": "Ritten", "actie": "ritten", "pictogram": "lijst"},
-                        {"tekst": "Thuis/werk", "actie": "plekken", "pictogram": "pin"}]},
+                        {"tekst": "Plekken", "actie": "plekken", "pictogram": "pin"}]},
            dict(k)]
     if not alle: sch[1]["regel"] = "Nog geen ritten"
-    laatste = alle[-4:][::-1]
+    laatste = alle[-4:][::-1]           # met schakelaar toont openBolle (en de app) geen waarde: de km staan in de tekst
     if laatste:
-        sch.append({"soort": "lijst", "titel": "Ritten (aan = zakelijk)", "rijen": [
-            {"tekst": rit_kort(r), "waarde": R.km_tekst(r[R.KM]), "aan": r[R.SOORT] == "z", "actie": f"soort-{r[R.ID]}"}
+        sch.append({"soort": "lijst", "titel": "Zakelijk?", "rijen": [
+            {"tekst": kort(f"{tijd.dag(r[R.BEGIN])} {tijd.uur(r[R.BEGIN])}, {R.km_tekst(r[R.KM])}", 24),
+             "aan": r[R.SOORT] == "z", "actie": f"soort-{r[R.ID]}"}
             for r in laatste]})
     sch.append({"soort": "lijst", "titel": "Overzicht", "rijen": [
         {"tekst": f"Zakelijk {mnd}", "waarde": f"{R.km_punt(tm[0])} km"},

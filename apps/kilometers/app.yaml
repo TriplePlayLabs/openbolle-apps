@@ -159,7 +159,7 @@ instellingen:
   - sleutel: thuis
     type: tekst
     label: Thuisadres
-    uitleg: Komt in de rittenlijst bij ritten die thuis beginnen of eindigen. Welke plek thuis is, leg je vast met Thuis/werk in de app.
+    uitleg: Komt in de rittenlijst bij ritten die thuis beginnen of eindigen. Welke plek thuis is, leg je vast met Plekken in de app.
     patroon: "^.{0,80}$"
   - sleutel: werk
     type: tekst
