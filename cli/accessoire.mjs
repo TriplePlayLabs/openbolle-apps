@@ -336,6 +336,7 @@ export function bouwWinkel(root, { dev = false, log = () => {} } = {}) {
     const relMap = posix(relative(root, d));
     const bronUrl = vanBron.has(m.id) ? vanBron.get(m.id) : meta.bron ? String(meta.bron).replace(/\/$/, "") + (relMap ? "/" + relMap : "") : null;
     veiligeId(m);
+    if (m.uit_winkel === true) { log(`${m.id} ${m.versie}: uit_winkel, niet in winkel.json`); continue; }   // niet meer te installeren
     // de paden in het manifest blijven in de map van de app, en dus in de winkel
     for (const f of winkelBestanden(m, d).slice(1)) binnen(d, f, { wat: m.id });
     const e = appRegel(m, d, root, bronUrl);

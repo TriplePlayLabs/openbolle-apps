@@ -34,35 +34,6 @@
    "bron": "https://github.com/TriplePlayLabs/openbolle-apps/tree/main/apps/homey"
   },
   {
-   "id": "kilometers",
-   "naam": "Kilometers",
-   "versie": "2.0.0",
-   "soort": "server",
-   "kort": "Rittenregistratie, zakelijk en privé",
-   "lang": "Houdt je ritten vanzelf bij: rijd je weg, dan begint een rit, en sta je vijf minuten stil, dan is hij klaar. Elke rit is zakelijk of privé (kies wat standaard is) en zet je met één tik om. Bij stilstand kijk je een rit na: de afstand, het doel en zakelijk of privé. Voor een auto van de zaak zie je je privékilometers tegen de grens van 500 km per jaar, voor een eigen auto je zakelijke kilometers met de vergoeding of aftrek (0,25 euro per km in 2026). Met je kilometerstand, thuis- en werkadres krijgt elke rit een begin- en eindstand en een vertrek- en aankomstadres. In de openBolle-app exporteer je de rittenlijst van een jaar als CSV, zoals de Belastingdienst die vraagt. Je ritten zijn alleen van jou en blijven dit en vorig jaar bewaard; de afstand is een schatting met de plek van openBolle, dus kijk de ritten na.",
-   "categorie": "auto",
-   "auteur": "openBolle",
-   "logo": "apps/kilometers/logo.png",
-   "afbeeldingen": [
-    {
-     "bestand": "apps/kilometers/afbeeldingen/scherm.png",
-     "uitleg": "Je privékilometers van dit jaar tegen de grens van 500 km, vanzelf bijgehouden."
-    },
-    {
-     "bestand": "apps/kilometers/afbeeldingen/ritten.png",
-     "uitleg": "Je laatste ritten: met één tik zakelijk of privé."
-    }
-   ],
-   "documentatie": "apps/kilometers/handleiding.md",
-   "voorbeelden": [
-    "Rijd weg, en de rit begint vanzelf",
-    "Zet een rit met één tik op privé",
-    "Zie hoeveel privékilometers je dit jaar nog hebt tot 500",
-    "Exporteer de rittenlijst van dit jaar als CSV"
-   ],
-   "bron": "https://github.com/TriplePlayLabs/openbolle-apps/tree/main/apps/kilometers"
-  },
-  {
    "id": "reisgids",
    "naam": "Reisgids",
    "versie": "1.3.2",

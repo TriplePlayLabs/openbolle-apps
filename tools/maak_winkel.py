@@ -29,6 +29,7 @@ def main():
     for py in mappen or [manifest_in(root)]:
         if not py: continue
         m = yaml.safe_load(open(py)); d = os.path.dirname(py)
+        if m.get("uit_winkel") is True: continue                  # niet meer te installeren: niet in winkel.json
         rel = lambda f: os.path.relpath(os.path.join(d, f), root).replace(os.sep, "/")
         b = m.get("beschrijving") or {}
         pr = m.get("presentatie") or {}

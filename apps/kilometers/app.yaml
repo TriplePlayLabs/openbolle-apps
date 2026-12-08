@@ -1,9 +1,10 @@
-# Kilometers: een rittenregistratie, zakelijk en privé, vanzelf of met tikken (auto van de zaak, eigen auto, ondernemer).
-# Geen internet: alles staat in de opslag van de broker, per installatie (opslag:klein), alleen van deze gebruiker.
+# Kilometers, versie 3: verhuisd naar de openBolle-app (Mijn auto > Rittenregistratie). Niet meer in de winkel
+# (uit_winkel) en niets meer bijhouden; alleen de ritten van wie hem had één keer overzetten naar de telefoon.
 manifest: 1
 id: kilometers
 naam: Kilometers
-versie: 2.0.0
+versie: 3.0.0
+uit_winkel: true
 auteur:
   naam: openBolle
   email: plugins@openbolle.nl
@@ -11,25 +12,14 @@ auteur:
   url: https://openbolle.nl
 licentie: MIT
 beschrijving:
-  kort: Rittenregistratie, zakelijk en privé
+  kort: Verhuisd naar de openBolle-app
   lang: >
-    Houdt je ritten vanzelf bij: rijd je weg, dan begint een rit, en sta je vijf minuten stil, dan is hij klaar. Elke rit
-    is zakelijk of privé (kies wat standaard is) en zet je met één tik om. Bij stilstand kijk je een rit na: de afstand,
-    het doel en zakelijk of privé. Voor een auto van de zaak zie je je privékilometers tegen de grens van 500 km per
-    jaar, voor een eigen auto je zakelijke kilometers met de vergoeding of aftrek (0,25 euro per km in 2026). Met je
-    kilometerstand, thuis- en werkadres krijgt elke rit een begin- en eindstand en een vertrek- en aankomstadres.
-    In de openBolle-app exporteer je de rittenlijst van een jaar als CSV, zoals de Belastingdienst die vraagt.
-    Je ritten zijn alleen van jou en blijven dit en vorig jaar bewaard; de afstand is een schatting met de plek van
-    openBolle, dus kijk de ritten na.
+    De rittenregistratie zit nu in de openBolle-app, bij Mijn auto. Je ritten staan daar alleen op je telefoon,
+    niet op de server. Had je deze app, dan gaan je ritten één keer vanzelf naar de openBolle-app en wordt de kopie
+    op de server gewist. Deze app is niet meer te installeren.
 categorie: auto
 pictogram: route
 logo: logo.png
-voorbeelden:
-  - Rijd weg, en de rit begint vanzelf
-  - Zet een rit met één tik op privé
-  - Zie hoeveel privékilometers je dit jaar nog hebt tot 500
-  - Exporteer de rittenlijst van dit jaar als CSV
-
 vereist:
   bolleos: ">=0.3.5"
   platform: ">=1.0 <2"
@@ -40,84 +30,14 @@ runtime:
   geheugen_mb: 48
   cpu: 0.1
   tijdslimiet_ms: 4000
-  opslag_kb: 256          # de ritten van dit en vorig jaar (ritten-JJJJ) en de staat; ruim 1000 ritten per jaar
+  opslag_kb: 256          # de ritten van vroeger, tot ze verhuisd zijn
 
 rechten:
-  - spraak:tools
   - blokken:tonen
-  - opslag:klein
-  - vragen:stellen          # de knoppen: Zakelijk, Privé, Klaar, zakelijk aan/uit, km bijstellen, doel, wissen (nooit tijdens het rijden)
-  - locatie:afgerond        # de afstand schatten en thuis of werk herkennen (plek op ca. 1 km)
-  - rit:status              # vanzelf beginnen bij wegrijden en stoppen bij stilstaan; stilstaand telt niets mee
+  - opslag:klein            # alleen nog lezen: de ritten van vroeger, tot ze naar de openBolle-app verhuisd zijn
 # geen internet
 
-tools:
-  - naam: rit_start
-    beschrijving: >
-      Begin van een rit noteren: zakelijk of privé, de kilometerstand bij vertrek en eventueel de bestemming of het
-      doel. Gebruik dit als de gebruiker vertrekt en de beginstand noemt ("noteer een zakelijke rit naar Utrecht,
-      kilometerstand 45230"). Noemt hij een hele rit in één keer (afstand, of begin- en eindstand), gebruik rit_noteer.
-    parameters:
-      type: object
-      required: [soort, beginstand]
-      properties:
-        soort: { type: string, enum: [zakelijk, privé], description: "zakelijk of privé. Woon-werkverkeer telt voor de auto van de zaak als zakelijk." }
-        beginstand: { type: integer, description: "Kilometerstand bij vertrek, in hele km" }
-        doel: { type: string, description: "Bestemming of doel van de rit, kort, bijvoorbeeld 'Utrecht, klant Jansen'" }
-    rijden: true
-    max_tekens: 250
-  - naam: rit_einde
-    beschrijving: >
-      Einde van de lopende rit noteren met de kilometerstand bij aankomst; geeft de gereden afstand. Gebruik dit bij
-      "ik ben er, eindstand 45318", "rit klaar, de teller staat op ...". Alleen als er een rit loopt (begonnen met
-      rit_start).
-    parameters:
-      type: object
-      required: [eindstand]
-      properties:
-        eindstand: { type: integer, description: "Kilometerstand bij aankomst, in hele km" }
-        doel: { type: string, description: "Bestemming of doel, als die bij het begin nog niet genoemd was" }
-    rijden: true
-    max_tekens: 250
-  - naam: rit_noteer
-    beschrijving: >
-      Een hele rit in één keer noteren: zakelijk of privé, met de afstand in km of met begin- en eindstand, en
-      eventueel het doel. Gebruik dit bij "noteer 24 kilometer privé naar de sportschool" of "zakelijke rit van 45230
-      tot 45318". Voor alleen een beginstand: rit_start.
-    parameters:
-      type: object
-      required: [soort]
-      properties:
-        soort: { type: string, enum: [zakelijk, privé], description: "zakelijk of privé. Woon-werkverkeer telt voor de auto van de zaak als zakelijk." }
-        km: { type: number, description: "Gereden afstand in km (als er geen begin- en eindstand zijn)" }
-        beginstand: { type: integer, description: "Kilometerstand bij vertrek" }
-        eindstand: { type: integer, description: "Kilometerstand bij aankomst" }
-        doel: { type: string, description: "Bestemming of doel van de rit, kort" }
-    rijden: true
-    max_tekens: 250
-  - naam: kilometers_overzicht
-    beschrijving: >
-      Hoeveel kilometer er zakelijk en privé is gereden, met het aantal ritten: deze maand, vorige maand of dit jaar,
-      en of er nu een rit loopt. Gebruik dit bij "hoeveel zakelijke kilometers deze maand", "hoeveel privé dit jaar",
-      "wat was mijn laatste rit". Alleen ritten die met deze app zijn genoteerd.
-    parameters:
-      type: object
-      properties:
-        periode: { type: string, enum: [deze_maand, vorige_maand, dit_jaar], description: "Standaard deze_maand" }
-    rijden: true
-    max_tekens: 400
-  - naam: laatste_rit_wissen
-    beschrijving: >
-      Wist de lopende rit als er een loopt, en anders de laatst genoteerde rit (ook uit de totalen). Gebruik dit
-      alleen als de gebruiker zegt dat de laatste rit fout is of gewist moet worden ("wis de laatste rit", "die rit
-      klopt niet, haal hem weg"). Niet om een rit af te sluiten (rit_einde).
-    parameters:
-      type: object
-      properties: {}
-    bevestigen: true
-    rijden: true
-    max_tekens: 200
-
+# De instellingen van vroeger: de openBolle-app neemt ze één keer over (situatie, kenteken, merk en type, adressen, doelen).
 instellingen:
   - sleutel: situatie
     type: keuze
@@ -173,30 +93,20 @@ instellingen:
     uitleg: Gescheiden door komma's, bijvoorbeeld Kantoor, Klant Jansen. Met de knop Doel kies je er een bij een rit.
     patroon: "^.{0,300}$"
 
+
 blokken:
   - id: kilometers
     soort: tegel
     titel: Kilometers
     pictogram: route
-    verversen_s: 60         # elke keer een plek en of de auto rijdt: daarmee houdt de app de rit vanzelf bij
+    verversen_s: 3600
     rijden: eenregel
-    hoofdscherm: true
 
 privacy:
-  doel: Je ritten bijhouden en optellen, zakelijk en privé, voor je eigen kilometerregistratie en de rittenlijst die je zelf exporteert.
+  doel: Je ritten van vroeger één keer overzetten naar de openBolle-app, waar de rittenregistratie nu alleen op je telefoon staat.
   gegevens:
-    - Per rit - begin- en eindtijd, zakelijk of privé, de afstand, de begin- en eindstand en het doel - in de opslag van de broker van openBolle, alleen voor jou
-    - Per rit waar hij begon en eindigde - thuis, werk of een plek afgerond op ongeveer 1 km - zodat de rittenlijst een vertrek- en aankomstadres heeft
-    - Tijdens een rit de laatste plek (afgerond op ongeveer 1 km), en zonder rit de plek waar de auto stilstaat, als vertrekpunt van de volgende rit
-    - Je instellingen - welke auto, kenteken, merk en type, thuis- en werkadres, vaste doelen en de kilometerstand
-    - De plek van thuis en werk, als je die vastlegt (afgerond op ongeveer 1 km)
-    - De app heeft geen internet en deelt niets; de rittenlijst gaat alleen naar je telefoon als je zelf op exporteren tikt
-  bewaartermijn: De ritten van dit en vorig kalenderjaar; oudere ritten gaan weg (exporteer de rittenlijst op tijd). Alles gaat weg als je de app verwijdert of een rit wist.
+    - De ritten die deze app vroeger bewaarde (begin en eind, zakelijk of privé, afstand, kilometerstand, doel, thuis, werk of een plek afgerond op ongeveer 1 km), tot ze verhuisd zijn
+    - Je instellingen van vroeger (welke auto, kenteken, merk en type, adressen, doelen), zodat de openBolle-app ze kan overnemen
+    - Er komt niets nieuws bij; de app heeft geen internet en deelt niets
+  bewaartermijn: Tot de openBolle-app je ritten heeft overgenomen; dan verwijdert de app deze app en wist de server alles. Verwijder je hem zelf, dan is alles meteen weg.
   derden: []
-presentatie:
-  documentatie: handleiding.md
-  afbeeldingen:
-    - bestand: afbeeldingen/scherm.png
-      uitleg: "Je privékilometers van dit jaar tegen de grens van 500 km, vanzelf bijgehouden."
-    - bestand: afbeeldingen/ritten.png
-      uitleg: "Je laatste ritten: met één tik zakelijk of privé."

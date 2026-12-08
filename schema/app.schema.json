@@ -634,6 +634,10 @@
         "maxLength": 60
       }
     },
+    "uit_winkel": {
+      "type": "boolean",
+      "description": "true = niet meer in de winkel en niet meer te installeren. Wie de app al heeft, houdt hem tot hij hem verwijdert (bijvoorbeeld omdat de functie naar de openBolle-app verhuisde en de app alleen nog de gegevens overzet)."
+    },
     "presentatie": {
       "description": "Voor de winkel op de website en in het portaal: afbeeldingen, een handleiding en een website. openBolle zelf toont alleen naam, logo en beschrijving.kort.",
       "type": "object",

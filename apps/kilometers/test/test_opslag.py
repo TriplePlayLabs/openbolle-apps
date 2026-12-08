@@ -1,53 +1,41 @@
-"""De opslag: versie 1 wordt omgezet zonder iets kwijt te raken, en wat niet meer past valt netjes weg."""
-import json, time, unittest
-from datetime import date
+"""Versie 3 verhuist: ritten van versie 1 (1.2.1) en 2 (2.0.0) komen in de vorm van km/verhuis.py naar de telefoon,
+en de app schrijft zelf niets meer in de opslag."""
+import time, unittest
 from hulp import Basis
-from km import opslag, ritten as R, tijd
+import plugin
+from km import ritten as R, tijd, verhuis
 
-class Omzetten(Basis):
+class Verhuizen(Basis):
+    def test_versie_2_per_jaar(self):
+        j = tijd.jaar_van(None); t = int(time.time()) - 3600
+        self.zet("staat", {"v": 2, "volgnr": 3, "jaren": [j - 1, j], "oud": {}})
+        self.zet(f"ritten-{j}", [R.nieuw(2, t, t + 1800, "z", 23.4, "thuis", "werk", "", "a", 45200, 45223)])
+        self.zet(f"ritten-{j - 1}", [R.nieuw(1, t - 400 * 86400, t - 400 * 86400 + 900, "p", 8, "", "52.09,5.12", "=SOM(1)", "t")])
+        b = plugin.blok_kilometers({})
+        self.assertEqual(b["export"]["jaren"], [j, j - 1])
+        self.assertIn("openBolle-app", b["regels"][0])
+        e = plugin.export({}, j)
+        self.assertEqual(e["bestand"], f"kilometers-verhuis-{j}.csv")
+        regels = e["csv"].strip().split("\r\n")
+        self.assertEqual(regels[0], f"kilometers-verhuis;1;{j}")
+        self.assertEqual(regels[1].split(";"), verhuis.KOLOMMEN)
+        self.assertEqual(regels[2], f"2;{t};{t + 1800};z;23.4;45200;45223;thuis;werk;Woon-werk;a")
+        oud = plugin.export({}, j - 1)["csv"].strip().split("\r\n")[2]
+        self.assertTrue(oud.endswith(";p;8.0;;;;52.09,5.12;'=SOM(1);t"), oud)          # geen formule
+        self.assertEqual(self.o.geschreven, [])
+
     def test_versie_1(self):
-        nu = tijd.ams(); m = f"{nu.year:04d}-{nu.month:02d}"
-        self.o.s["ritten"] = json.dumps({"v": 1, "ritten": [[nu.date().isoformat(), "z", 45230, 45318, 88, "Utrecht"]],
-                                         "maanden": {m: [1412, 88, 9, 3]},
-                                         "loopt": {"t": int(time.time()), "s": "p", "b": None, "d": "", "g": 4.2}}).encode()
-        b = self.blok()
-        self.assertNotIn("ritten", self.o.s)                          # de oude sleutel is weg
-        r, = self.o.ritten()
-        self.assertEqual((r[R.SOORT], r[R.KM], r[R.BSTAND], r[R.ESTAND], r[R.DOEL], r[R.HOE]), ("z", 88, 45230, 45318, "Utrecht", "m"))
-        self.assertEqual(self.o.staat["oud"][m], [1324, 88, 8, 3])    # wat al uit de 100 ritten was gevallen
-        self.assertEqual(self.o.staat["loopt"]["g"], 4.2)
-        d = opslag.lees({})
-        self.assertEqual(R.totalen(d.alle(), d.oud(), m), [1412, 88, 9, 3])
-        self.assertEqual(b["titel"], "Privérit")
+        nu = tijd.ams()
+        self.zet("ritten", {"v": 1, "ritten": [[nu.date().isoformat(), "z", 45230, 45318, 88, "Utrecht"]], "maanden": {}})
+        b = plugin.blok_kilometers({})
+        self.assertEqual(b["export"]["jaren"], [nu.year])
+        r = plugin.export({}, nu.year)["csv"].strip().split("\r\n")[2].split(";")
+        self.assertEqual((r[3], r[4], r[5], r[6], r[9], r[10]), ("z", "88.0", "45230", "45318", "Utrecht", "m"))
 
-    def test_versie_1_na_klaar_wordt_bewaard(self):
-        self.o.s["ritten"] = json.dumps({"v": 1, "ritten": [], "maanden": {},
-                                         "loopt": {"t": int(time.time()) - 900, "s": "z", "b": None, "d": "", "k": int(time.time()), "km": 17}}).encode()
-        self.blok()
-        self.assertEqual(self.o.ritten()[0][R.KM], 17)
-        self.assertNotIn("loopt", self.o.staat)
-
-class Grenzen(Basis):
-    def test_te_vol_houdt_de_totalen(self):
-        oud = opslag.MAX_BYTES
-        opslag.MAX_BYTES = 2000
-        try:
-            for i in range(40):
-                self.tik("start-z"); self.klok(self.t + 60); self.tik("klaar"); self.tik("terug")
-        finally: opslag.MAX_BYTES = oud
-        d = opslag.lees({})
-        self.assertLess(len(d.alle()), 40)
-        jaar = f"{tijd.jaar_van(None):04d}"
-        self.assertEqual(R.totalen(d.alle(), d.oud(), jaar)[2], 40)
-
-    def test_oude_jaren_gaan_weg(self):
-        j = tijd.jaar_van(None)
-        t = int(time.time()) - 3 * 366 * 86400
-        self.o.s["staat"] = json.dumps({"v": 2, "volgnr": 5, "jaren": [j - 3], "oud": {}}).encode()
-        self.o.s[f"ritten-{j - 3}"] = json.dumps([R.nieuw(1, t, t, "z", 10)]).encode()
-        self.tik("start-z")
-        self.assertNotIn(f"ritten-{j - 3}", self.o.s)
-        self.assertEqual(self.o.staat["jaren"], [])
+    def test_leeg(self):
+        b = plugin.blok_kilometers({})
+        self.assertNotIn("export", b)
+        self.assertEqual(plugin.export({}, 2026)["csv"].count("\r\n"), 2)
 
 if __name__ == "__main__":
     unittest.main()
