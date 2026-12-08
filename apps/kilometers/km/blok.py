@@ -116,7 +116,7 @@ def schermen_rust(data, ins, k):
     laatste = alle[-4:][::-1]           # met schakelaar toont openBolle (en de app) geen waarde: de km staan in de tekst
     if laatste:
         sch.append({"soort": "lijst", "titel": "Zakelijk?", "rijen": [
-            {"tekst": kort(f"{tijd.dag(r[R.BEGIN])} {tijd.uur(r[R.BEGIN])}, {R.km_tekst(r[R.KM])}", 24),
+            {"tekst": kort(f"{tijd.dag(r[R.BEGIN])}, {round(r[R.KM])} km", 24),       # kort: past op één regel op openBolle
              "aan": r[R.SOORT] == "z", "actie": f"soort-{r[R.ID]}"}
             for r in laatste]})
     sch.append({"soort": "lijst", "titel": "Overzicht", "rijen": [
