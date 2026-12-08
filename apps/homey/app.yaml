@@ -3,7 +3,7 @@
 manifest: 1
 id: homey
 naam: Homey
-versie: 1.3.2
+versie: 1.3.3
 auteur:
   naam: openBolle
   email: plugins@openbolle.nl
@@ -13,11 +13,12 @@ licentie: MIT
 beschrijving:
   kort: Je huis bedienen vanuit de auto
   lang: >
-    Bedien je Homey Pro vanaf het scherm van Bolle (als je stilstaat): je favoriete apparaten aan of uit, je
+    Bedien je Homey Pro vanaf het scherm van openBolle (als je stilstaat): je favoriete apparaten aan of uit, je
     favoriete flows of je sferen starten, de thermostaat warmer of kouder, een open garagedeur dicht doen en een open
     slot op slot doen, altijd na een vraag. Gaat thuis een rookmelder, koolmonoxide- of watermelder af, dan meldt
-    Bolle het.
-    Koppelen: installeer de app, kies op Bolle Menu > Systeem > Apps > Homey > Koppelen en scan de QR-code met je telefoon.
+    openBolle het.
+    Koppelen: installeer de app en tik in de openBolle-app op Koppelen, of kies op openBolle Menu > Systeem > Apps > Homey >
+    Koppelen en scan de QR-code met je telefoon.
 categorie: slimme-woning
 pictogram: huis
 logo: logo.png
@@ -154,6 +155,6 @@ presentatie:
   documentatie: handleiding.md
   afbeeldingen:
     - bestand: afbeeldingen/scherm.png
-      uitleg: "Koppel je Homey Pro met de QR-code; daarna bedien je je huis met een tik op Bolle."
+      uitleg: "Koppel je Homey Pro met de QR-code; daarna bedien je je huis met een tik op openBolle."
     - bestand: afbeeldingen/toestemming.png
       uitleg: "Homey vraagt alleen wat hij nodig heeft, met een verbinding naar Homey."

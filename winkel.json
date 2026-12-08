@@ -7,17 +7,17 @@
   {
    "id": "homey",
    "naam": "Homey",
-   "versie": "1.3.2",
+   "versie": "1.3.3",
    "soort": "server",
    "kort": "Je huis bedienen vanuit de auto",
-   "lang": "Bedien je Homey Pro vanaf het scherm van Bolle (als je stilstaat): je favoriete apparaten aan of uit, je favoriete flows of je sferen starten, de thermostaat warmer of kouder, een open garagedeur dicht doen en een open slot op slot doen, altijd na een vraag. Gaat thuis een rookmelder, koolmonoxide- of watermelder af, dan meldt Bolle het. Koppelen: installeer de app, kies op Bolle Menu > Systeem > Apps > Homey > Koppelen en scan de QR-code met je telefoon.",
+   "lang": "Bedien je Homey Pro vanaf het scherm van openBolle (als je stilstaat): je favoriete apparaten aan of uit, je favoriete flows of je sferen starten, de thermostaat warmer of kouder, een open garagedeur dicht doen en een open slot op slot doen, altijd na een vraag. Gaat thuis een rookmelder, koolmonoxide- of watermelder af, dan meldt openBolle het. Koppelen: installeer de app en tik in de openBolle-app op Koppelen, of kies op openBolle Menu > Systeem > Apps > Homey > Koppelen en scan de QR-code met je telefoon.",
    "categorie": "slimme-woning",
    "auteur": "openBolle",
    "logo": "apps/homey/logo.png",
    "afbeeldingen": [
     {
      "bestand": "apps/homey/afbeeldingen/scherm.png",
-     "uitleg": "Koppel je Homey Pro met de QR-code; daarna bedien je je huis met een tik op Bolle."
+     "uitleg": "Koppel je Homey Pro met de QR-code; daarna bedien je je huis met een tik op openBolle."
     },
     {
      "bestand": "apps/homey/afbeeldingen/toestemming.png",

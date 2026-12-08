@@ -233,7 +233,7 @@ def sfeer(ctx, a):
     return f"Sfeer '{kies[0]['name']}' staat aan."
 
 TOOLS = {"apparaten": apparaten, "bedien": bedien, "helderheid": helderheid, "beveiliging": beveiliging, "flow_starten": flow_starten, "sfeer": sfeer}
-KOPPELEN = "Homey is nog niet gekoppeld. Open op Bolle Menu, Systeem, Apps, Homey en scan de QR-code met je telefoon."
+KOPPELEN = "Homey is nog niet gekoppeld. Koppel hem in de openBolle-app, of open op openBolle Menu, Systeem, Apps, Homey en scan de QR-code met je telefoon."
 
 # Alarmen in huis die Bolle uit zichzelf meldt (recht meldingen:sturen), het ernstigste eerst: capability -> titel
 ALARMEN = [("alarm_fire", "Brandalarm thuis"), ("alarm_smoke", "Rookmelder thuis gaat af"),
@@ -300,7 +300,8 @@ def rij(d):
     elif c.get("alarm_contact") is not None: r["waarde"] = "open" if c["alarm_contact"] else "dicht"
     return r
 
-KLEUR = "#7B3FE4"          # de eigen kleur van Homey (paars): de kaart in Mijn apps en de ring op Bolle
+KLEUR = "#7B3FE4"          # de eigen kleur van Homey (paars): de kaart in Mijn apps en de ring op openBolle
+KOPPEL_REGEL = "Koppel eerst: Menu > Apps > Homey"
 
 
 def blok(ctx, bid):
@@ -316,8 +317,9 @@ def blok(ctx, bid):
     Gaat er een alarm af (rook, brand, koolmonoxide, hitte, water), dan ook een melding uit zichzelf."""
     try: devs = lees(ctx, 30)
     except NietGekoppeld:
-        return {"titel": "Huis", "waarde": "", "regels": ["Nog niet gekoppeld", "Koppel eerst: Menu > Apps"],
-                "soort": "kaarten", "kaarten": [{"titel": "Nog niet gekoppeld", "tekst": "Koppel eerst: Menu > Apps > Homey"}], "kleur": KLEUR}
+        # Alleen een regel, geen kaart: de openBolle-app zet zelf al een vak "Koppel Homey" boven het scherm (het
+        # platform zegt koppelen: true) en toont regels niet. openBolle heeft dat vak niet en maakt van de regel een kaart.
+        return {"titel": "Huis", "waarde": "", "regels": [KOPPEL_REGEL], "kleur": KLEUR}
     aan = [d for d in devs if d.get("class") == "light" and caps(d).get("onoff")]
     thermo = next((d for d in devs if d.get("class") == "thermostat" and caps(d).get("measure_temperature") is not None), None)
     temp = caps(thermo)["measure_temperature"] if thermo else None

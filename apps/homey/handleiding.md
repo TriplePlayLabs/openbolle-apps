@@ -1,11 +1,11 @@
 # Homey
 
-Bedien je **Homey Pro** vanuit de auto met een tik op het scherm van Bolle: lampen, stekkers, thermostaat, flows en
+Bedien je **Homey Pro** vanuit de auto met een tik op het scherm van openBolle: lampen, stekkers, thermostaat, flows en
 sferen. Een garagedeur dicht of een slot op slot alleen na een vraag. Tikken werkt alleen als je stilstaat.
 
 ## Wat je ziet
 
-- **De app op Bolle:** veeg door hooguit vier schermen. Staat de garagedeur open, dan vraagt Bolle eerst of hij dicht
+- **De app op openBolle:** veeg door hooguit vier schermen. Staat de garagedeur open, dan vraagt openBolle eerst of hij dicht
   moet; staat een slot open, of het op slot moet. Dan je favoriete apparaten uit de Homey-app (zonder favorieten: je
   lampen en stekkers), met een schakelaar om ze aan of uit te zetten; vier per lijst, meer favorieten komen op een
   tweede lijst. Dan je favoriete flows als knoppen (of je
@@ -14,13 +14,16 @@ sferen. Een garagedeur dicht of een slot op slot alleen na een vraag. Tikken wer
   stilstaat. Een slot van het slot halen, het alarm en een garagedeur openen kan niet vanuit de auto.
 - **Op het beginscherm:** om de beurt met de temperatuur onder de klok, bijvoorbeeld *Homey 20,5°*.
 - **Alarm thuis:** gaat er een rookmelder, brandmelder, koolmonoxidemelder, hittemelder of watermelder af, dan meldt
-  Bolle dat uit zichzelf. Dat kan een paar minuten duren; het is geen vervanging van een echt alarmsysteem.
+  openBolle dat uit zichzelf. Dat kan een paar minuten duren; het is geen vervanging van een echt alarmsysteem.
 
 ## Koppelen
 
-1. Installeer Homey op Bolle (Menu > Systeem > Apps > Nieuwe app).
-2. Kies Homey bij **Menu > Systeem > Apps** en tik op **Koppelen**. Bolle toont een QR-code.
+1. Installeer Homey op openBolle (Menu > Systeem > Apps > Nieuwe app).
+2. Kies Homey bij **Menu > Systeem > Apps** en tik op **Koppelen**. openBolle toont een QR-code.
 3. Scan die met je telefoon, log in met je Homey-account en geef toestemming.
+
+Heb je de openBolle-app, dan kan het ook daar: open Homey bij **Apps** en tik op **Koppelen**. Je logt in op de pagina
+van Homey zelf.
 
 Je wachtwoord gaat alleen naar Athom. openBolle bewaart alleen het token, versleuteld, en wist het als je de
 app verwijdert. Intrekken kan ook in je Homey-account.

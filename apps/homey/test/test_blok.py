@@ -144,8 +144,10 @@ class Blok(unittest.TestCase):
         def niet(ctx, max_oud_s=0): raise plugin.NietGekoppeld()
         plugin.lees = niet
         b = plugin.blok({"installatie": "ander"}, "huis")
-        self.assertEqual((b["waarde"], b["regels"]), ("", ["Nog niet gekoppeld", "Koppel eerst: Menu > Apps"]))
-        self.assertEqual(b["kaarten"][0]["titel"], "Nog niet gekoppeld")
+        # alleen de regel (openBolle maakt er een kaart van); geen kaart, want de openBolle-app heeft al een koppelvak
+        self.assertEqual((b["waarde"], b["regels"]), ("", ["Koppel eerst: Menu > Apps > Homey"]))
+        self.assertNotIn("kaarten", b); self.assertNotIn("schermen", b); self.assertNotIn("soort", b)
+        self.assertEqual(b["kleur"], plugin.KLEUR)
 
     def test_thermostaat_met_tikken(self):
         b = self.blok(HUIS)
