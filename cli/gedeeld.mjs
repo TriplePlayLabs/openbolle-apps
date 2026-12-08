@@ -8,7 +8,7 @@ import YAML from "yaml";
 
 /** Hoofdmap van dit pakket (waar schema/, sjabloon/ en tools/ staan). */
 export const PAKKET = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-export const AANROEP = "npx github:jolynstudios/openbolle-apps";
+export const AANROEP = "npx github:TriplePlayLabs/openbolle-apps";
 
 /** De namen die BolleOS kent (iconen, kleuren, geluiden), voor een melding van een app. */
 export function leesNamen() {

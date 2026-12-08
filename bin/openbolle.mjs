@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // openBolle-apps: nieuw, dev, controleer, en voor accessoire-apps en winkels: sleutel, onderteken, winkel, installeer.
-// Gebruik: npx github:jolynstudios/openbolle-apps <opdracht>
+// Gebruik: npx github:TriplePlayLabs/openbolle-apps <opdracht>
 const [major] = process.versions.node.split(".").map(Number);
 if (major < 22) {
   console.error(`Hiervoor is Node 22 of nieuwer nodig (je hebt ${process.versions.node}).`);

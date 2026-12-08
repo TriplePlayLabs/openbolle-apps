@@ -14,10 +14,10 @@ If your idea needs an online API and Bluetooth messages from a phone, make two a
 Install Node.js 22 or newer. The Python example also needs Python 3. Run these commands in a terminal.
 
 ```sh
-npx github:jolynstudios/openbolle-apps nieuw mijn-app
+npx github:TriplePlayLabs/openbolle-apps nieuw mijn-app
 cd mijn-app
-npx github:jolynstudios/openbolle-apps controleer --contract --lokaal
-npx github:jolynstudios/openbolle-apps dev
+npx github:TriplePlayLabs/openbolle-apps controleer --contract --lokaal
+npx github:TriplePlayLabs/openbolle-apps dev
 ```
 
 Open the local address printed by the last command. Call the sample tool and try its screen button. The app runs on your computer with sample data. The [BolleOS simulator](https://openbolle.nl/simulator#bouwen) lets you check how the device renders a screen. For a USB preview on your own Bolle, enable debug mode and start the local server with `dev --bolle`.
@@ -25,12 +25,12 @@ Open the local address printed by the last command. Call the sample tool and try
 ## Try an accessory app
 
 ```sh
-npx github:jolynstudios/openbolle-apps nieuw mijn-accessoire --soort accessoire
+npx github:TriplePlayLabs/openbolle-apps nieuw mijn-accessoire --soort accessoire
 cd mijn-accessoire
-npx github:jolynstudios/openbolle-apps sleutel
-npx github:jolynstudios/openbolle-apps onderteken
-npx github:jolynstudios/openbolle-apps controleer
-npx github:jolynstudios/openbolle-apps winkel
+npx github:TriplePlayLabs/openbolle-apps sleutel
+npx github:TriplePlayLabs/openbolle-apps onderteken
+npx github:TriplePlayLabs/openbolle-apps controleer
+npx github:TriplePlayLabs/openbolle-apps winkel
 ```
 
 Create the signing key once and keep it private. Sign again after each change to the profile. Use the accessory tab in the simulator to test how the rules interpret an event. Real phone pairing needs a device.

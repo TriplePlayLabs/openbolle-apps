@@ -3,8 +3,8 @@
 This starter gives openBolle one tool and one screen, both called `hallo`. Open a terminal in this folder. Install Node.js 22 or newer and Python 3, then run:
 
 ```sh
-npx github:jolynstudios/openbolle-apps controleer
-npx github:jolynstudios/openbolle-apps dev
+npx github:TriplePlayLabs/openbolle-apps controleer
+npx github:TriplePlayLabs/openbolle-apps dev
 ```
 
 Open the address the command prints. Call `hallo` and try **Zeg hallo** on the sample screen. Change the response in `plugin.py`. If you rename a tool or a block, update `app.yaml` as well.

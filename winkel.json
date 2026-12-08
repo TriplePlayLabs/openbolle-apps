@@ -31,7 +31,7 @@
     "Start de flow Bijna thuis",
     "Is de voordeur op slot?"
    ],
-   "bron": "https://github.com/jolynstudios/openbolle-apps/tree/main/apps/homey"
+   "bron": "https://github.com/TriplePlayLabs/openbolle-apps/tree/main/apps/homey"
   },
   {
    "id": "kilometers",
@@ -55,7 +55,7 @@
     "Zie je zakelijke kilometers van deze maand",
     "Wis de laatste rit met Wis rit"
    ],
-   "bron": "https://github.com/jolynstudios/openbolle-apps/tree/main/apps/kilometers"
+   "bron": "https://github.com/TriplePlayLabs/openbolle-apps/tree/main/apps/kilometers"
   },
   {
    "id": "reisgids",
@@ -82,7 +82,7 @@
     "Een kort stukje over elke plek in de buurt",
     "Navigeer hierheen"
    ],
-   "bron": "https://github.com/jolynstudios/openbolle-apps/tree/main/apps/reisgids"
+   "bron": "https://github.com/TriplePlayLabs/openbolle-apps/tree/main/apps/reisgids"
   },
   {
    "id": "tesla",
@@ -110,7 +110,7 @@
     "Laadt de auto nog?",
     "Staat de Tesla op slot?"
    ],
-   "bron": "https://github.com/jolynstudios/openbolle-apps/tree/main/apps/tesla"
+   "bron": "https://github.com/TriplePlayLabs/openbolle-apps/tree/main/apps/tesla"
   }
  ]
 }

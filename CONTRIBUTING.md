@@ -8,8 +8,8 @@
 6. From the repo root, update the store index with `python3 tools/maak_winkel.py` using the workflow's Python dependencies. Include the updated index when it changes. Open the pull request and await review. New permissions or hosts need fresh approval from existing users.
 
 ```sh
-npx github:jolynstudios/openbolle-apps controleer
-npx github:jolynstudios/openbolle-apps controleer --contract
+npx github:TriplePlayLabs/openbolle-apps controleer
+npx github:TriplePlayLabs/openbolle-apps controleer --contract
 ```
 
 The contract check compares the running app with its manifest. The [CI workflow](.github/workflows/controleer.yml) shows the full set of checks used for this repo.
