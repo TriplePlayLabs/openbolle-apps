@@ -37,7 +37,6 @@ Create the signing key once and keep it private. Sign again after each change to
 
 ## Examples
 
-- [Kilometers](apps/kilometers/) has moved into the openBolle phone app (trip log stored only on the phone). The server app is no longer in the store; it only moves old trips to the phone once.
 - [Reisgids](apps/reisgids/) looks up nearby sights with approximate location.
 - [Homey](apps/homey/) connects an account and controls home devices.
 - [Tesla](apps/tesla/) shows battery level, range and charging status. It also passes the battery level and range to openBolle, so openBolle can suggest a fast charger when the battery runs low.
