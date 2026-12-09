@@ -5,7 +5,7 @@ openBolle is a round dashboard screen with a Dutch voice assistant. This repo co
 | What do you want to build? | Where it runs | Start here |
 | --- | --- | --- |
 | A voice tool, a dashboard screen or a connection to an online service | Your code runs on the server. openBolle uses the network to reach it. | [Python starter](sjabloon/mijnapp/) or [TypeScript starter](sjabloon/mijnapp-ts/) |
-| A way for a phone app to send events to openBolle over Bluetooth | openBolle reads a signed file with rules for the phone app. | [Accessory starter](sjabloon/mijnaccessoire/) |
+| A way for a phone app to send events to openBolle over Bluetooth | Only on the openBolle device itself. It reads a signed file with rules for the phone app. | [Accessory starter](sjabloon/mijnaccessoire/) |
 
 If your idea needs an online API and Bluetooth messages from a phone, make two apps. One handles each connection. Give each app its own ID and installation steps. For instructions you can give a coding assistant, read the [agent guide](AGENTS.md).
 
@@ -23,6 +23,8 @@ npx github:TriplePlayLabs/openbolle-apps dev
 Open the local address printed by the last command. Call the sample tool and try its screen button. The app runs on your computer with sample data. The [BolleOS simulator](https://openbolle.nl/simulator#bouwen) lets you check how the device renders a screen. For a USB preview on your own openBolle, enable debug mode and start the local server with `dev --bolle`.
 
 ## Try an accessory app
+
+An accessory app works only on the openBolle device itself, never on a phone. It makes the device pose as the Bluetooth accessory of an app on your phone, and a phone cannot be the accessory of an app running on that same phone.
 
 ```sh
 npx github:TriplePlayLabs/openbolle-apps nieuw mijn-accessoire --soort accessoire

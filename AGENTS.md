@@ -15,6 +15,8 @@ Use Node.js 22 or newer. Python examples also need Python 3. In examples below, 
 
 ## Build an accessory app
 
+An accessory app works only on the openBolle device itself, never on a phone. It makes the device pose as the Bluetooth accessory of an app on your phone, and a phone cannot be the accessory of an app running on that same phone.
+
 1. Ask for the phone app, an authorised sample notification or Bluetooth message, and what openBolle should show. For direct Bluetooth traffic, get the service IDs, characteristic IDs and byte layout the phone expects. Use marked sample data while these are unknown.
 2. Run `npx github:TriplePlayLabs/openbolle-apps nieuw mijn-accessoire --soort accessoire`. Enter the new directory. Edit `profiel.json` and the app details in `app.yaml`. Use the [accessory starter](sjabloon/mijnaccessoire/). Keep the generated Bluetooth IDs for a new protocol. Use the phone app's documented IDs when implementing an existing one.
 3. A notification rule matches the sending app and words in its text. A direct Bluetooth rule maps bytes to a device event. Use the sounds and icons from [the device vocabulary](schema/bolleos.json). Keep profile and manifest IDs and versions in sync. Raise both versions before a release.
